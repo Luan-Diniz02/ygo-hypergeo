@@ -16,11 +16,11 @@ Plataforma web para jogadores competitivos de Yu-Gi-Oh! que unifica a montagem d
 - **Deck Builder adaptativo integrado à base oficial:** busca em tempo real com filtros inspirados no EDOPro (Categoria, Subtipo contextual, Atributo, Raça, Nível/Rank/Link, Pendulum Scale, ATK/DEF, Banlist TCG/OCG/GOAT e seletor visual 3×3 de Link Markers).
 - **Grade proporcional estilo simulador:** Main Deck em 10 colunas e Extra/Side em linhas únicas de 15 colunas que escalam automaticamente à altura e largura da tela, com reorganização por cópia via Drag & Drop, suporte responsivo por abas em telas menores e atalhos rápidos (`/` para busca, `Shift + Clique direito` para o Side, `Ctrl+Z` / `Ctrl+Y` para desfazer/refazer).
 - **Validação de Banlist em tempo real:** verifica limites de tamanho (Main `40–60`, Extra/Side `≤ 15`) e cópias acumuladas entre Main, Extra e Side conforme a banlist ativa, destacando cartas irregulares e listando os alertas na barra do deck.
-- **Compartilhamento completo por link, YDKE e `.ydk`:** gera URLs compartilháveis que preservam cartas, categorias, escopos de turno e cenários combinados, além de importar e exportar YDKE/`.ydk` compatíveis com EDOPro, Dueling Book, YGOPRODeck e YGO Omega.
+- **Compartilhamento completo por link, YDKE e `.ydk`:** gera URLs compartilháveis que preservam cartas, categorias, escopos de turno, cenários combinados e planos de Side, além de importar e exportar YDKE/`.ydk` compatíveis com EDOPro, Dueling Book, YGOPRODeck e YGO Omega.
 - **Categorias multi-tag com escopo de turno:** criação, edição, cores, polaridade (`↑ Desejável`, `↓ Brick`, `• Neutro`), **Modo Pincel** em 1 clique e restrição por turno (`1º/2º`, `Só 1º`, `Só 2º`) para cartas cujo papel muda conforme a ordem do dado.
 - **Análise hipergeométrica, Curva de Consistência e Mãos Combinadas:** abertura por categoria (`≥ Alvo`, `≥ 1`, `= 1`, `≥ 2`, `0`), modo *What-If*, cenários `E`/`OU` exatos e simulação de ganho marginal (`Abaixo do Ideal`, `Ideal`, `Redundância`) com leitura invertida para Bricks (`Seguro`, `Atenção`, `Alto Risco`).
-- **Comparação A vs B e fluxo rápido Pós-Side:** comparação lado a lado com Diff de cartas, veredito de Risco × Recompensa, alerta de diluição e clonagem em 1 clique (**Pós-Side**) já vinculada ao deck original para medir trocas de Side Deck.
-- **Simulador de Mão Teste e interface bilíngue (`PT` / `EN`):** compra de mãos reais (5 ou 6 cartas), compra incremental (`+1`), diagnóstico instantâneo de cenários e alternância de idioma na barra superior.
+- **Comparação A vs B e Planos de Side Deck:** comparação lado a lado com Diff de cartas, veredito de Risco × Recompensa e alerta de diluição, além de **Planos de Side** (Side Out ↔ Side In) por matchup aplicados virtualmente sem duplicar o deck.
+- **Testar Mão e interface bilíngue (`PT` / `EN`):** compra de mãos reais (5 ou 6 cartas, Pré-Side ou Pós-Side), compra incremental (`+1`), diagnóstico instantâneo de cenários e alternância de idioma na barra superior.
 
 ## Capturas de Tela
 
@@ -41,8 +41,8 @@ Plataforma web para jogadores competitivos de Yu-Gi-Oh! que unifica a montagem d
       <p align="center"><strong>Curva de Consistência &amp; Mãos Combinadas</strong></p>
     </td>
     <td width="50%">
-      <img src="docs/media/mao-teste.png" alt="Simulador de Mão Teste com diagnóstico de cenários" />
-      <p align="center"><strong>Simulador de Mão Teste &amp; Diagnóstico</strong></p>
+      <img src="docs/media/mao-teste.png" alt="Testar Mão com diagnóstico de cenários" />
+      <p align="center"><strong>Testar Mão &amp; Diagnóstico</strong></p>
     </td>
   </tr>
 </table>
