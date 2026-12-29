@@ -1,0 +1,17 @@
+{
+  "name": "YGO HyperGeo Studio",
+  "short_name": "YGO HyperGeo",
+  "description": "Deck Builder de Yu-Gi-Oh! com calculadora hipergeométrica multi-tag exata, análise A vs B e simulador de mão teste.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0E17",
+  "theme_color": "#0B0E17",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
