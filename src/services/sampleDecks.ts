@@ -13,11 +13,11 @@ export const CATEGORY_PRESET_COLORS = [
 ];
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'cat-starters', name: 'Starters', color: '#10B981', target: 1 },
-  { id: 'cat-extenders', name: 'Extenders', color: '#3B82F6', target: 1 },
-  { id: 'cat-handtraps', name: 'Handtraps', color: '#F43F5E', target: 2 },
-  { id: 'cat-engine', name: 'Engine', color: '#F59E0B', target: 1 },
-  { id: 'cat-bricks', name: 'Bricks / Garnets', color: '#A855F7', target: 1 },
+  { id: 'cat-starters', name: 'Starters', color: '#10B981', target: 1, polarity: 'positive' },
+  { id: 'cat-extenders', name: 'Extenders', color: '#3B82F6', target: 1, polarity: 'positive' },
+  { id: 'cat-handtraps', name: 'Handtraps', color: '#F43F5E', target: 2, polarity: 'positive' },
+  { id: 'cat-engine', name: 'Engine', color: '#F59E0B', target: 1, polarity: 'positive' },
+  { id: 'cat-bricks', name: 'Bricks / Garnets', color: '#A855F7', target: 1, polarity: 'negative' },
 ];
 
 const MATHMECH_IGNISTER_YDKE =

@@ -43,14 +43,38 @@ export interface DeckCardEntry {
   categoryIds: string[];
 }
 
+export type CategoryPolarity = 'positive' | 'negative' | 'neutral';
+
 export interface Category {
   id: string;
   name: string;
   color: string;
   /** Target minimum copies to open (k >= target) */
   target: number;
+  /** Semantic role for Risk/Reward impact analysis */
+  polarity?: CategoryPolarity;
   /** Optional manual What-If override for K (null = derived from tagged cards in Main Deck) */
   whatIfCount?: number | null;
+}
+
+/**
+ * Resolves a category's semantic polarity with automatic fallback detection
+ * for existing decks whose categories don't yet have an explicit polarity field.
+ */
+export function getCategoryPolarity(
+  cat: Pick<Category, 'name' | 'polarity'>
+): CategoryPolarity {
+  if (cat.polarity) return cat.polarity;
+  const lower = cat.name.toLowerCase();
+  if (
+    lower.includes('brick') ||
+    lower.includes('garnet') ||
+    lower.includes('morto') ||
+    lower.includes('dead')
+  ) {
+    return 'negative';
+  }
+  return 'positive';
 }
 
 export type ComparisonOperator = '>=' | '<=' | '=';

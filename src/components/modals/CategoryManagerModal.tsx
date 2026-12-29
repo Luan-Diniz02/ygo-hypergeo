@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Tag, Trash2, X } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
+import { CategoryPolarity, getCategoryPolarity } from '../../types/ygo';
 import { CATEGORY_PRESET_COLORS } from '../../services/sampleDecks';
 
 interface CategoryManagerModalProps {
@@ -125,10 +126,26 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                     aria-label="Nome da categoria"
                     value={cat.name}
                     onChange={(e) => updateCategory(cat.id, { name: e.target.value })}
-                    className="flex-1 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-slate-100 hover:border-slate-700 focus:border-amber-500 focus:bg-[#111625] focus:outline-none"
+                    className="flex-1 min-w-[110px] rounded border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-slate-100 hover:border-slate-700 focus:border-amber-500 focus:bg-[#111625] focus:outline-none"
                   />
 
-                  <span className="font-mono-num text-[11px] text-slate-400 shrink-0">
+                  {/* Semantic Polarity selector */}
+                  <select
+                    aria-label={`Polaridade de ${cat.name}`}
+                    value={getCategoryPolarity(cat)}
+                    onChange={(e) =>
+                      updateCategory(cat.id, {
+                        polarity: e.target.value as CategoryPolarity,
+                      })
+                    }
+                    className="rounded border border-slate-700 bg-[#111625] px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 focus:border-amber-500 focus:outline-none shrink-0"
+                  >
+                    <option value="positive">↑ Desejável</option>
+                    <option value="negative">↓ Brick</option>
+                    <option value="neutral">• Neutro</option>
+                  </select>
+
+                  <span className="font-mono-num text-[11px] text-slate-300 shrink-0">
                     {countInMain}c
                   </span>
 

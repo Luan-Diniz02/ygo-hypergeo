@@ -20,6 +20,85 @@ interface CategoryDetailChartProps {
   compareMode: boolean;
 }
 
+interface CustomTooltipProps {
+  active?: boolean;
+  label?: string;
+  payload?: Array<{
+    dataKey: string;
+    value: number;
+  }>;
+  deckAName: string;
+  deckBName?: string;
+  compareMode: boolean;
+  categoryColor: string;
+}
+
+const DistributionTooltip: React.FC<CustomTooltipProps> = ({
+  active,
+  label,
+  payload,
+  deckAName,
+  deckBName,
+  compareMode,
+  categoryColor,
+}) => {
+  if (!active || !payload || payload.length === 0) return null;
+
+  const entryA = payload.find((p) => p.dataKey === 'deckA');
+  const entryB = payload.find((p) => p.dataKey === 'deckB');
+  const valA = entryA?.value ?? 0;
+  const valB = entryB?.value;
+  const delta = valB !== undefined ? valB - valA : null;
+
+  return (
+    <div className="rounded-lg border border-slate-600 bg-[#0F172A]/95 px-3 py-2 shadow-2xl backdrop-blur-md">
+      <div className="mb-1.5 border-b border-slate-700/80 pb-1 text-xs font-bold text-white">
+        {label === '0c' ? '0 cópias na mão' : `${label} na mão`}
+      </div>
+      <div className="space-y-1 text-xs">
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-slate-200 font-medium">
+            <span
+              className="h-2 w-2 rounded-full shrink-0"
+              style={{ backgroundColor: compareMode ? '#F59E0B' : categoryColor }}
+            />
+            {deckAName}
+          </span>
+          <span className="font-mono-num font-bold text-white">{valA.toFixed(1)}%</span>
+        </div>
+
+        {compareMode && valB !== undefined && (
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-sky-200 font-medium">
+              <span className="h-2 w-2 rounded-full bg-sky-400 shrink-0" />
+              {deckBName ?? 'Deck B'}
+            </span>
+            <span className="font-mono-num font-bold text-sky-300">{valB.toFixed(1)}%</span>
+          </div>
+        )}
+
+        {delta !== null && (
+          <div className="mt-1 border-t border-slate-700/80 pt-1 flex items-center justify-between text-[11px]">
+            <span className="text-slate-300">Diferença (A → B)</span>
+            <span
+              className={`font-mono-num font-bold ${
+                Math.abs(delta) < 0.5
+                  ? 'text-slate-300'
+                  : delta > 0
+                    ? 'text-amber-300'
+                    : 'text-sky-300'
+              }`}
+            >
+              {delta >= 0 ? '+' : ''}
+              {delta.toFixed(1)}%
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
   category,
   statsA,
@@ -48,15 +127,15 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
           />
           <h3 className="text-sm font-bold text-white">{category.name}</h3>
         </div>
-        <div className="font-mono-num text-[11px] text-slate-400">
+        <div className="font-mono-num text-[11px] text-slate-300">
           N={statsA.N} · n={statsA.n} · K={statsA.K} · k={statsA.target}
         </div>
       </div>
 
-      {/* 4 KPI Cards (matching AetherHub & Prototype) */}
+      {/* 4 KPI Cards */}
       <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-400 mb-1">
+          <div className="text-[11px] text-slate-300 mb-1">
             Pelo menos {statsA.target}+
           </div>
           <div className="font-mono-num text-xl font-extrabold text-emerald-400">
@@ -65,7 +144,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
         </div>
 
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-400 mb-1">
+          <div className="text-[11px] text-slate-300 mb-1">
             Exatamente {statsA.target}
           </div>
           <div className="font-mono-num text-xl font-extrabold text-amber-400">
@@ -74,7 +153,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
         </div>
 
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-400 mb-1">
+          <div className="text-[11px] text-slate-300 mb-1">
             No máximo ≤{statsA.target}
           </div>
           <div className="font-mono-num text-xl font-extrabold text-sky-400">
@@ -83,7 +162,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
         </div>
 
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-400 mb-1">Zero (0 cópias)</div>
+          <div className="text-[11px] text-slate-300 mb-1">Zero (0 cópias)</div>
           <div className="font-mono-num text-xl font-extrabold text-rose-400">
             {(statsA.zero * 100).toFixed(1)}%
           </div>
@@ -92,10 +171,10 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
 
       {/* Distribution Bar Chart */}
       <div className="mb-2 flex items-center justify-between text-xs">
-        <span className="text-slate-400">
+        <span className="text-slate-300 font-medium">
           Distribuição (0 a {statsA.n} cópias)
         </span>
-        <span className="font-mono-num text-slate-300">
+        <span className="font-mono-num text-slate-200">
           Média: <strong className="text-white">{statsA.expectedValue.toFixed(2)}c</strong>
           {compareMode && statsB && (
             <span className="ml-2 text-sky-300">
@@ -105,36 +184,39 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
         </span>
       </div>
 
-      <div className="h-48 w-full">
+      <div className="h-52 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+          <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fill: '#94A3B8', fontSize: 11 }}
-              axisLine={{ stroke: '#1E293B' }}
+              tick={{ fill: '#CBD5E1', fontSize: 11 }}
+              axisLine={{ stroke: '#334155' }}
               tickLine={false}
             />
             <YAxis
               unit="%"
-              tick={{ fill: '#64748B', fontSize: 10 }}
+              tick={{ fill: '#94A3B8', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
             />
             <Tooltip
-              cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
-              contentStyle={{
-                backgroundColor: '#0D1220',
-                borderColor: '#334155',
-                borderRadius: '8px',
-                fontSize: '12px',
-              }}
-              formatter={(value: number, name: string) => [
-                `${value.toFixed(1)}%`,
-                name === 'deckA' ? deckAName : deckBName ?? 'Deck B',
-              ]}
+              cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+              content={
+                <DistributionTooltip
+                  deckAName={deckAName}
+                  deckBName={deckBName}
+                  compareMode={compareMode}
+                  categoryColor={category.color}
+                />
+              }
             />
-            <Bar dataKey="deckA" radius={[4, 4, 0, 0]} maxBarSize={38}>
+            <Bar
+              dataKey="deckA"
+              fill={compareMode ? '#F59E0B' : category.color}
+              radius={[4, 4, 0, 0]}
+              maxBarSize={38}
+            >
               {chartData.map((entry) => (
                 <Cell
                   key={`cell-${entry.copies}`}
@@ -143,7 +225,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
                       ? '#F59E0B'
                       : entry.copies >= category.target
                         ? category.color
-                        : '#334155'
+                        : '#475569'
                   }
                 />
               ))}

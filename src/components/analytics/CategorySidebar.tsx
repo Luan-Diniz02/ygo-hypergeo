@@ -243,10 +243,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span
-                      className="font-mono-num text-xs font-extrabold"
-                      style={{ color: cat.color }}
-                    >
+                    <span className="font-mono-num text-xs font-extrabold text-slate-100">
                       {(stats.atLeastTarget * 100).toFixed(1)}%
                     </span>
                     <button
@@ -256,7 +253,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                         e.stopPropagation();
                         setEditingCatId(cat.id);
                       }}
-                      className="text-slate-500 hover:text-amber-300 transition-colors"
+                      className="text-slate-400 hover:text-amber-300 transition-colors"
                     >
                       <Pencil className="h-3 w-3" />
                     </button>
@@ -267,7 +264,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                         e.stopPropagation();
                         deleteCategory(cat.id);
                       }}
-                      className="text-slate-500 hover:text-rose-400 transition-colors"
+                      className="text-slate-400 hover:text-rose-400 transition-colors"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>

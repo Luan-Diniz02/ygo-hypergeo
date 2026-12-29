@@ -1,10 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeftRight, Copy, GitCompare, Minus, Plus, SlidersHorizontal } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
+import { getCategoryPolarity } from '../../types/ygo';
 import { calculateSingleCategory } from '../../engine/hypergeometric';
+import {
+  analyzeDeckComparisonImpact,
+  evaluateDeltaImpact,
+} from '../../engine/impactAnalysis';
 import { CategorySidebar, getCategoryEffectiveCount } from './CategorySidebar';
 import { CategoryDetailChart } from './CategoryDetailChart';
 import { CombinedScenariosPanel } from './CombinedScenariosPanel';
+import { ImpactVerdictPanel } from './ImpactVerdictPanel';
+import { MarginalReturnChart } from './MarginalReturnChart';
 
 type MetricTab = 'atLeastTarget' | 'atLeastOne' | 'exactOne' | 'atLeastTwo' | 'zero';
 
@@ -58,6 +65,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
     }
     return { added, removed };
   }, [compareMode, deckA, deckB, cardCache]);
+
+  const comparisonVerdict = useMemo(() => {
+    if (!compareMode || !deckA || !deckB || deckA.id === deckB.id) return null;
+    return analyzeDeckComparisonImpact(deckA, deckB, handSize);
+  }, [compareMode, deckA, deckB, handSize]);
 
   if (!deckA) return null;
 
@@ -275,6 +287,15 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
         )}
       </div>
 
+      {/* Risk vs Reward Comparison Verdict Panel */}
+      {comparisonVerdict && deckB && (
+        <ImpactVerdictPanel
+          verdict={comparisonVerdict}
+          deckAName={deckA.name}
+          deckBName={deckB.name}
+        />
+      )}
+
       {/* Main 2-Column Analytics Workspace */}
       <div className="grid grid-cols-1 md:grid-cols-[340px_1fr] gap-4">
         <CategorySidebar onOpenCategoryManager={onOpenCategoryManager} />
@@ -325,6 +346,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
                     : null;
 
                 const delta = valB !== null ? valB - valA : null;
+                const polarity = getCategoryPolarity(cat);
+                const deltaImpact =
+                  delta !== null
+                    ? evaluateDeltaImpact(delta, polarity, metricTab === 'zero')
+                    : null;
                 const isSelected = activeCategory?.id === cat.id;
 
                 return (
@@ -344,19 +370,35 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
                           style={{ backgroundColor: cat.color }}
                         />
                         <span className="font-bold text-slate-100">{cat.name}</span>
+                        {polarity === 'negative' && (
+                          <span className="rounded bg-purple-500/20 border border-purple-500/35 px-1.5 py-0.2 text-[9px] font-bold text-purple-200">
+                            Brick ↓
+                          </span>
+                        )}
                       </div>
 
                       <div className="font-mono-num flex items-center gap-2 text-xs font-bold">
-                        <span className="text-amber-400">
+                        <span className="text-amber-300">
                           {compareMode ? 'A: ' : ''}
                           {valA.toFixed(1)}%
                         </span>
-                        {valB !== null && delta !== null && (
+                        {valB !== null && delta !== null && deltaImpact && (
                           <>
-                            <span className="text-sky-400">B: {valB.toFixed(1)}%</span>
+                            <span className="text-sky-300">B: {valB.toFixed(1)}%</span>
                             <span
+                              title={
+                                deltaImpact.sentiment === 'positive'
+                                  ? 'Impacto positivo'
+                                  : deltaImpact.sentiment === 'negative'
+                                    ? 'Impacto negativo (risco)'
+                                    : 'Variação neutra / marginal (<1%)'
+                              }
                               className={
-                                delta >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                                deltaImpact.sentiment === 'positive'
+                                  ? 'text-emerald-400'
+                                  : deltaImpact.sentiment === 'negative'
+                                    ? 'text-rose-400'
+                                    : 'text-slate-300'
                               }
                             >
                               ({delta >= 0 ? '+' : ''}
@@ -393,14 +435,22 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
           </div>
 
           {activeCategory && activeStatsA && (
-            <CategoryDetailChart
-              category={activeCategory}
-              statsA={activeStatsA}
-              statsB={activeStatsB}
-              deckAName={deckA.name}
-              deckBName={deckB?.name}
-              compareMode={compareMode}
-            />
+            <>
+              <CategoryDetailChart
+                category={activeCategory}
+                statsA={activeStatsA}
+                statsB={activeStatsB}
+                deckAName={deckA.name}
+                deckBName={deckB?.name}
+                compareMode={compareMode}
+              />
+
+              <MarginalReturnChart
+                deck={deckA}
+                category={activeCategory}
+                handSize={handSize}
+              />
+            </>
           )}
 
           <CombinedScenariosPanel />
