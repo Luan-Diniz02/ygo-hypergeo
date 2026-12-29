@@ -65,20 +65,20 @@ export const DeckManagerPopover: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-lg border border-slate-700/80 bg-[#131826] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-amber-500/50 transition-colors"
+        className="flex items-center gap-2 rounded-lg border border-white/[0.10] bg-[#15171E] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:border-white/[0.18] hover:bg-[#1A1C24] transition-colors"
       >
         <FolderOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-        <span className="max-w-[120px] sm:max-w-[170px] truncate">{activeDeck.name}</span>
-        <span className="font-mono-num rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+        <span className="max-w-[90px] sm:max-w-[150px] md:max-w-[170px] truncate">{activeDeck.name}</span>
+        <span className="font-mono-num rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
           {activeDeck.main.length}
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+        <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-84 rounded-xl border border-slate-700/80 bg-[#111625] p-3 shadow-2xl z-50">
+        <div className="absolute right-0 mt-2 w-84 rounded-xl surface-elevated p-3 z-50">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-400">
               {t.myDecks} ({decks.length})
             </span>
           </div>
@@ -94,8 +94,8 @@ export const DeckManagerPopover: React.FC = () => {
                   key={d.id}
                   className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition-colors ${
                     isActive
-                      ? 'border-amber-500/50 bg-amber-500/10'
-                      : 'border-slate-800 bg-[#0B0E17] hover:border-slate-700'
+                      ? 'border-amber-500/40 bg-amber-500/[0.08]'
+                      : 'border-white/[0.07] bg-[#0D0E12] hover:border-white/[0.14]'
                   }`}
                 >
                   {isEditing ? (
@@ -115,7 +115,7 @@ export const DeckManagerPopover: React.FC = () => {
                         onKeyDown={(e) => {
                           if (e.key === 'Escape') setEditingId(null);
                         }}
-                        className="flex-1 rounded border border-amber-500 bg-[#111625] px-2 py-0.5 text-xs font-bold text-white focus:outline-none"
+                        className="flex-1 rounded border border-amber-500/60 bg-[#121318] px-2 py-0.5 text-xs font-bold text-white focus:outline-none"
                       />
                     </form>
                   ) : (
@@ -129,9 +129,9 @@ export const DeckManagerPopover: React.FC = () => {
                     >
                       <div className="flex items-center gap-1.5">
                         {isActive && <Check className="h-3 w-3 shrink-0 text-amber-400" />}
-                        <span className="truncate text-xs font-bold text-slate-100">{d.name}</span>
+                        <span className="truncate text-xs font-bold text-zinc-100">{d.name}</span>
                       </div>
-                      <div className="font-mono-num text-[10px] text-slate-400 mt-0.5">
+                      <div className="font-mono-num text-[10px] text-zinc-400 mt-0.5">
                         Main {d.main.length} · Extra {d.extra.length} · Side {d.side.length}
                       </div>
                     </button>
@@ -152,7 +152,7 @@ export const DeckManagerPopover: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"
+                        className="rounded bg-white/[0.08] px-1.5 py-0.5 text-[10px] text-zinc-300"
                       >
                         {t.no}
                       </button>
@@ -167,7 +167,7 @@ export const DeckManagerPopover: React.FC = () => {
                           setEditingName(d.name);
                           setConfirmDeleteId(null);
                         }}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-amber-300"
+                        className="rounded p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-amber-300 transition-colors"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -178,7 +178,7 @@ export const DeckManagerPopover: React.FC = () => {
                           duplicateDeck(d.id, false);
                           setOpen(false);
                         }}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-sky-300"
+                        className="rounded p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-sky-300 transition-colors"
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -187,7 +187,7 @@ export const DeckManagerPopover: React.FC = () => {
                         title={decks.length <= 1 ? t.keepOneDeck : t.deleteDeck}
                         disabled={decks.length <= 1}
                         onClick={() => setConfirmDeleteId(d.id)}
-                        className="rounded p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-30"
+                        className="rounded p-1 text-zinc-400 hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-30 transition-colors"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -198,17 +198,17 @@ export const DeckManagerPopover: React.FC = () => {
             })}
           </div>
 
-          <form onSubmit={handleCreate} className="flex gap-1.5 border-t border-slate-800 pt-2.5">
+          <form onSubmit={handleCreate} className="flex gap-1.5 border-t border-white/[0.08] pt-2.5">
             <input
               type="text"
               placeholder={t.newDeckPlaceholder}
               value={newDeckName}
               onChange={(e) => setNewDeckName(e.target.value)}
-              className="flex-1 rounded-lg border border-slate-700 bg-[#0B0E17] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
+              className="flex-1 rounded-lg border border-white/[0.10] bg-[#0A0B0E] px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
             />
             <button
               type="submit"
-              className="flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+              className="flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               {t.newBtn}

@@ -31,21 +31,23 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-slate-700/80 bg-[#111625] p-5 shadow-2xl"
+        className="w-full max-w-lg rounded-2xl surface-elevated p-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-2">
-            <Tag className="h-4 w-4 text-amber-400" />
+        <div className="mb-4 flex items-center justify-between border-b border-white/[0.08] pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400">
+              <Tag className="h-4 w-4" />
+            </div>
             <div>
-              <h2 className="text-sm font-bold text-white">
+              <h2 className="text-sm font-bold text-zinc-100">
                 {isEn ? 'Manage Categories' : 'Gerenciar Categorias'} — {deckA.name}
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-zinc-400">
                 {isEn
                   ? 'Create, rename, recolor, or remove categories for this deck.'
                   : 'Crie, renomeie, troque a cor ou exclua categorias deste deck.'}
@@ -54,7 +56,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/[0.07] hover:text-white transition-colors"
             aria-label="Fechar"
           >
             <X className="h-4 w-4" />
@@ -63,7 +65,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
 
         {/* Create new category */}
         <form onSubmit={handleAdd} className="mb-4 flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B0E17] px-2 py-1.5">
+          <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0A0B0E] px-2 py-1.5">
             {CATEGORY_PRESET_COLORS.slice(0, 6).map((c) => (
               <button
                 key={c}
@@ -86,12 +88,12 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
             }
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            className="flex-1 rounded-lg border border-slate-700 bg-[#0B0E17] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
+            className="flex-1 rounded-lg border border-white/[0.10] bg-[#0A0B0E] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
           />
           <button
             type="submit"
             disabled={!newName.trim()}
-            className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-40 transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
             {isEn ? 'Create' : 'Criar'}
@@ -101,7 +103,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
         {/* Editable Category List */}
         <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
           {deckA.categories.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">
+            <p className="py-6 text-center text-xs text-zinc-500">
               Nenhuma categoria criada neste deck ainda.
             </p>
           ) : (
@@ -112,7 +114,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
               return (
                 <div
                   key={cat.id}
-                  className="flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0B0E17] px-2.5 py-2"
+                  className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0D0E12] px-2.5 py-2"
                 >
                   {/* Color cycle dot */}
                   <button
@@ -134,7 +136,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                     aria-label="Nome da categoria"
                     value={cat.name}
                     onChange={(e) => updateCategory(cat.id, { name: e.target.value })}
-                    className="flex-1 min-w-[110px] rounded border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-slate-100 hover:border-slate-700 focus:border-amber-500 focus:bg-[#111625] focus:outline-none"
+                    className="flex-1 min-w-[110px] rounded border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-zinc-100 hover:border-white/[0.12] focus:border-amber-500/60 focus:bg-[#121318] focus:outline-none"
                   />
 
                   {/* Semantic Polarity selector */}
@@ -146,18 +148,18 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                         polarity: e.target.value as CategoryPolarity,
                       })
                     }
-                    className="rounded border border-slate-700 bg-[#111625] px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 focus:border-amber-500 focus:outline-none shrink-0"
+                    className="rounded border border-white/[0.10] bg-[#15171E] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 focus:border-amber-500/60 focus:outline-none shrink-0"
                   >
                     <option value="positive">{isEn ? '↑ Desirable' : '↑ Desejável'}</option>
                     <option value="negative">↓ Brick</option>
                     <option value="neutral">{isEn ? '• Neutral' : '• Neutro'}</option>
                   </select>
 
-                  <span className="font-mono-num text-[11px] text-slate-300 shrink-0">
+                  <span className="font-mono-num text-[11px] text-zinc-300 shrink-0">
                     {countInMain}
                   </span>
 
-                  <div className="flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
+                  <div className="flex items-center gap-1 text-[11px] text-zinc-400 shrink-0">
                     <span>k≥</span>
                     <input
                       type="number"
@@ -169,7 +171,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                           target: Math.max(1, Number(e.target.value) || 1),
                         })
                       }
-                      className="font-mono-num w-10 rounded border border-slate-700 bg-[#111625] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500 focus:outline-none"
+                      className="font-mono-num w-10 rounded border border-white/[0.10] bg-[#15171E] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500/60 focus:outline-none"
                     />
                   </div>
 
@@ -177,7 +179,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                     type="button"
                     title="Excluir categoria"
                     onClick={() => deleteCategory(cat.id)}
-                    className="rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
+                    className="rounded p-1 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -187,12 +189,12 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
           )}
         </div>
 
-        <div className="mt-4 flex justify-end border-t border-slate-800 pt-3">
+        <div className="mt-4 flex justify-end border-t border-white/[0.08] pt-3">
           <button
             onClick={onClose}
-            className="rounded-lg bg-slate-800 px-4 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+            className="rounded-lg border border-white/[0.12] bg-white/[0.05] px-4 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/[0.10] transition-colors"
           >
-            Concluir
+            {isEn ? 'Done' : 'Concluir'}
           </button>
         </div>
       </div>
