@@ -133,7 +133,7 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              {locale === 'en' ? 'Going 1st (5c)' : 'Indo 1º (5c)'}
+              {locale === 'en' ? 'Going 1st' : 'Indo 1º'}
             </button>
             <button
               onClick={() => setTurnPreset('second')}
@@ -143,7 +143,7 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              {locale === 'en' ? 'Going 2nd (6c)' : 'Indo 2º (6c)'}
+              {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
             </button>
           </div>
 

@@ -90,7 +90,7 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
         <span className="font-bold text-white">
           K = {pt.kValue} {pt.isCurrent ? '(Atual)' : ''}
         </span>
-        <span className="font-mono-num text-[11px] text-slate-300">Deck {pt.deckSize}c</span>
+        <span className="font-mono-num text-[11px] text-slate-300">Deck {pt.deckSize}</span>
       </div>
 
       <div className="flex items-center justify-between">
@@ -207,7 +207,7 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
             title={
               isNegative
                 ? 'Quanto menor o número de Bricks, melhor. Seguro: ≤25% · Atenção: 25%–40% · Alto Risco: >40%.'
-                : 'Avalia o ganho de cada cópia extra. Abaixo do Ideal: ≥3.5%/carta · Ideal: 1.75%–3.5%/carta (12–15 cópias em 40c) · Redundância: <1.75%/carta.'
+                : 'Avalia o ganho de cada cópia extra. Abaixo do Ideal: ≥3.5%/carta · Ideal: 1.75%–3.5%/carta (12–15 cópias em 40 cartas) · Redundância: <1.75%/carta.'
             }
             className="cursor-help text-slate-400 hover:text-amber-300"
           >
@@ -257,7 +257,7 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
             <span className="font-mono-num text-xs text-slate-200">
               {isNegative
                 ? `${analysis.currentPoint.probTargetPct.toFixed(1)}%`
-                : `+${analysis.currentPoint.marginalGainPct.toFixed(1)}%/c`}
+                : `+${analysis.currentPoint.marginalGainPct.toFixed(1)}%/carta`}
             </span>
           </div>
         </div>

@@ -146,7 +146,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                   </select>
 
                   <span className="font-mono-num text-[11px] text-slate-300 shrink-0">
-                    {countInMain}c
+                    {countInMain}
                   </span>
 
                   <div className="flex items-center gap-1 text-[11px] text-slate-400 shrink-0">

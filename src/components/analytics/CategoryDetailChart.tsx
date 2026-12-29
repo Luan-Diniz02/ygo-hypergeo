@@ -53,7 +53,7 @@ const DistributionTooltip: React.FC<CustomTooltipProps> = ({
   return (
     <div className="rounded-lg border border-slate-600 bg-[#0F172A]/95 px-3 py-2 shadow-2xl backdrop-blur-md">
       <div className="mb-1.5 border-b border-slate-700/80 pb-1 text-xs font-bold text-white">
-        {label === '0c' ? '0 cópias na mão' : `${label} na mão`}
+        {label === '1' ? '1 cópia na mão' : `${label} cópias na mão`}
       </div>
       <div className="space-y-1 text-xs">
         <div className="flex items-center justify-between gap-4">
@@ -108,7 +108,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
   compareMode,
 }) => {
   const chartData = statsA.distribution.map((pt, idx) => ({
-    label: `${pt.copies}c`,
+    label: `${pt.copies}`,
     copies: pt.copies,
     deckA: Number((pt.probability * 100).toFixed(2)),
     deckB:
@@ -175,10 +175,10 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
           Distribuição (0 a {statsA.n} cópias)
         </span>
         <span className="font-mono-num text-slate-200">
-          Média: <strong className="text-white">{statsA.expectedValue.toFixed(2)}c</strong>
+          Média: <strong className="text-white">{statsA.expectedValue.toFixed(2)}</strong>
           {compareMode && statsB && (
             <span className="ml-2 text-sky-300">
-              vs B: {statsB.expectedValue.toFixed(2)}c
+              vs B: {statsB.expectedValue.toFixed(2)}
             </span>
           )}
         </span>

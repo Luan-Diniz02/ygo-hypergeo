@@ -266,7 +266,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                         title={`Esta categoria tem ${otherTurnK} cópias indo ${otherTurn === 'first' ? '1º' : '2º'}`}
                         className="font-mono-num rounded bg-slate-800 px-1 py-0.5 text-[9px] font-semibold text-slate-300 shrink-0"
                       >
-                        {otherTurn === 'first' ? '1º:' : '2º:'} {otherTurnK}c
+                        {otherTurn === 'first' ? '1º:' : '2º:'} {otherTurnK}
                       </span>
                     )}
                   </div>

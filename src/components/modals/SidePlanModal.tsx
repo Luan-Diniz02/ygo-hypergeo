@@ -245,7 +245,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    {locale === 'en' ? '1st (5c)' : '1º (5c)'}
+                    {locale === 'en' ? 'Going 1st' : 'Indo 1º'}
                   </button>
                   <button
                     type="button"
@@ -256,7 +256,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    {locale === 'en' ? '2nd (6c)' : '2º (6c)'}
+                    {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
                   </button>
                 </div>
                 <button
@@ -298,7 +298,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                             : 'text-slate-400 hover:text-white'
                         }`}
                       >
-                        {locale === 'en' ? '1st (5c)' : '1º (5c)'}
+                        {locale === 'en' ? 'Going 1st' : 'Indo 1º'}
                       </button>
                       <button
                         type="button"
@@ -309,7 +309,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                             : 'text-slate-400 hover:text-white'
                         }`}
                       >
-                        {locale === 'en' ? '2nd (6c)' : '2º (6c)'}
+                        {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
                       </button>
                     </div>
 

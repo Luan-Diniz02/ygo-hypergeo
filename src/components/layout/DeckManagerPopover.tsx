@@ -70,7 +70,7 @@ export const DeckManagerPopover: React.FC = () => {
         <FolderOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
         <span className="max-w-[120px] sm:max-w-[170px] truncate">{activeDeck.name}</span>
         <span className="font-mono-num rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
-          {activeDeck.main.length}c
+          {activeDeck.main.length}
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
       </button>

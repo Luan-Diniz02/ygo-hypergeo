@@ -231,7 +231,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
           {/* Hand Size Selector (contextual to probability analysis) */}
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold text-slate-400">Mão Inicial (n):</span>
+            <span className="text-[11px] font-semibold text-slate-400">
+              {locale === 'en' ? 'Opening Hand:' : 'Mão Inicial:'}
+            </span>
             <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
               <button
                 onClick={() => setTurnPreset('first')}
@@ -241,7 +243,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                1º (5c)
+                {locale === 'en' ? 'Going 1st' : 'Indo 1º'}
               </button>
               <button
                 onClick={() => setTurnPreset('second')}
@@ -251,7 +253,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                2º (6c)
+                {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
               </button>
               <input
                 type="number"
@@ -276,7 +278,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   <span className="font-bold text-amber-200">
                     {isSidePlanActive ? `${deckA.name} (Pré-Side)` : deckA.name}
                   </span>
-                  <span className="font-mono-num text-[11px] text-amber-300/80">({sizeA}c)</span>
+                  <span className="font-mono-num text-[11px] text-amber-300/80">({sizeA})</span>
                 </div>
 
                 {!isSidePlanActive && (
@@ -296,7 +298,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     <span className="font-bold text-emerald-200">
                       Pós-Side: {activeSidePlan.name}
                     </span>
-                    <span className="font-mono-num text-[11px] text-emerald-300/80">({sizeB}c)</span>
+                    <span className="font-mono-num text-[11px] text-emerald-300/80">({sizeB})</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-xs">
@@ -309,7 +311,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     >
                       {decks.map((d) => (
                         <option key={d.id} value={d.id} className="bg-[#111625] text-slate-100">
-                          {d.name} ({d.main.length}c)
+                          {d.name} ({d.main.length})
                         </option>
                       ))}
                     </select>

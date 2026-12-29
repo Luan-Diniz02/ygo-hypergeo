@@ -146,7 +146,7 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
             {verdict.dilutionNotes
               .map(
                 (n) =>
-                  `${n.categoryName} (${n.countUnchanged}c inalteradas) caiu ${n.deltaPct.toFixed(1)}%`
+                  `${n.categoryName} (${n.countUnchanged} inalteradas) caiu ${n.deltaPct.toFixed(1)}%`
               )
               .join(' · ')}
             .
