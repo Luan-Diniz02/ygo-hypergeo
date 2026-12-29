@@ -97,10 +97,9 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
             </p>
           ) : (
             deckA.categories.map((cat) => {
-              const countInMain = deckA.main.reduce(
-                (s, e) => (e.categoryIds.includes(cat.id) ? s + e.count : s),
-                0
-              );
+              const countInMain = deckA.main.filter((id) =>
+                (deckA.cardCategories[id] ?? []).includes(cat.id)
+              ).length;
               return (
                 <div
                   key={cat.id}

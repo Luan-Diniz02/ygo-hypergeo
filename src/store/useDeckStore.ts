@@ -10,11 +10,11 @@ import {
   YgoCard,
   getCardBanLimit,
   isExtraDeckCard,
+  normalizeDeckList,
 } from '../types/ygo';
 import { db } from '../services/db';
 import { fetchCardsByIds } from '../services/ygoprodeck';
 import { CATEGORY_PRESET_COLORS, createSampleDecks } from '../services/sampleDecks';
-import { flattenEntries, groupPasscodes } from '../engine/ydke';
 
 export interface ToastMessage {
   id: string;
@@ -53,16 +53,13 @@ interface DeckStoreState {
   searchFilters: EdoProSearchFilters;
   toasts: ToastMessage[];
 
-  // Undo / Redo stacks for active Deck A (Nielsen #3: User control and freedom)
   past: DeckList[];
   future: DeckList[];
 
-  // Lifecycle
   initStore: () => Promise<void>;
   ensureCardsLoaded: (ids: number[]) => Promise<void>;
   cacheCards: (cards: YgoCard[]) => void;
 
-  // Navigation & UI
   setActiveTab: (tab: ActiveTab) => void;
   setActiveDeckA: (id: string) => void;
   setActiveDeckB: (id: string) => void;
@@ -74,11 +71,9 @@ interface DeckStoreState {
   setSearchFilters: (patch: Partial<EdoProSearchFilters>) => void;
   resetSearchFilters: () => void;
 
-  // Toasts
   pushToast: (type: ToastMessage['type'], message: string) => void;
   dismissToast: (id: string) => void;
 
-  // Deck CRUD
   createNewDeck: (name?: string) => void;
   duplicateDeck: (deckId: string, setAsCompareB?: boolean) => void;
   cloneAToB: () => void;
@@ -89,26 +84,32 @@ interface DeckStoreState {
   clearActiveDeck: () => void;
   sortActiveDeck: () => void;
   shuffleActiveDeck: () => void;
-  importDeckIds: (main: number[], extra: number[], side: number[], newName?: string) => Promise<void>;
+  importDeckIds: (
+    main: number[],
+    extra: number[],
+    side: number[],
+    newName?: string
+  ) => Promise<void>;
 
-  // Card operations on Deck A (with Undo history)
   addCardToDeck: (card: YgoCard, preferredSection?: DeckSection) => void;
-  removeCardFromDeck: (cardId: number, section: DeckSection) => void;
-  reorderCardInSection: (section: DeckSection, sourceCardId: number, targetCardId: number) => void;
-  moveCardBetweenSections: (cardId: number, fromSection: DeckSection, toSection: DeckSection) => void;
+  removeCardAtIndex: (section: DeckSection, index: number) => void;
+  reorderSlotInSection: (section: DeckSection, fromIndex: number, toIndex: number) => void;
+  moveSlotBetweenSections: (
+    fromSection: DeckSection,
+    fromIndex: number,
+    toSection: DeckSection,
+    toIndex?: number
+  ) => void;
   toggleCardCategory: (cardId: number, categoryId: string) => void;
 
-  // Category operations on Deck A
   addCategory: (name: string, color?: string) => void;
   updateCategory: (catId: string, patch: Partial<Category>) => void;
   deleteCategory: (catId: string) => void;
 
-  // Combined Scenario operations on Deck A
   addScenario: (scenario: CombinedScenario) => void;
   updateScenario: (scenarioId: string, scenario: CombinedScenario) => void;
   deleteScenario: (scenarioId: string) => void;
 
-  // Undo / Redo
   undo: () => void;
   redo: () => void;
 }
@@ -143,7 +144,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     decks: [],
     activeDeckAId: '',
     activeDeckBId: '',
-    compareMode: true,
+    compareMode: false,
     handSize: 5,
     activeTab: 'builder',
     selectedCardId: null,
@@ -157,30 +158,31 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
     initStore: async () => {
       if (get().initialized) return;
-      let storedDecks = await db.decks.toArray();
+      const rawStored = await db.decks.toArray();
       const freshSamples = createSampleDecks();
 
-      if (storedDecks.length === 0) {
+      let storedDecks: DeckList[];
+      if (rawStored.length === 0) {
         storedDecks = freshSamples;
         await db.decks.bulkPut(storedDecks);
       } else {
-        // Auto-repair legacy sample decks if they still contain old placeholder passcodes
-        const badSampleIds = new Set([58069384, 66022706, 21495657, 47228077, 53981499]);
-        let repaired = false;
-        storedDecks = storedDecks.map((d) => {
-          if (
-            (d.id === 'deck-dragunity-40' || d.id === 'deck-dragunity-44') &&
-            d.main.some((e) => badSampleIds.has(e.cardId))
-          ) {
-            const replacement = freshSamples.find((s) => s.id === d.id);
-            if (replacement) {
-              repaired = true;
-              return replacement;
-            }
-          }
-          return d;
-        });
-        if (repaired) {
+        storedDecks = rawStored.map((r) => normalizeDeckList(r));
+
+        // Replace legacy Dragunity sample IDs with the new Mathmech Ignister & Firewall sample decks
+        // while preserving any custom decks the user created!
+        const legacyIds = new Set(['deck-dragunity-40', 'deck-dragunity-44']);
+        const hasLegacy = storedDecks.some((d) => legacyIds.has(d.id));
+        const hasNewSamples = storedDecks.some(
+          (d) => d.id === 'deck-mathmech-ignister' || d.id === 'deck-mathmech-firewall'
+        );
+
+        if (hasLegacy && !hasNewSamples) {
+          const customDecks = storedDecks.filter((d) => !legacyIds.has(d.id));
+          await db.decks.bulkDelete(['deck-dragunity-40', 'deck-dragunity-44']);
+          storedDecks = [...freshSamples, ...customDecks];
+          await db.decks.bulkPut(storedDecks);
+        } else {
+          // Persist migrated flat-slot structure
           await db.decks.bulkPut(storedDecks);
         }
       }
@@ -196,15 +198,12 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         activeDeckBId: deckB.id,
         compareMode: false,
         selectedCategoryId: deckA.categories[0]?.id ?? null,
-        selectedCardId: deckA.main[0]?.cardId ?? null,
+        selectedCardId: deckA.main[0] ?? null,
       });
 
-      // Hydrate all cards referenced in stored decks
       const allIds: number[] = [];
       for (const d of storedDecks) {
-        d.main.forEach((e) => allIds.push(e.cardId));
-        d.extra.forEach((e) => allIds.push(e.cardId));
-        d.side.forEach((e) => allIds.push(e.cardId));
+        allIds.push(...d.main, ...d.extra, ...d.side);
       }
       await get().ensureCardsLoaded(allIds);
     },
@@ -219,7 +218,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
           set((s) => ({ cardCache: { ...s.cardCache, ...fetched } }));
         }
       } catch {
-        // Non-fatal if offline; cached cards still display
+        // Non-fatal if offline
       }
     },
 
@@ -241,6 +240,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         future: [],
         activeBrushCategoryId: null,
         selectedCategoryId: deck?.categories[0]?.id ?? null,
+        selectedCardId: deck?.main[0] ?? null,
       });
     },
     setActiveDeckB: (id) => set({ activeDeckBId: id }),
@@ -275,6 +275,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         main: [],
         extra: [],
         side: [],
+        cardCategories: {},
         categories: [
           { id: uid('cat'), name: 'Starters', color: '#10B981', target: 1 },
           { id: uid('cat'), name: 'Extenders', color: '#3B82F6', target: 1 },
@@ -376,7 +377,8 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       set({
         decks: remaining,
         activeDeckAId: state.activeDeckAId === deckId ? remaining[0].id : state.activeDeckAId,
-        activeDeckBId: state.activeDeckBId === deckId ? (remaining[1] ?? remaining[0]).id : state.activeDeckBId,
+        activeDeckBId:
+          state.activeDeckBId === deckId ? (remaining[1] ?? remaining[0]).id : state.activeDeckBId,
       });
       get().pushToast('info', 'Deck removido.');
     },
@@ -399,24 +401,23 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         const t = c.type.toLowerCase();
         if (t.includes('spell')) return 20;
         if (t.includes('trap')) return 30;
-        return 10 - ((c.level ?? c.linkval ?? 0) / 100);
+        return 10 - (c.level ?? c.linkval ?? 0) / 100;
       };
+      const sortFn = (a: number, b: number) =>
+        getOrder(a) - getOrder(b) ||
+        (cache[a]?.name ?? '').localeCompare(cache[b]?.name ?? '') ||
+        a - b;
+
       mutateActiveDeck((deck) => ({
         ...deck,
-        main: [...deck.main].sort(
+        main: [...deck.main].sort(sortFn),
+        extra: [...deck.extra].sort(
           (a, b) =>
-            getOrder(a.cardId) - getOrder(b.cardId) ||
-            (cache[a.cardId]?.name ?? '').localeCompare(cache[b.cardId]?.name ?? '')
+            (cache[a]?.type ?? '').localeCompare(cache[b]?.type ?? '') ||
+            (cache[a]?.name ?? '').localeCompare(cache[b]?.name ?? '') ||
+            a - b
         ),
-        extra: [...deck.extra].sort((a, b) =>
-          (cache[a.cardId]?.type ?? '').localeCompare(cache[b.cardId]?.type ?? '') ||
-          (cache[a.cardId]?.name ?? '').localeCompare(cache[b.cardId]?.name ?? '')
-        ),
-        side: [...deck.side].sort(
-          (a, b) =>
-            getOrder(a.cardId) - getOrder(b.cardId) ||
-            (cache[a.cardId]?.name ?? '').localeCompare(cache[b.cardId]?.name ?? '')
-        ),
+        side: [...deck.side].sort(sortFn),
       }));
       get().pushToast('info', 'Deck ordenado (Monstros → Magias → Armadilhas).');
     },
@@ -436,7 +437,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       await get().ensureCardsLoaded([...mainIds, ...extraIds, ...sideIds]);
       const cache = get().cardCache;
 
-      // Sanitize: automatically move any Extra Deck monster out of Main into Extra
+      // Preserve 1:1 exact slot order while sanitizing Extra Deck monsters out of Main
       const cleanMain: number[] = [];
       const cleanExtra: number[] = [...extraIds];
       for (const id of mainIds) {
@@ -448,24 +449,16 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         }
       }
 
-      mutateActiveDeck((deck) => {
-        const prevCatMap = new Map(deck.main.map((e) => [e.cardId, e.categoryIds]));
-        const groupedMain = groupPasscodes(cleanMain).map((e) => ({
-          cardId: e.cardId,
-          count: e.count,
-          categoryIds: prevCatMap.get(e.cardId) ?? [],
-        }));
-        return {
-          ...deck,
-          name: newName?.trim() || deck.name,
-          main: groupedMain,
-          extra: groupPasscodes(cleanExtra),
-          side: groupPasscodes(sideIds),
-        };
-      });
+      mutateActiveDeck((deck) => ({
+        ...deck,
+        name: newName?.trim() || deck.name,
+        main: cleanMain,
+        extra: cleanExtra,
+        side: [...sideIds],
+      }));
       get().pushToast(
         'success',
-        `Importado: ${cleanMain.length} Main / ${cleanExtra.length} Extra / ${sideIds.length} Side.`
+        `Importado (ordem original preservada): ${cleanMain.length} Main / ${cleanExtra.length} Extra / ${sideIds.length} Side.`
       );
     },
 
@@ -474,7 +467,6 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       const deck = state.decks.find((d) => d.id === state.activeDeckAId);
       if (!deck) return;
 
-      // Cache card immediately
       if (!state.cardCache[card.id]) {
         get().cacheCards([card]);
       }
@@ -483,11 +475,10 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       const targetSection: DeckSection =
         preferredSection === 'side' ? 'side' : isExtra ? 'extra' : 'main';
 
-      // Count total copies across Main + Extra + Side
-      const mainCount = deck.main.find((e) => e.cardId === card.id)?.count ?? 0;
-      const extraCount = deck.extra.find((e) => e.cardId === card.id)?.count ?? 0;
-      const sideCount = deck.side.find((e) => e.cardId === card.id)?.count ?? 0;
-      const totalCopies = mainCount + extraCount + sideCount;
+      const totalCopies =
+        deck.main.filter((id) => id === card.id).length +
+        deck.extra.filter((id) => id === card.id).length +
+        deck.side.filter((id) => id === card.id).length;
 
       if (totalCopies >= 3) {
         get().pushToast('warning', `Limite máximo de 3 cópias de "${card.name}" atingido.`);
@@ -502,118 +493,89 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         );
       }
 
-      if (targetSection === 'main' && flattenEntries(deck.main).length >= 60) {
+      if (targetSection === 'main' && deck.main.length >= 60) {
         get().pushToast('warning', 'O Main Deck atingiu o limite máximo de 60 cartas.');
         return;
       }
-      if (targetSection === 'extra' && flattenEntries(deck.extra).length >= 15) {
+      if (targetSection === 'extra' && deck.extra.length >= 15) {
         get().pushToast('warning', 'O Extra Deck atingiu o limite máximo de 15 cartas.');
         return;
       }
-      if (targetSection === 'side' && flattenEntries(deck.side).length >= 15) {
+      if (targetSection === 'side' && deck.side.length >= 15) {
         get().pushToast('warning', 'O Side Deck atingiu o limite máximo de 15 cartas.');
         return;
       }
 
       mutateActiveDeck((d) => {
-        if (targetSection === 'main') {
-          const existing = d.main.find((e) => e.cardId === card.id);
-          if (existing) {
-            existing.count += 1;
-          } else {
-            d.main.push({
-              cardId: card.id,
-              count: 1,
-              categoryIds: state.activeBrushCategoryId ? [state.activeBrushCategoryId] : [],
-            });
-          }
-        } else if (targetSection === 'extra') {
-          const existing = d.extra.find((e) => e.cardId === card.id);
-          if (existing) existing.count += 1;
-          else d.extra.push({ cardId: card.id, count: 1 });
-        } else {
-          const existing = d.side.find((e) => e.cardId === card.id);
-          if (existing) existing.count += 1;
-          else d.side.push({ cardId: card.id, count: 1 });
+        d[targetSection].push(card.id);
+        if (
+          targetSection === 'main' &&
+          state.activeBrushCategoryId &&
+          !(d.cardCategories[card.id] ?? []).includes(state.activeBrushCategoryId)
+        ) {
+          d.cardCategories[card.id] = [
+            ...(d.cardCategories[card.id] ?? []),
+            state.activeBrushCategoryId,
+          ];
         }
         return d;
       });
     },
 
-    removeCardFromDeck: (cardId, section) => {
+    removeCardAtIndex: (section, index) => {
+      mutateActiveDeck((d) => {
+        if (index < 0 || index >= d[section].length) return d;
+        d[section].splice(index, 1);
+        return d;
+      });
+    },
+
+    reorderSlotInSection: (section, fromIndex, toIndex) => {
+      if (fromIndex === toIndex) return;
       mutateActiveDeck((d) => {
         const list = d[section];
-        const idx = list.findIndex((e) => e.cardId === cardId);
-        if (idx === -1) return d;
-        if (list[idx].count > 1) {
-          list[idx].count -= 1;
-        } else {
-          list.splice(idx, 1);
+        if (
+          fromIndex < 0 ||
+          fromIndex >= list.length ||
+          toIndex < 0 ||
+          toIndex >= list.length
+        ) {
+          return d;
         }
+        const [moved] = list.splice(fromIndex, 1);
+        list.splice(toIndex, 0, moved);
         return d;
       });
     },
 
-    reorderCardInSection: (section, sourceCardId, targetCardId) => {
-      if (sourceCardId === targetCardId) return;
-      mutateActiveDeck((d) => {
-        if (section === 'main') {
-          const fromIdx = d.main.findIndex((e) => e.cardId === sourceCardId);
-          const toIdx = d.main.findIndex((e) => e.cardId === targetCardId);
-          if (fromIdx === -1 || toIdx === -1) return d;
-          const [moved] = d.main.splice(fromIdx, 1);
-          d.main.splice(toIdx, 0, moved);
-        } else {
-          const list = d[section];
-          const fromIdx = list.findIndex((e) => e.cardId === sourceCardId);
-          const toIdx = list.findIndex((e) => e.cardId === targetCardId);
-          if (fromIdx === -1 || toIdx === -1) return d;
-          const [moved] = list.splice(fromIdx, 1);
-          list.splice(toIdx, 0, moved);
-        }
-        return d;
-      });
-    },
-
-    moveCardBetweenSections: (cardId, fromSection, toSection) => {
+    moveSlotBetweenSections: (fromSection, fromIndex, toSection, toIndex) => {
       if (fromSection === toSection) return;
-      const cache = get().cardCache;
-      const card = cache[cardId];
+      const state = get();
+      const deck = state.decks.find((d) => d.id === state.activeDeckAId);
+      if (!deck) return;
+      const cardId = deck[fromSection][fromIndex];
+      if (!cardId) return;
+
+      const card = state.cardCache[cardId];
       const isExtra = card ? isExtraDeckCard(card) : false;
 
-      // Enforce Main vs Extra Deck monster rules automatically
       let resolvedTarget = toSection;
       if (resolvedTarget === 'main' && isExtra) resolvedTarget = 'extra';
       if (resolvedTarget === 'extra' && !isExtra) resolvedTarget = 'main';
       if (fromSection === resolvedTarget) return;
 
       mutateActiveDeck((d) => {
-        const srcList = d[fromSection];
-        const srcIdx = srcList.findIndex((e) => e.cardId === cardId);
-        if (srcIdx === -1) return d;
+        if (resolvedTarget === 'main' && d.main.length >= 60) return d;
+        if (resolvedTarget === 'extra' && d.extra.length >= 15) return d;
+        if (resolvedTarget === 'side' && d.side.length >= 15) return d;
 
-        // Check destination capacity
-        if (resolvedTarget === 'main' && flattenEntries(d.main).length >= 60) return d;
-        if (resolvedTarget === 'extra' && flattenEntries(d.extra).length >= 15) return d;
-        if (resolvedTarget === 'side' && flattenEntries(d.side).length >= 15) return d;
+        const [moved] = d[fromSection].splice(fromIndex, 1);
+        if (moved === undefined) return d;
 
-        // Remove 1 copy from source
-        if (srcList[srcIdx].count > 1) {
-          srcList[srcIdx].count -= 1;
+        if (toIndex !== undefined && toIndex >= 0 && toIndex <= d[resolvedTarget].length) {
+          d[resolvedTarget].splice(toIndex, 0, moved);
         } else {
-          srcList.splice(srcIdx, 1);
-        }
-
-        // Add 1 copy to target
-        if (resolvedTarget === 'main') {
-          const existing = d.main.find((e) => e.cardId === cardId);
-          if (existing) existing.count += 1;
-          else d.main.push({ cardId, count: 1, categoryIds: [] });
-        } else {
-          const dstList = d[resolvedTarget];
-          const existing = dstList.find((e) => e.cardId === cardId);
-          if (existing) existing.count += 1;
-          else dstList.push({ cardId, count: 1 });
+          d[resolvedTarget].push(moved);
         }
         return d;
       });
@@ -621,12 +583,11 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
     toggleCardCategory: (cardId, categoryId) => {
       mutateActiveDeck((d) => {
-        const entry = d.main.find((e) => e.cardId === cardId);
-        if (!entry) return d;
-        if (entry.categoryIds.includes(categoryId)) {
-          entry.categoryIds = entry.categoryIds.filter((id) => id !== categoryId);
+        const current = d.cardCategories[cardId] ?? [];
+        if (current.includes(categoryId)) {
+          d.cardCategories[cardId] = current.filter((id) => id !== categoryId);
         } else {
-          entry.categoryIds = [...entry.categoryIds, categoryId];
+          d.cardCategories[cardId] = [...current, categoryId];
         }
         return d;
       });
@@ -655,9 +616,12 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     deleteCategory: (catId) => {
       mutateActiveDeck((d) => {
         d.categories = d.categories.filter((c) => c.id !== catId);
-        d.main.forEach((e) => {
-          e.categoryIds = e.categoryIds.filter((id) => id !== catId);
-        });
+        for (const key of Object.keys(d.cardCategories)) {
+          const numKey = Number(key);
+          d.cardCategories[numKey] = (d.cardCategories[numKey] ?? []).filter(
+            (id) => id !== catId
+          );
+        }
         d.scenarios = d.scenarios
           .map((sc) => ({
             ...sc,

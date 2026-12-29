@@ -5,7 +5,6 @@ import {
   decodeYdke,
   encodeYdke,
   exportYdkFile,
-  flattenEntries,
   parseYdkFile,
 } from '../../engine/ydke';
 
@@ -26,11 +25,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
 
   const currentYdke = useMemo(() => {
     if (!deckA) return '';
-    return encodeYdke(
-      flattenEntries(deckA.main),
-      flattenEntries(deckA.extra),
-      flattenEntries(deckA.side)
-    );
+    return encodeYdke(deckA.main, deckA.extra, deckA.side);
   }, [deckA]);
 
   // Live preview of pasted YDKE (Nielsen #5: Error prevention)
@@ -58,11 +53,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
   };
 
   const handleDownloadYdk = () => {
-    const content = exportYdkFile(
-      flattenEntries(deckA.main),
-      flattenEntries(deckA.extra),
-      flattenEntries(deckA.side)
-    );
+    const content = exportYdkFile(deckA.main, deckA.extra, deckA.side);
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

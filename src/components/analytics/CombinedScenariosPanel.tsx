@@ -6,6 +6,7 @@ import {
   ComparisonOperator,
   DeckList,
   ScenarioClause,
+  deckToCardEntries,
 } from '../../types/ygo';
 import { calculateCombinedScenario } from '../../engine/hypergeometric';
 
@@ -300,11 +301,11 @@ export const CombinedScenariosPanel: React.FC = () => {
       ) : (
         <div className="space-y-2.5">
           {deckA.scenarios.map((sc) => {
-            const resA = calculateCombinedScenario(deckA.main, handSize, sc);
+            const resA = calculateCombinedScenario(deckToCardEntries(deckA), handSize, sc);
             const resB =
               compareMode && deckB
                 ? calculateCombinedScenario(
-                    deckB.main,
+                    deckToCardEntries(deckB),
                     handSize,
                     adaptScenarioForDeckB(sc, deckA, deckB)
                   )

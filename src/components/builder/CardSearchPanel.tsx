@@ -433,8 +433,9 @@ export const CardSearchPanel: React.FC = () => {
             onClick={() => setSelectedCardId(card.id)}
             onContextMenu={(e) => {
               e.preventDefault();
-              addCardToDeck(card);
+              addCardToDeck(card, e.shiftKey ? 'side' : undefined);
             }}
+            title="Clique direito: Deck · Shift + Clique direito: Side"
             className="group flex items-center gap-2.5 rounded-lg border border-slate-800/70 bg-[#0C101B] p-1.5 hover:border-slate-600/80 hover:bg-[#141B2D] transition-colors cursor-pointer"
           >
             <div className="w-10 shrink-0">
@@ -464,10 +465,10 @@ export const CardSearchPanel: React.FC = () => {
             <div className="flex flex-col gap-1 shrink-0">
               <button
                 type="button"
-                title="Adicionar ao Main/Extra Deck (ou clique direito)"
+                title="Adicionar ao Main/Extra (segure Shift para Side)"
                 onClick={(e) => {
                   e.stopPropagation();
-                  addCardToDeck(card);
+                  addCardToDeck(card, e.shiftKey ? 'side' : undefined);
                 }}
                 className="flex items-center justify-center rounded bg-amber-500/15 border border-amber-500/40 p-1 text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition-colors"
               >

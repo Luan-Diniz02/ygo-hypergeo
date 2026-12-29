@@ -13,17 +13,11 @@ export function getCategoryEffectiveCount(deck: DeckList, cat: Category): number
   if (cat.whatIfCount !== undefined && cat.whatIfCount !== null) {
     return cat.whatIfCount;
   }
-  return deck.main.reduce(
-    (sum, entry) => (entry.categoryIds.includes(cat.id) ? sum + entry.count : sum),
-    0
-  );
+  return deck.main.filter((id) => (deck.cardCategories[id] ?? []).includes(cat.id)).length;
 }
 
 export function getCategoryRealCount(deck: DeckList, catId: string): number {
-  return deck.main.reduce(
-    (sum, entry) => (entry.categoryIds.includes(catId) ? sum + entry.count : sum),
-    0
-  );
+  return deck.main.filter((id) => (deck.cardCategories[id] ?? []).includes(catId)).length;
 }
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({
@@ -48,11 +42,10 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
 
   if (!deckA) return null;
 
-  const deckSize = deckA.main.reduce((sum, e) => sum + e.count, 0);
-  const categorizedUniqueCopies = deckA.main.reduce(
-    (sum, e) => (e.categoryIds.length > 0 ? sum + e.count : sum),
-    0
-  );
+  const deckSize = deckA.main.length;
+  const categorizedUniqueCopies = deckA.main.filter(
+    (id) => (deckA.cardCategories[id] ?? []).length > 0
+  ).length;
 
   const hasAnyWhatIf = deckA.categories.some(
     (c) => c.whatIfCount !== undefined && c.whatIfCount !== null

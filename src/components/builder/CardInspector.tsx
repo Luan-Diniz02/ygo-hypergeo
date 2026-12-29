@@ -16,7 +16,12 @@ export const CardInspector: React.FC = () => {
 
   const deckA = decks.find((d) => d.id === activeDeckAId);
   const card = selectedCardId ? cardCache[selectedCardId] : undefined;
-  const mainEntry = deckA?.main.find((e) => e.cardId === selectedCardId);
+  const mainCount =
+    deckA && selectedCardId
+      ? deckA.main.filter((id) => id === selectedCardId).length
+      : 0;
+  const assignedCatIds =
+    deckA && selectedCardId ? deckA.cardCategories[selectedCardId] ?? [] : [];
 
   if (!card || !deckA) {
     return (
@@ -41,14 +46,15 @@ export const CardInspector: React.FC = () => {
           cardId={card.id}
           banlist={deckA.banlist}
           categories={deckA.categories}
-          assignedCategoryIds={mainEntry?.categoryIds ?? []}
+          assignedCategoryIds={assignedCatIds}
           showTooltipName={false}
         />
       </div>
 
       <div className="flex items-center gap-1.5">
         <button
-          onClick={() => addCardToDeck(card)}
+          onClick={(e) => addCardToDeck(card, e.shiftKey ? 'side' : undefined)}
+          title="Adicionar ao Main/Extra (segure Shift para Side)"
           className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/40 px-2.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
@@ -70,17 +76,17 @@ export const CardInspector: React.FC = () => {
             <Tag className="h-3 w-3 text-amber-400" />
             Categorias (Multi-Tag)
           </span>
-          {mainEntry && (
+          {mainCount > 0 && (
             <span className="font-mono-num text-[10px] font-semibold text-slate-400">
-              {mainEntry.count}x no Main
+              {mainCount}x no Main
             </span>
           )}
         </div>
 
-        {mainEntry ? (
+        {mainCount > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {deckA.categories.map((cat) => {
-              const active = mainEntry.categoryIds.includes(cat.id);
+              const active = assignedCatIds.includes(cat.id);
               return (
                 <button
                   key={cat.id}

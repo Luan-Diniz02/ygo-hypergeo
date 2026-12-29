@@ -7,6 +7,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
+import { deckToCardEntries } from '../../types/ygo';
 import {
   TestHandState,
   diagnoseHand,
@@ -32,7 +33,7 @@ export const TestHandView: React.FC = () => {
   // Draw a fresh hand whenever active deck or initial hand size changes
   useEffect(() => {
     if (!deckA) return;
-    setSimState(drawNewTestHand(deckA.main, handSize));
+    setSimState(drawNewTestHand(deckToCardEntries(deckA), handSize));
     setHandsDrawnCount(1);
   }, [deckA?.id, handSize]);
 
@@ -43,10 +44,10 @@ export const TestHandView: React.FC = () => {
 
   if (!deckA) return null;
 
-  const mainTotal = deckA.main.reduce((s, e) => s + e.count, 0);
+  const mainTotal = deckA.main.length;
 
   const handleNewHand = () => {
-    setSimState(drawNewTestHand(deckA.main, handSize));
+    setSimState(drawNewTestHand(deckToCardEntries(deckA), handSize));
     setHandsDrawnCount((c) => c + 1);
   };
 

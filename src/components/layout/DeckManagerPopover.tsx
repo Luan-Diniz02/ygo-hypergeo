@@ -4,11 +4,11 @@ import {
   ChevronDown,
   Copy,
   FolderOpen,
+  Pencil,
   Plus,
   Trash2,
 } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
-import { flattenEntries } from '../../engine/ydke';
 
 export const DeckManagerPopover: React.FC = () => {
   const {
@@ -17,11 +17,14 @@ export const DeckManagerPopover: React.FC = () => {
     setActiveDeckA,
     createNewDeck,
     duplicateDeck,
+    renameDeck,
     deleteDeck,
   } = useDeckStore();
 
   const [open, setOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
   const [newDeckName, setNewDeckName] = useState('');
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -32,6 +35,7 @@ export const DeckManagerPopover: React.FC = () => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
         setConfirmDeleteId(null);
+        setEditingId(null);
       }
     };
     if (open) document.addEventListener('mousedown', handleClickOutside);
@@ -40,13 +44,18 @@ export const DeckManagerPopover: React.FC = () => {
 
   if (!activeDeck) return null;
 
-  const activeMainCount = flattenEntries(activeDeck.main).length;
-
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     createNewDeck(newDeckName.trim() || undefined);
     setNewDeckName('');
     setOpen(false);
+  };
+
+  const commitRename = (deckId: string) => {
+    if (editingName.trim()) {
+      renameDeck(deckId, editingName.trim());
+    }
+    setEditingId(null);
   };
 
   return (
@@ -59,13 +68,13 @@ export const DeckManagerPopover: React.FC = () => {
         <FolderOpen className="h-3.5 w-3.5 text-amber-400" />
         <span className="max-w-[180px] truncate">{activeDeck.name}</span>
         <span className="font-mono-num rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
-          {activeMainCount}c
+          {activeDeck.main.length}c
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-700/80 bg-[#111625] p-3 shadow-2xl z-50">
+        <div className="absolute right-0 mt-2 w-84 rounded-xl border border-slate-700/80 bg-[#111625] p-3 shadow-2xl z-50">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Meus Decks ({decks.length})
@@ -75,10 +84,8 @@ export const DeckManagerPopover: React.FC = () => {
           <div className="max-h-64 space-y-1.5 overflow-y-auto pr-0.5 mb-3">
             {decks.map((d) => {
               const isActive = d.id === activeDeckAId;
-              const mCount = flattenEntries(d.main).length;
-              const eCount = flattenEntries(d.extra).length;
-              const sCount = flattenEntries(d.side).length;
               const isConfirming = confirmDeleteId === d.id;
+              const isEditing = editingId === d.id;
 
               return (
                 <div
@@ -89,22 +96,44 @@ export const DeckManagerPopover: React.FC = () => {
                       : 'border-slate-800 bg-[#0B0E17] hover:border-slate-700'
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveDeckA(d.id);
-                      setOpen(false);
-                    }}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      {isActive && <Check className="h-3 w-3 shrink-0 text-amber-400" />}
-                      <span className="truncate text-xs font-bold text-slate-100">{d.name}</span>
-                    </div>
-                    <div className="font-mono-num text-[10px] text-slate-400 mt-0.5">
-                      Main {mCount} · Extra {eCount} · Side {sCount}
-                    </div>
-                  </button>
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        commitRename(d.id);
+                      }}
+                      className="flex flex-1 items-center gap-1"
+                    >
+                      <input
+                        type="text"
+                        autoFocus
+                        value={editingName}
+                        onChange={(e) => setEditingName(e.target.value)}
+                        onBlur={() => commitRename(d.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setEditingId(null);
+                        }}
+                        className="flex-1 rounded border border-amber-500 bg-[#111625] px-2 py-0.5 text-xs font-bold text-white focus:outline-none"
+                      />
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveDeckA(d.id);
+                        setOpen(false);
+                      }}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {isActive && <Check className="h-3 w-3 shrink-0 text-amber-400" />}
+                        <span className="truncate text-xs font-bold text-slate-100">{d.name}</span>
+                      </div>
+                      <div className="font-mono-num text-[10px] text-slate-400 mt-0.5">
+                        Main {d.main.length} · Extra {d.extra.length} · Side {d.side.length}
+                      </div>
+                    </button>
+                  )}
 
                   {isConfirming ? (
                     <div className="flex items-center gap-1 shrink-0">
@@ -126,8 +155,20 @@ export const DeckManagerPopover: React.FC = () => {
                         Não
                       </button>
                     </div>
-                  ) : (
-                    <div className="flex items-center gap-1 shrink-0">
+                  ) : !isEditing ? (
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        title="Renomear deck"
+                        onClick={() => {
+                          setEditingId(d.id);
+                          setEditingName(d.name);
+                          setConfirmDeleteId(null);
+                        }}
+                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-amber-300"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
                       <button
                         type="button"
                         title="Duplicar deck"
@@ -142,9 +183,7 @@ export const DeckManagerPopover: React.FC = () => {
                       <button
                         type="button"
                         title={
-                          decks.length <= 1
-                            ? 'Mantenha pelo menos 1 deck'
-                            : 'Excluir deck'
+                          decks.length <= 1 ? 'Mantenha pelo menos 1 deck' : 'Excluir deck'
                         }
                         disabled={decks.length <= 1}
                         onClick={() => setConfirmDeleteId(d.id)}
@@ -153,7 +192,7 @@ export const DeckManagerPopover: React.FC = () => {
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  )}
+                  ) : null}
                 </div>
               );
             })}

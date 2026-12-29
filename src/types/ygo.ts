@@ -79,12 +79,90 @@ export interface DeckList {
   id: string;
   name: string;
   banlist: BanlistFormat;
-  main: DeckCardEntry[];
-  extra: { cardId: number; count: number }[];
-  side: { cardId: number; count: number }[];
+  /** Exact ordered card passcodes in the Main Deck (1 slot = 1 copy) */
+  main: number[];
+  /** Exact ordered card passcodes in the Extra Deck */
+  extra: number[];
+  /** Exact ordered card passcodes in the Side Deck */
+  side: number[];
+  /** Multi-tag category IDs assigned per card passcode */
+  cardCategories: Record<number, string[]>;
   categories: Category[];
   scenarios: CombinedScenario[];
   updatedAt: number;
+}
+
+/**
+ * Aggregates ordered Main Deck slots + per-card category map into DeckCardEntry[]
+ * for the exact hypergeometric DP engine and Test Hand simulator.
+ */
+export function deckToCardEntries(
+  deck: Pick<DeckList, 'main' | 'cardCategories'>
+): DeckCardEntry[] {
+  const counts = new Map<number, number>();
+  for (const id of deck.main) {
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return Array.from(counts.entries()).map(([cardId, count]) => ({
+    cardId,
+    count,
+    categoryIds: deck.cardCategories[cardId] ?? [],
+  }));
+}
+
+/**
+ * Seamlessly migrates legacy grouped decks ({ cardId, count, categoryIds }[])
+ * into the new flat ordered-slot DeckList format without losing cards or tags.
+ */
+export function normalizeDeckList(raw: unknown): DeckList {
+  const d = raw as Record<string, unknown>;
+  const rawMain = (d.main as unknown[]) ?? [];
+  const rawExtra = (d.extra as unknown[]) ?? [];
+  const rawSide = (d.side as unknown[]) ?? [];
+  const existingCatMap = (d.cardCategories as Record<number, string[]>) ?? {};
+
+  const isLegacyMain =
+    rawMain.length > 0 && typeof rawMain[0] === 'object' && rawMain[0] !== null;
+  const isLegacyExtra =
+    rawExtra.length > 0 && typeof rawExtra[0] === 'object' && rawExtra[0] !== null;
+  const isLegacySide =
+    rawSide.length > 0 && typeof rawSide[0] === 'object' && rawSide[0] !== null;
+
+  const cardCategories: Record<number, string[]> = { ...existingCatMap };
+
+  const main: number[] = isLegacyMain
+    ? (rawMain as DeckCardEntry[]).flatMap((e) => {
+        if (e.categoryIds?.length) {
+          cardCategories[e.cardId] = [...e.categoryIds];
+        }
+        return Array.from({ length: e.count }, () => e.cardId);
+      })
+    : (rawMain as number[]);
+
+  const extra: number[] = isLegacyExtra
+    ? (rawExtra as Array<{ cardId: number; count: number }>).flatMap((e) =>
+        Array.from({ length: e.count }, () => e.cardId)
+      )
+    : (rawExtra as number[]);
+
+  const side: number[] = isLegacySide
+    ? (rawSide as Array<{ cardId: number; count: number }>).flatMap((e) =>
+        Array.from({ length: e.count }, () => e.cardId)
+      )
+    : (rawSide as number[]);
+
+  return {
+    id: String(d.id ?? ''),
+    name: String(d.name ?? 'Deck'),
+    banlist: (d.banlist as BanlistFormat) ?? 'tcg',
+    main,
+    extra,
+    side,
+    cardCategories,
+    categories: (d.categories as Category[]) ?? [],
+    scenarios: (d.scenarios as CombinedScenario[]) ?? [],
+    updatedAt: Number(d.updatedAt ?? Date.now()),
+  };
 }
 
 export interface DistributionPoint {

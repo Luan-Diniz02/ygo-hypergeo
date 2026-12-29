@@ -18,8 +18,8 @@ interface DeckGridProps {
 }
 
 interface DragPayload {
-  cardId: number;
   section: DeckSection;
+  index: number;
 }
 
 export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => {
@@ -34,9 +34,9 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
     setSelectedCardId,
     setActiveBrushCategoryId,
     toggleCardCategory,
-    removeCardFromDeck,
-    reorderCardInSection,
-    moveCardBetweenSections,
+    removeCardAtIndex,
+    reorderSlotInSection,
+    moveSlotBetweenSections,
     renameDeck,
     setDeckBanlist,
     sortActiveDeck,
@@ -48,10 +48,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [dragging, setDragging] = useState<DragPayload | null>(null);
-  const [dropTargetCard, setDropTargetCard] = useState<{
-    section: DeckSection;
-    cardId: number;
-  } | null>(null);
+  const [dropTargetSlot, setDropTargetSlot] = useState<DragPayload | null>(null);
   const [dropTargetZone, setDropTargetZone] = useState<DeckSection | null>(null);
 
   const deckA = decks.find((d) => d.id === activeDeckAId);
@@ -75,55 +72,49 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
       };
     }
 
-    let mainTotal = 0,
-      mainMonster = 0,
+    let mainMonster = 0,
       mainSpell = 0,
       mainTrap = 0;
-    for (const e of deckA.main) {
-      mainTotal += e.count;
-      const t = (cardCache[e.cardId]?.type ?? '').toLowerCase();
-      if (t.includes('spell')) mainSpell += e.count;
-      else if (t.includes('trap')) mainTrap += e.count;
-      else mainMonster += e.count;
+    for (const id of deckA.main) {
+      const t = (cardCache[id]?.type ?? '').toLowerCase();
+      if (t.includes('spell')) mainSpell++;
+      else if (t.includes('trap')) mainTrap++;
+      else mainMonster++;
     }
 
-    let extraTotal = 0,
-      fusion = 0,
+    let fusion = 0,
       synchro = 0,
       xyz = 0,
       link = 0;
-    for (const e of deckA.extra) {
-      extraTotal += e.count;
-      const t = (cardCache[e.cardId]?.type ?? '').toLowerCase();
-      if (t.includes('fusion')) fusion += e.count;
-      else if (t.includes('synchro')) synchro += e.count;
-      else if (t.includes('xyz')) xyz += e.count;
-      else if (t.includes('link')) link += e.count;
+    for (const id of deckA.extra) {
+      const t = (cardCache[id]?.type ?? '').toLowerCase();
+      if (t.includes('fusion')) fusion++;
+      else if (t.includes('synchro')) synchro++;
+      else if (t.includes('xyz')) xyz++;
+      else if (t.includes('link')) link++;
     }
 
-    let sideTotal = 0,
-      sideMonster = 0,
+    let sideMonster = 0,
       sideSpell = 0,
       sideTrap = 0;
-    for (const e of deckA.side) {
-      sideTotal += e.count;
-      const t = (cardCache[e.cardId]?.type ?? '').toLowerCase();
-      if (t.includes('spell')) sideSpell += e.count;
-      else if (t.includes('trap')) sideTrap += e.count;
-      else sideMonster += e.count;
+    for (const id of deckA.side) {
+      const t = (cardCache[id]?.type ?? '').toLowerCase();
+      if (t.includes('spell')) sideSpell++;
+      else if (t.includes('trap')) sideTrap++;
+      else sideMonster++;
     }
 
     return {
-      mainTotal,
+      mainTotal: deckA.main.length,
       mainMonster,
       mainSpell,
       mainTrap,
-      extraTotal,
+      extraTotal: deckA.extra.length,
       fusion,
       synchro,
       xyz,
       link,
-      sideTotal,
+      sideTotal: deckA.side.length,
       sideMonster,
       sideSpell,
       sideTrap,
@@ -132,30 +123,6 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
 
   if (!deckA) return null;
 
-  const mainTiles = deckA.main.flatMap((entry) =>
-    Array.from({ length: entry.count }, (_, idx) => ({
-      key: `m-${entry.cardId}-${idx}`,
-      cardId: entry.cardId,
-      categoryIds: entry.categoryIds,
-    }))
-  );
-  const extraTiles = deckA.extra.flatMap((entry) =>
-    Array.from({ length: entry.count }, (_, idx) => ({
-      key: `e-${entry.cardId}-${idx}`,
-      cardId: entry.cardId,
-    }))
-  );
-  const sideTiles = deckA.side.flatMap((entry) =>
-    Array.from({ length: entry.count }, (_, idx) => ({
-      key: `s-${entry.cardId}-${idx}`,
-      cardId: entry.cardId,
-    }))
-  );
-
-  // Adaptive columns for Main Deck so 40-60 cards fit comfortably in 4 rows (EDOPro/Dueling Book style)
-  const mainCols =
-    stats.mainTotal > 48 ? 15 : stats.mainTotal > 44 ? 12 : stats.mainTotal > 40 ? 11 : 10;
-
   const handleTileClick = (cardId: number, section: DeckSection) => {
     setSelectedCardId(cardId);
     if (section === 'main' && activeBrushCategoryId) {
@@ -163,27 +130,27 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
     }
   };
 
-  const handleDragStart = (e: React.DragEvent, cardId: number, section: DeckSection) => {
-    setDragging({ cardId, section });
+  const handleDragStart = (e: React.DragEvent, section: DeckSection, index: number) => {
+    setDragging({ section, index });
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', JSON.stringify({ cardId, section }));
+    e.dataTransfer.setData('text/plain', JSON.stringify({ section, index }));
   };
 
-  const handleCardDrop = (
+  const handleSlotDrop = (
     e: React.DragEvent,
-    targetCardId: number,
-    targetSection: DeckSection
+    targetSection: DeckSection,
+    targetIndex: number
   ) => {
     e.preventDefault();
     e.stopPropagation();
     if (!dragging) return;
     if (dragging.section === targetSection) {
-      reorderCardInSection(targetSection, dragging.cardId, targetCardId);
+      reorderSlotInSection(targetSection, dragging.index, targetIndex);
     } else {
-      moveCardBetweenSections(dragging.cardId, dragging.section, targetSection);
+      moveSlotBetweenSections(dragging.section, dragging.index, targetSection, targetIndex);
     }
     setDragging(null);
-    setDropTargetCard(null);
+    setDropTargetSlot(null);
     setDropTargetZone(null);
   };
 
@@ -191,10 +158,16 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
     e.preventDefault();
     if (!dragging) return;
     if (dragging.section !== targetSection) {
-      moveCardBetweenSections(dragging.cardId, dragging.section, targetSection);
+      moveSlotBetweenSections(dragging.section, dragging.index, targetSection);
     }
     setDragging(null);
-    setDropTargetCard(null);
+    setDropTargetSlot(null);
+    setDropTargetZone(null);
+  };
+
+  const clearDragState = () => {
+    setDragging(null);
+    setDropTargetSlot(null);
     setDropTargetZone(null);
   };
 
@@ -341,7 +314,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
         </div>
       </div>
 
-      {/* MAIN DECK (Compact, fits 4 rows cleanly without scroll) */}
+      {/* MAIN DECK — Fixed 10 cards per row (Dueling Book style) */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -359,7 +332,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
           <div className="flex items-center gap-1.5">
             <span className="font-bold uppercase tracking-wider text-white">Main Deck</span>
             <span
-              className={`font-mono-num rounded px-1.5 py-0.2 text-[11px] font-bold ${
+              className={`font-mono-num rounded px-1.5 text-[11px] font-bold ${
                 stats.mainTotal < 40 || stats.mainTotal > 60
                   ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
                   : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
@@ -381,47 +354,43 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
           </div>
         </div>
 
-        {mainTiles.length === 0 ? (
+        {deckA.main.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-800 py-8 text-center text-xs text-slate-500">
             Main Deck vazio. Busque cartas à direita ou importe um link YDKE.
           </div>
         ) : (
           <div
-            className="grid gap-1 mx-auto max-w-[780px]"
-            style={{ gridTemplateColumns: `repeat(${mainCols}, minmax(0, 1fr))` }}
+            className="grid gap-1 mx-auto max-w-[680px]"
+            style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))' }}
           >
-            {mainTiles.map((tile) => (
+            {deckA.main.map((cardId, idx) => (
               <CardArtwork
-                key={tile.key}
-                card={cardCache[tile.cardId]}
-                cardId={tile.cardId}
+                key={`m-${idx}-${cardId}`}
+                card={cardCache[cardId]}
+                cardId={cardId}
                 banlist={deckA.banlist}
                 categories={deckA.categories}
-                assignedCategoryIds={tile.categoryIds}
-                selected={selectedCardId === tile.cardId}
+                assignedCategoryIds={deckA.cardCategories[cardId] ?? []}
+                selected={selectedCardId === cardId}
                 brushActive={Boolean(activeBrushCategoryId)}
                 draggableCard
                 isDropTarget={
-                  dropTargetCard?.section === 'main' && dropTargetCard.cardId === tile.cardId
+                  dropTargetSlot?.section === 'main' && dropTargetSlot.index === idx
                 }
-                onMouseEnter={() => setSelectedCardId(tile.cardId)}
-                onClick={() => handleTileClick(tile.cardId, 'main')}
+                onMouseEnter={() => setSelectedCardId(cardId)}
+                onClick={() => handleTileClick(cardId, 'main')}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  removeCardFromDeck(tile.cardId, 'main');
+                  removeCardAtIndex('main', idx);
                 }}
-                onDragStart={(e) => handleDragStart(e, tile.cardId, 'main')}
+                onDragStart={(e) => handleDragStart(e, 'main', idx)}
                 onDragOver={(e) => {
                   e.preventDefault();
-                  setDropTargetCard({ section: 'main', cardId: tile.cardId });
+                  setDropTargetSlot({ section: 'main', index: idx });
                 }}
-                onDragLeave={() => setDropTargetCard(null)}
-                onDrop={(e) => handleCardDrop(e, tile.cardId, 'main')}
-                onDragEnd={() => {
-                  setDragging(null);
-                  setDropTargetCard(null);
-                  setDropTargetZone(null);
-                }}
+                onDragLeave={() => setDropTargetSlot(null)}
+                onDrop={(e) => handleSlotDrop(e, 'main', idx)}
+                onDragEnd={clearDragState}
               />
             ))}
           </div>
@@ -465,44 +434,40 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
           </div>
         </div>
 
-        {extraTiles.length === 0 ? (
+        {deckA.extra.length === 0 ? (
           <div className="rounded border border-dashed border-slate-800 py-2.5 text-center text-[10px] text-slate-500">
             Extra Deck vazio
           </div>
         ) : (
           <div
-            className="grid gap-1 mx-auto max-w-[780px]"
+            className="grid gap-1 mx-auto max-w-[680px]"
             style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
           >
-            {extraTiles.map((tile) => (
+            {deckA.extra.map((cardId, idx) => (
               <CardArtwork
-                key={tile.key}
-                card={cardCache[tile.cardId]}
-                cardId={tile.cardId}
+                key={`e-${idx}-${cardId}`}
+                card={cardCache[cardId]}
+                cardId={cardId}
                 banlist={deckA.banlist}
-                selected={selectedCardId === tile.cardId}
+                selected={selectedCardId === cardId}
                 draggableCard
                 isDropTarget={
-                  dropTargetCard?.section === 'extra' && dropTargetCard.cardId === tile.cardId
+                  dropTargetSlot?.section === 'extra' && dropTargetSlot.index === idx
                 }
-                onMouseEnter={() => setSelectedCardId(tile.cardId)}
-                onClick={() => handleTileClick(tile.cardId, 'extra')}
+                onMouseEnter={() => setSelectedCardId(cardId)}
+                onClick={() => handleTileClick(cardId, 'extra')}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  removeCardFromDeck(tile.cardId, 'extra');
+                  removeCardAtIndex('extra', idx);
                 }}
-                onDragStart={(e) => handleDragStart(e, tile.cardId, 'extra')}
+                onDragStart={(e) => handleDragStart(e, 'extra', idx)}
                 onDragOver={(e) => {
                   e.preventDefault();
-                  setDropTargetCard({ section: 'extra', cardId: tile.cardId });
+                  setDropTargetSlot({ section: 'extra', index: idx });
                 }}
-                onDragLeave={() => setDropTargetCard(null)}
-                onDrop={(e) => handleCardDrop(e, tile.cardId, 'extra')}
-                onDragEnd={() => {
-                  setDragging(null);
-                  setDropTargetCard(null);
-                  setDropTargetZone(null);
-                }}
+                onDragLeave={() => setDropTargetSlot(null)}
+                onDrop={(e) => handleSlotDrop(e, 'extra', idx)}
+                onDragEnd={clearDragState}
               />
             ))}
           </div>
@@ -543,44 +508,40 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
           </div>
         </div>
 
-        {sideTiles.length === 0 ? (
+        {deckA.side.length === 0 ? (
           <div className="rounded border border-dashed border-slate-800 py-2.5 text-center text-[10px] text-slate-500">
-            Arraste cartas aqui ou clique em "S" na busca para montar o Side Deck
+            Arraste cartas aqui ou use <strong>Shift + Clique direito</strong> na busca para o Side
           </div>
         ) : (
           <div
-            className="grid gap-1 mx-auto max-w-[780px]"
+            className="grid gap-1 mx-auto max-w-[680px]"
             style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
           >
-            {sideTiles.map((tile) => (
+            {deckA.side.map((cardId, idx) => (
               <CardArtwork
-                key={tile.key}
-                card={cardCache[tile.cardId]}
-                cardId={tile.cardId}
+                key={`s-${idx}-${cardId}`}
+                card={cardCache[cardId]}
+                cardId={cardId}
                 banlist={deckA.banlist}
-                selected={selectedCardId === tile.cardId}
+                selected={selectedCardId === cardId}
                 draggableCard
                 isDropTarget={
-                  dropTargetCard?.section === 'side' && dropTargetCard.cardId === tile.cardId
+                  dropTargetSlot?.section === 'side' && dropTargetSlot.index === idx
                 }
-                onMouseEnter={() => setSelectedCardId(tile.cardId)}
-                onClick={() => handleTileClick(tile.cardId, 'side')}
+                onMouseEnter={() => setSelectedCardId(cardId)}
+                onClick={() => handleTileClick(cardId, 'side')}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  removeCardFromDeck(tile.cardId, 'side');
+                  removeCardAtIndex('side', idx);
                 }}
-                onDragStart={(e) => handleDragStart(e, tile.cardId, 'side')}
+                onDragStart={(e) => handleDragStart(e, 'side', idx)}
                 onDragOver={(e) => {
                   e.preventDefault();
-                  setDropTargetCard({ section: 'side', cardId: tile.cardId });
+                  setDropTargetSlot({ section: 'side', index: idx });
                 }}
-                onDragLeave={() => setDropTargetCard(null)}
-                onDrop={(e) => handleCardDrop(e, tile.cardId, 'side')}
-                onDragEnd={() => {
-                  setDragging(null);
-                  setDropTargetCard(null);
-                  setDropTargetZone(null);
-                }}
+                onDragLeave={() => setDropTargetSlot(null)}
+                onDrop={(e) => handleSlotDrop(e, 'side', idx)}
+                onDragEnd={clearDragState}
               />
             ))}
           </div>
@@ -588,8 +549,9 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
       </div>
 
       <p className="text-center text-[10px] text-slate-500">
-        <strong>Arraste</strong> para reordenar ou mover entre Main/Extra ↔ Side ·{' '}
-        <strong>Clique direito</strong> remove 1 cópia
+        <strong>Arraste</strong> qualquer cópia para reordenar ou mover entre zonas ·{' '}
+        <strong>Clique direito</strong> remove · Na busca: <strong>Shift + Clique direito</strong>{' '}
+        adiciona ao Side
       </p>
     </section>
   );

@@ -39,8 +39,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
     if (!compareMode || !deckA || !deckB || deckA.id === deckB.id) {
       return { added: [], removed: [] };
     }
-    const mapA = new Map(deckA.main.map((e) => [e.cardId, e.count]));
-    const mapB = new Map(deckB.main.map((e) => [e.cardId, e.count]));
+    const mapA = new Map<number, number>();
+    for (const id of deckA.main) mapA.set(id, (mapA.get(id) ?? 0) + 1);
+    const mapB = new Map<number, number>();
+    for (const id of deckB.main) mapB.set(id, (mapB.get(id) ?? 0) + 1);
     const allIds = new Set([...mapA.keys(), ...mapB.keys()]);
 
     const added: Array<{ cardId: number; name: string; delta: number }> = [];
@@ -59,8 +61,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
 
   if (!deckA) return null;
 
-  const sizeA = deckA.main.reduce((s, e) => s + e.count, 0);
-  const sizeB = deckB ? deckB.main.reduce((s, e) => s + e.count, 0) : 0;
+  const sizeA = deckA.main.length;
+  const sizeB = deckB ? deckB.main.length : 0;
 
   const activeCategory =
     deckA.categories.find((c) => c.id === selectedCategoryId) ?? deckA.categories[0] ?? null;
@@ -217,7 +219,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
                   >
                     {decks.map((d) => (
                       <option key={d.id} value={d.id} className="bg-[#111625] text-slate-100">
-                        {d.name} ({d.main.reduce((s, e) => s + e.count, 0)}c)
+                        {d.name} ({d.main.length}c)
                       </option>
                     ))}
                   </select>
