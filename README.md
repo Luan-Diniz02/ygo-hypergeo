@@ -1,9 +1,12 @@
 # YGO HyperGeo Studio
 
+[![Acessar Aplicação](https://img.shields.io/badge/Acessar%20Online-ygo--hypergeo.vercel.app-10B981?style=flat-square&logo=vercel&logoColor=white)](https://ygo-hypergeo.vercel.app/)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+
+> **Demo ao vivo:** https://ygo-hypergeo.vercel.app/ · Espelho: https://ygo-hypergeo.luan-diniz.workers.dev/
 
 ![Demo do YGO HyperGeo Studio](docs/media/demo.gif)
 
@@ -75,7 +78,7 @@ Plataforma web para jogadores competitivos de Yu-Gi-Oh! que unifica a montagem d
 ### Instalação e Execução
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/Luan-Diniz02/ygo-hypergeo.git
 cd ygo-hypergeo
 npm install
 npm run dev
