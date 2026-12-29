@@ -83,27 +83,27 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
   return (
     <aside className="flex flex-col gap-3 lg:sticky lg:top-16 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto lg:pr-0.5">
       {/* Deck Coverage Summary Card */}
-      <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-4">
+      <div className="rounded-xl surface-panel p-4">
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-500">
               {isEn ? 'Active Deck' : 'Deck Ativo'}
             </span>
-            <h2 className="text-sm font-bold text-white leading-snug">{deckA.name}</h2>
+            <h2 className="text-sm font-bold text-zinc-100 leading-snug">{deckA.name}</h2>
           </div>
           <div className="text-right">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-500">
               {isEn ? 'Cards' : 'Cartas'}
             </span>
-            <div className="font-mono-num text-lg font-extrabold text-amber-400 leading-none mt-0.5">
+            <div className="font-mono-num text-xl font-extrabold text-amber-400 leading-none mt-0.5">
               {deckSize}
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-between text-[11px] mb-1.5">
-          <span className="text-slate-400">
-            <strong className="text-slate-200">{categorizedUniqueCopies}</strong> / {deckSize}{' '}
+          <span className="text-zinc-400">
+            <strong className="text-zinc-200">{categorizedUniqueCopies}</strong> / {deckSize}{' '}
             {isEn ? 'tagged cards' : 'cartas categorizadas'}
           </span>
           <button
@@ -115,7 +115,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
         </div>
 
         {/* Segmented Coverage Bar */}
-        <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-800/80">
+        <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
           {deckSize > 0 &&
             deckA.categories.map((cat) => {
               const k = getCategoryEffectiveCount(deckA, cat, turnOrder);
@@ -134,13 +134,13 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
       </div>
 
       {/* Categories List */}
-      <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-3.5">
+      <div className="rounded-xl surface-panel p-3.5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300">
               {isEn ? 'Categories' : 'Categorias'}
             </h3>
-            <span className="font-mono-num rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+            <span className="font-mono-num rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-bold text-zinc-300">
               {deckA.categories.length}
             </span>
           </div>
@@ -152,7 +152,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                   deckA.categories.forEach((c) => updateCategory(c.id, { whatIfCount: null }))
                 }
                 title="Restaurar contagens reais do deck (desativar simulações What-If)"
-                className="flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[10px] font-semibold text-sky-300 hover:bg-sky-500/20"
+                className="flex items-center gap-1 rounded-md border border-sky-400/35 bg-sky-400/10 px-2 py-1 text-[10px] font-semibold text-sky-300 hover:bg-sky-400/20"
               >
                 <RotateCcw className="h-3 w-3" />
                 Reset What-If
@@ -161,16 +161,16 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
             <button
               onClick={onOpenCategoryManager}
               title="Gerenciar todas as categorias"
-              className="rounded-lg border border-slate-700 bg-[#0B0E17] p-1 text-slate-300 hover:border-amber-500/50 hover:text-amber-300"
+              className="rounded-lg border border-white/[0.10] bg-[#0A0B0E] p-1 text-zinc-400 hover:border-amber-500/45 hover:text-amber-300 transition-colors"
             >
               <Settings2 className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={() => setShowAddForm(!showAddForm)}
-              className="flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors"
+              className="flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
-              Categoria
+              {isEn ? 'Category' : 'Categoria'}
             </button>
           </div>
         </div>
@@ -183,18 +183,18 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
               placeholder="Ex: Boardbreakers, Techs..."
               value={newCatName}
               onChange={(e) => setNewCatName(e.target.value)}
-              className="flex-1 rounded-lg border border-slate-700 bg-[#0B0E17] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
+              className="flex-1 rounded-lg border border-white/[0.10] bg-[#0A0B0E] px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400 transition-colors"
             >
               Criar
             </button>
           </form>
         )}
 
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {deckA.categories.map((cat) => {
             const realK = getCategoryRealCount(deckA, cat.id, turnOrder);
             const otherTurn: TurnContext = turnOrder === 'first' ? 'second' : 'first';
@@ -210,8 +210,8 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                 onClick={() => setSelectedCategoryId(cat.id)}
                 className={`rounded-xl border p-3 transition-all cursor-pointer ${
                   isSelected
-                    ? 'border-amber-500/60 bg-[#171E31] shadow-md'
-                    : 'border-slate-800/80 bg-[#0C101C] hover:border-slate-700'
+                    ? 'border-amber-500/45 bg-[#181A22] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
+                    : 'border-white/[0.07] bg-[#0D0E12] hover:border-white/[0.14]'
                 }`}
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
@@ -240,7 +240,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === 'Escape') setEditingCatId(null);
                         }}
-                        className="w-full rounded border border-amber-500 bg-[#0B0E17] px-1.5 py-0.5 text-xs font-bold text-white focus:outline-none"
+                        className="w-full rounded border border-amber-500/60 bg-[#0A0B0E] px-1.5 py-0.5 text-xs font-bold text-white focus:outline-none"
                       />
                     ) : (
                       <span
@@ -249,7 +249,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                           setEditingCatId(cat.id);
                         }}
                         title="Duplo clique para renomear"
-                        className="truncate text-xs font-bold text-slate-100"
+                        className="truncate text-xs font-bold text-zinc-100"
                       >
                         {cat.name}
                       </span>
@@ -257,7 +257,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                     {isWhatIf && (
                       <span
                         title={`Simulação What-If ativa (real no deck: ${realK})`}
-                        className="flex items-center gap-0.5 rounded bg-sky-500/20 px-1 py-0.5 text-[9px] font-bold text-sky-300"
+                        className="flex items-center gap-0.5 rounded bg-sky-400/15 px-1 py-0.5 text-[9px] font-bold text-sky-300"
                       >
                         <Sparkles className="h-2.5 w-2.5" />
                         What-If
@@ -266,7 +266,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                     {!isWhatIf && otherTurnK !== realK && (
                       <span
                         title={`Esta categoria tem ${otherTurnK} cópias indo ${otherTurn === 'first' ? '1º' : '2º'}`}
-                        className="font-mono-num rounded bg-slate-800 px-1 py-0.5 text-[9px] font-semibold text-slate-300 shrink-0"
+                        className="font-mono-num rounded bg-white/[0.06] px-1 py-0.5 text-[9px] font-semibold text-zinc-300 shrink-0"
                       >
                         {otherTurn === 'first' ? '1º:' : '2º:'} {otherTurnK}
                       </span>
@@ -274,7 +274,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="font-mono-num text-xs font-extrabold text-slate-100">
+                    <span className="font-mono-num text-xs font-extrabold text-zinc-100">
                       {(stats.atLeastTarget * 100).toFixed(1)}%
                     </span>
                     <button
@@ -284,7 +284,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                         e.stopPropagation();
                         setEditingCatId(cat.id);
                       }}
-                      className="text-slate-400 hover:text-amber-300 transition-colors"
+                      className="text-zinc-500 hover:text-amber-300 transition-colors"
                     >
                       <Pencil className="h-3 w-3" />
                     </button>
@@ -295,7 +295,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                         e.stopPropagation();
                         deleteCategory(cat.id);
                       }}
-                      className="text-slate-400 hover:text-rose-400 transition-colors"
+                      className="text-zinc-500 hover:text-rose-400 transition-colors"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -318,10 +318,10 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                         whatIfCount: val === realK ? null : val,
                       });
                     }}
-                    className="flex-1 h-1.5 cursor-pointer"
+                    className="flex-1 h-2 cursor-pointer"
                   />
 
-                  <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                  <div className="flex items-center gap-1 text-[11px] text-zinc-400">
                     <span>K:</span>
                     <input
                       type="number"
@@ -335,11 +335,11 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                           whatIfCount: val === realK ? null : val,
                         });
                       }}
-                      className="font-mono-num w-11 rounded border border-slate-700 bg-[#0B0E17] px-1 py-0.5 text-center text-xs font-bold text-white focus:border-amber-500 focus:outline-none"
+                      className="font-mono-num w-11 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
                     />
                   </div>
 
-                  <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                  <div className="flex items-center gap-1 text-[11px] text-zinc-400">
                     <span>k≥</span>
                     <input
                       type="number"
@@ -352,7 +352,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                           target: Math.max(1, Math.min(handSize, Number(e.target.value) || 1)),
                         })
                       }
-                      className="font-mono-num w-10 rounded border border-slate-700 bg-[#0B0E17] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500 focus:outline-none"
+                      className="font-mono-num w-10 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500/60 focus:outline-none"
                     />
                   </div>
                 </div>

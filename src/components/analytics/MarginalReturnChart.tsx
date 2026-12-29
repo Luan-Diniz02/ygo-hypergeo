@@ -88,12 +88,12 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
   const textColor = getZoneTextColor(pt.zone, isNegative);
 
   return (
-    <div className="rounded-lg border border-slate-600 bg-[#0F172A]/95 px-3 py-2.5 shadow-2xl backdrop-blur-md text-xs space-y-1.5 min-w-[205px]">
-      <div className="flex items-center justify-between border-b border-slate-700/80 pb-1">
+    <div className="rounded-lg border border-white/15 bg-[#0B0C10]/95 px-3 py-2.5 shadow-2xl backdrop-blur-md text-xs space-y-1.5 min-w-[205px]">
+      <div className="flex items-center justify-between border-b border-white/[0.10] pb-1">
         <span className="font-bold text-white">
           {pt.kValue} {isEn ? 'copies' : 'cópias'} {pt.isCurrent ? (isEn ? '(Current)' : '(Atual)') : ''}
         </span>
-        <span className="font-mono-num text-[11px] text-slate-300">Deck {pt.deckSize}</span>
+        <span className="font-mono-num text-[11px] text-zinc-400">Deck {pt.deckSize}</span>
       </div>
 
       <div className="flex items-center justify-between">
@@ -155,12 +155,12 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
         </div>
       )}
 
-      <div className="border-t border-slate-700/80 pt-1 flex items-center gap-1.5">
+      <div className="border-t border-white/[0.10] pt-1 flex items-center gap-1.5">
         <span
           className="h-2 w-2 rounded-full shrink-0"
           style={{ backgroundColor: dotColor }}
         />
-        <span className="font-semibold text-slate-100">
+        <span className="font-semibold text-zinc-100">
           {getZoneLabel(pt.zone, isNegative, isEn)}
         </span>
       </div>
@@ -211,10 +211,10 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
   }));
 
   return (
-    <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-4 space-y-3">
+    <div className="rounded-xl surface-panel p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-100">
+          <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-200">
             {isNegative
               ? isEn
                 ? `Brick Risk — ${category.name}`
@@ -229,20 +229,20 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
                 ? 'Quanto menor o número de Bricks, melhor. Seguro: ≤25% · Atenção: 25%–40% · Alto Risco: >40%.'
                 : 'Avalia o ganho de cada cópia extra. Abaixo do Ideal: ≥3.5%/carta · Ideal: 1.75%–3.5%/carta (12–15 cópias em 40 cartas) · Redundância: <1.75%/carta.'
             }
-            className="cursor-help text-slate-400 hover:text-amber-300"
+            className="cursor-help text-zinc-500 hover:text-amber-300 transition-colors"
           >
             <HelpCircle className="h-3.5 w-3.5" />
           </span>
         </div>
 
-        <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
+        <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
           <button
             type="button"
             onClick={() => setMode('fixedN')}
             className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
               mode === 'fixedN'
-                ? 'bg-amber-500 text-slate-950'
-                : 'text-slate-300 hover:text-white'
+                ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             {isEn ? 'Keep size' : 'Manter tamanho'}
@@ -252,8 +252,8 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
             onClick={() => setMode('growN')}
             className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
               mode === 'growN'
-                ? 'bg-sky-500 text-slate-950'
-                : 'text-slate-300 hover:text-white'
+                ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/40'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             {isEn ? 'Grow deck' : 'Aumentar deck'}
@@ -263,8 +263,8 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
 
       {/* 3 Slim Decision Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
-          <div className="text-[11px] text-slate-300">
+        <div className="rounded-lg surface-recessed p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
             {isNegative
               ? isEn
                 ? `Current Risk (${analysis.currentK})`
@@ -280,7 +280,7 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
             >
               {getZoneLabel(analysis.currentPoint.zone, isNegative, isEn)}
             </span>
-            <span className="font-mono-num text-xs text-slate-200">
+            <span className="font-mono-num text-xs text-zinc-200">
               {isNegative
                 ? `${analysis.currentPoint.probTargetPct.toFixed(1)}%`
                 : `+${analysis.currentPoint.marginalGainPct.toFixed(1)}%/${isEn ? 'card' : 'carta'}`}
@@ -288,8 +288,8 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
-          <div className="text-[11px] text-slate-300">
+        <div className="rounded-lg surface-recessed p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
             {isNegative
               ? isEn
                 ? 'Safe Limit'
@@ -315,8 +315,8 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
-          <div className="text-[11px] text-slate-300">
+        <div className="rounded-lg surface-recessed p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
             {isNegative
               ? isEn
                 ? 'Clean Hands (0 Bricks)'
@@ -328,7 +328,7 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
           <div className="mt-1 flex items-baseline justify-between">
             <span
               className={`font-mono-num text-sm font-extrabold ${
-                isNegative ? 'text-emerald-400' : 'text-slate-100'
+                isNegative ? 'text-emerald-400' : 'text-zinc-100'
               }`}
             >
               {isNegative
@@ -336,7 +336,7 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
                 : `${analysis.currentPoint.excessRiskPct.toFixed(1)}%`}
             </span>
             {analysis.redundancyStartK !== null && (
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-zinc-400">
                 {isNegative
                   ? isEn
                     ? `High risk at ${analysis.redundancyStartK}+`
@@ -351,7 +351,7 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
       </div>
 
       {/* Slim Legend */}
-      <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center gap-4 text-[11px] text-zinc-400">
         {isNegative ? (
           <>
             <span className="flex items-center gap-1.5">
@@ -393,22 +393,22 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
       <div className="h-48 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis
               dataKey="xLabel"
-              tick={{ fill: '#CBD5E1', fontSize: 11 }}
-              axisLine={{ stroke: '#334155' }}
+              tick={{ fill: '#D4D4D8', fontSize: 11 }}
+              axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
               tickLine={false}
             />
             <YAxis
               domain={[0, 100]}
               unit="%"
-              tick={{ fill: '#94A3B8', fontSize: 11 }}
+              tick={{ fill: '#A1A1AA', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
             />
             <Tooltip
-              cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+              cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }}
               content={
                 <MarginalTooltip
                   target={analysis.target}

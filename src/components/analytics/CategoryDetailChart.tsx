@@ -54,8 +54,8 @@ const DistributionTooltip: React.FC<CustomTooltipProps> = ({
   const delta = valB !== undefined ? valB - valA : null;
 
   return (
-    <div className="rounded-lg border border-slate-600 bg-[#0F172A]/95 px-3 py-2 shadow-2xl backdrop-blur-md">
-      <div className="mb-1.5 border-b border-slate-700/80 pb-1 text-xs font-bold text-white">
+    <div className="rounded-lg border border-white/15 bg-[#0B0C10]/95 px-3 py-2 shadow-2xl backdrop-blur-md">
+      <div className="mb-1.5 border-b border-white/[0.10] pb-1 text-xs font-bold text-white">
         {isEn
           ? label === '1'
             ? '1 copy in hand'
@@ -66,7 +66,7 @@ const DistributionTooltip: React.FC<CustomTooltipProps> = ({
       </div>
       <div className="space-y-1 text-xs">
         <div className="flex items-center justify-between gap-4">
-          <span className="flex items-center gap-1.5 text-slate-200 font-medium">
+          <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
             <span
               className="h-2 w-2 rounded-full shrink-0"
               style={{ backgroundColor: compareMode ? '#F59E0B' : categoryColor }}
@@ -87,12 +87,12 @@ const DistributionTooltip: React.FC<CustomTooltipProps> = ({
         )}
 
         {delta !== null && (
-          <div className="mt-1 border-t border-slate-700/80 pt-1 flex items-center justify-between text-[11px]">
-            <span className="text-slate-300">{isEn ? 'Difference (A → B)' : 'Diferença (A → B)'}</span>
+          <div className="mt-1 border-t border-white/[0.10] pt-1 flex items-center justify-between text-[11px]">
+            <span className="text-zinc-300">{isEn ? 'Difference (A → B)' : 'Diferença (A → B)'}</span>
             <span
               className={`font-mono-num font-bold ${
                 Math.abs(delta) < 0.5
-                  ? 'text-slate-300'
+                  ? 'text-zinc-300'
                   : delta > 0
                     ? 'text-amber-300'
                     : 'text-sky-300'
@@ -128,16 +128,16 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
   }));
 
   return (
-    <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-4">
+    <div className="rounded-xl surface-panel p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span
-            className="h-3 w-3 rounded-full"
+            className="h-2.5 w-2.5 rounded-full"
             style={{ backgroundColor: category.color }}
           />
-          <h3 className="text-sm font-bold text-white">{category.name}</h3>
+          <h3 className="text-sm font-bold text-zinc-100">{category.name}</h3>
         </div>
-        <div className="font-mono-num text-[11px] text-slate-300">
+        <div className="font-mono-num text-[11px] text-zinc-400">
           {isEn
             ? `Deck: ${statsA.N} · Hand: ${statsA.n} · In category: ${statsA.K} · Target: ≥${statsA.target}`
             : `Deck: ${statsA.N} · Mão: ${statsA.n} · Na categoria: ${statsA.K} · Alvo: ≥${statsA.target}`}
@@ -146,38 +146,38 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
 
       {/* 4 KPI Cards */}
       <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-300 mb-1">
+        <div className="rounded-lg surface-recessed p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 mb-1">
             {isEn ? `At least ${statsA.target}+` : `Pelo menos ${statsA.target}+`}
           </div>
-          <div className="font-mono-num text-xl font-extrabold text-emerald-400">
+          <div className="font-mono-num text-2xl font-extrabold text-emerald-400 leading-tight">
             {(statsA.atLeastTarget * 100).toFixed(1)}%
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-300 mb-1">
+        <div className="rounded-lg surface-recessed p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 mb-1">
             {isEn ? `Exactly ${statsA.target}` : `Exatamente ${statsA.target}`}
           </div>
-          <div className="font-mono-num text-xl font-extrabold text-amber-400">
+          <div className="font-mono-num text-2xl font-extrabold text-amber-400 leading-tight">
             {(statsA.exactTarget * 100).toFixed(1)}%
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-300 mb-1">
+        <div className="rounded-lg surface-recessed p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 mb-1">
             {isEn ? `At most ≤${statsA.target}` : `No máximo ≤${statsA.target}`}
           </div>
-          <div className="font-mono-num text-xl font-extrabold text-sky-400">
+          <div className="font-mono-num text-2xl font-extrabold text-sky-400 leading-tight">
             {(statsA.atMostTarget * 100).toFixed(1)}%
           </div>
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-300 mb-1">
+        <div className="rounded-lg surface-recessed p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 mb-1">
             {isEn ? 'Zero (0 copies)' : 'Zero (0 cópias)'}
           </div>
-          <div className="font-mono-num text-xl font-extrabold text-rose-400">
+          <div className="font-mono-num text-2xl font-extrabold text-rose-400 leading-tight">
             {(statsA.zero * 100).toFixed(1)}%
           </div>
         </div>
@@ -185,12 +185,12 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
 
       {/* Distribution Bar Chart */}
       <div className="mb-2 flex items-center justify-between text-xs">
-        <span className="text-slate-300 font-medium">
+        <span className="text-zinc-400 font-medium">
           {isEn ? `Distribution (0 to ${statsA.n} copies)` : `Distribuição (0 a ${statsA.n} cópias)`}
         </span>
-        <span className="font-mono-num text-slate-200">
+        <span className="font-mono-num text-zinc-300">
           {isEn ? 'Avg:' : 'Média:'}{' '}
-          <strong className="text-white">{statsA.expectedValue.toFixed(2)}</strong>
+          <strong className="text-zinc-100">{statsA.expectedValue.toFixed(2)}</strong>
           {compareMode && statsB && (
             <span className="ml-2 text-sky-300">
               vs B: {statsB.expectedValue.toFixed(2)}
@@ -202,21 +202,21 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
       <div className="h-52 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fill: '#CBD5E1', fontSize: 11 }}
-              axisLine={{ stroke: '#334155' }}
+              tick={{ fill: '#D4D4D8', fontSize: 11 }}
+              axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
               tickLine={false}
             />
             <YAxis
               unit="%"
-              tick={{ fill: '#94A3B8', fontSize: 11 }}
+              tick={{ fill: '#A1A1AA', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
             />
             <Tooltip
-              cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+              cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }}
               content={
                 <DistributionTooltip
                   deckAName={deckAName}
@@ -241,7 +241,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
                       ? '#F59E0B'
                       : entry.copies >= category.target
                         ? category.color
-                        : '#475569'
+                        : '#3F3F46'
                   }
                 />
               ))}

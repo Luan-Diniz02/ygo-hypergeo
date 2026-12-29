@@ -158,11 +158,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   return (
     <div className="mx-auto w-full max-w-[1520px] p-4 space-y-4">
       {/* Contextual Analysis & Comparison Control Bar */}
-      <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-3 space-y-3">
+      <div className="rounded-xl surface-panel p-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Segmented Mode Switcher: Individual vs Compare + Side Plan */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
+            <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
               <button
                 type="button"
                 onClick={() => {
@@ -171,8 +171,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 }}
                 className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
                   !effectiveCompareMode
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
+                    : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -186,8 +186,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 }}
                 className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
                   compareMode && !isSidePlanActive
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-sky-400/15 text-sky-200 ring-1 ring-sky-400/40'
+                    : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
                 }`}
               >
                 <GitCompare className="h-3.5 w-3.5" />
@@ -195,24 +195,24 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               </button>
             </div>
 
-            {/* Neuron-style Side Plan Quick Selector */}
+            {/* Side Plan Quick Selector */}
             <div className="flex items-center gap-1.5">
               {sidePlans.length > 0 && (
                 <select
                   aria-label={t.sidePlansBtn}
                   value={activeSidePlanId ?? ''}
                   onChange={(e) => setActiveSidePlanId(e.target.value || null)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer ${
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer transition-colors ${
                     isSidePlanActive
-                      ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
-                      : 'border-slate-800 bg-[#0B0E17] text-slate-300'
+                      ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-200'
+                      : 'border-white/[0.10] bg-[#0A0B0E] text-zinc-300 hover:border-white/[0.18]'
                   }`}
                 >
-                  <option value="" className="bg-[#111625] text-slate-200">
+                  <option value="" className="bg-[#121318] text-zinc-200">
                     {t.sidePlanNone}
                   </option>
                   {sidePlans.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-[#111625] text-slate-100">
+                    <option key={p.id} value={p.id} className="bg-[#121318] text-zinc-100">
                       Side: {p.name} (-{p.outIds.length}/+{p.inIds.length})
                     </option>
                   ))}
@@ -221,7 +221,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenSidePlans}
-                className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 transition-colors"
+                className="flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-400/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-400/20 hover:border-sky-400/45 transition-colors"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" />
                 <span>{t.sidePlansBtn}</span>
@@ -231,16 +231,16 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
           {/* Hand Size Selector (contextual to probability analysis) */}
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold text-slate-400">
+            <span className="text-[11px] font-semibold text-zinc-400">
               {locale === 'en' ? 'Opening Hand:' : 'Mão Inicial:'}
             </span>
-            <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
+            <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
               <button
                 onClick={() => setTurnPreset('first')}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                   turnOrder === 'first'
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
+                    : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 {locale === 'en' ? 'Going 1st' : 'Indo 1º'}
@@ -249,8 +249,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 onClick={() => setTurnPreset('second')}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                   turnOrder === 'second'
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/40'
+                    : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
@@ -262,7 +262,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 aria-label="Tamanho customizado da mão"
                 value={handSize}
                 onChange={(e) => setHandSize(Number(e.target.value) || 5)}
-                className="font-mono-num w-11 bg-transparent px-1.5 py-1 text-center text-xs font-bold text-slate-100 focus:outline-none"
+                className="font-mono-num w-11 border-l border-white/[0.08] bg-transparent px-1.5 py-1 text-center text-xs font-bold text-zinc-100 focus:outline-none"
               />
             </div>
           </div>
@@ -270,10 +270,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
         {/* Dedicated A vs B (or Pre-Side vs Post-Side) Comparison Workbench + Diff Summary */}
         {effectiveCompareMode && (
-          <div className="rounded-lg border border-sky-500/25 bg-[#0B0E17] p-3 space-y-2.5">
+          <div className="rounded-lg border border-white/[0.09] bg-[#0A0B0E] p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs">
+                <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.08] px-3 py-1.5 text-xs">
                   <span className="h-2 w-2 rounded-full bg-amber-400" />
                   <span className="font-bold text-amber-200">
                     {isSidePlanActive ? `${deckA.name} (Pré-Side)` : deckA.name}
@@ -286,14 +286,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     type="button"
                     onClick={swapDecksAB}
                     title="Inverter Deck A ↔ Deck B"
-                    className="rounded-lg border border-slate-700 bg-[#111625] p-1.5 text-slate-300 hover:border-sky-400 hover:text-sky-300 transition-colors"
+                    className="rounded-lg border border-white/[0.10] bg-[#15171E] p-1.5 text-zinc-300 hover:border-sky-400/50 hover:text-sky-300 transition-colors"
                   >
                     <ArrowLeftRight className="h-3.5 w-3.5" />
                   </button>
                 )}
 
                 {isSidePlanActive && activeSidePlan ? (
-                  <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs">
+                  <div className="flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/[0.08] px-3 py-1.5 text-xs">
                     <span className="h-2 w-2 rounded-full bg-emerald-400" />
                     <span className="font-bold text-emerald-200">
                       Pós-Side: {activeSidePlan.name}
@@ -301,7 +301,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     <span className="font-mono-num text-[11px] text-emerald-300/80">({sizeB})</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-xs">
+                  <div className="flex items-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/[0.08] px-2.5 py-1 text-xs">
                     <span className="h-2 w-2 rounded-full bg-sky-400" />
                     <select
                       aria-label="Selecionar Deck B para comparação"
@@ -310,7 +310,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                       className="bg-transparent font-bold text-sky-200 focus:outline-none cursor-pointer"
                     >
                       {decks.map((d) => (
-                        <option key={d.id} value={d.id} className="bg-[#111625] text-slate-100">
+                        <option key={d.id} value={d.id} className="bg-[#121318] text-zinc-100">
                           {d.name} ({d.main.length})
                         </option>
                       ))}
@@ -323,7 +323,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSidePlans}
-                  className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition-colors"
+                  className="flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 transition-colors"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" />
                   {locale === 'en' ? 'Edit swaps' : 'Editar trocas'}
@@ -332,7 +332,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 <button
                   type="button"
                   onClick={cloneAToB}
-                  className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25 transition-colors"
+                  className="flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:border-sky-400/40 hover:bg-sky-400/10 hover:text-sky-200 transition-colors"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   {locale === 'en' ? 'Clone A as B' : 'Criar Variação de A'}
@@ -342,20 +342,20 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
             {/* Live Card Diff Strip (A -> B) */}
             {deckB && deckA.id !== deckB.id && (
-              <div className="border-t border-slate-800/80 pt-2">
+              <div className="border-t border-white/[0.08] pt-2">
                 {deckDiff.added.length === 0 && deckDiff.removed.length === 0 ? (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-zinc-500">
                     Os Main Decks de A e B possuem exatamente as mesmas cartas.
                   </p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="font-semibold text-slate-400 mr-1">
+                    <span className="font-semibold text-zinc-400 mr-1">
                       Diferenças (A → B):
                     </span>
                     {deckDiff.added.map((item) => (
                       <span
                         key={`add-${item.cardId}`}
-                        className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-emerald-300"
+                        className="inline-flex items-center gap-0.5 rounded bg-emerald-500/12 border border-emerald-500/25 px-1.5 py-0.5 text-emerald-300"
                       >
                         <Plus className="h-2.5 w-2.5" />
                         <strong className="font-mono-num">{item.delta}</strong> {item.name}
@@ -364,7 +364,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     {deckDiff.removed.map((item) => (
                       <span
                         key={`rem-${item.cardId}`}
-                        className="inline-flex items-center gap-0.5 rounded bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 text-rose-300"
+                        className="inline-flex items-center gap-0.5 rounded bg-rose-500/12 border border-rose-500/25 px-1.5 py-0.5 text-rose-300"
                       >
                         <Minus className="h-2.5 w-2.5" />
                         <strong className="font-mono-num">{Math.abs(item.delta)}</strong>{' '}
@@ -394,21 +394,21 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
         <div className="space-y-4">
           {/* Opening Probability Panel */}
-          <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-4">
+          <div className="rounded-xl surface-panel p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300">
                 {locale === 'en' ? 'Opening Probability' : 'Probabilidade de Abertura'}
               </h2>
 
-              <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
+              <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
                 {metricTabs.map((t) => (
                   <button
                     key={t.id}
                     onClick={() => setMetricTab(t.id)}
                     className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                       metricTab === t.id
-                        ? 'bg-amber-500 text-slate-950'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
+                        : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
                     {t.label}
@@ -417,7 +417,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {deckA.categories.map((cat) => {
                 const kA = getCategoryEffectiveCount(deckA, cat, turnOrder);
                 const statsA = calculateSingleCategory(sizeA, kA, handSize, cat.target);
@@ -451,8 +451,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     onClick={() => setSelectedCategoryId(cat.id)}
                     className={`rounded-xl border p-3 transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-amber-500/50 bg-[#161D30]'
-                        : 'border-slate-800/70 bg-[#0B0E17] hover:border-slate-700'
+                        ? 'border-amber-500/40 bg-[#181A22] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
+                        : 'border-white/[0.07] bg-[#0D0E12] hover:border-white/[0.14]'
                     }`}
                   >
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -461,22 +461,22 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                           className="h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: cat.color }}
                         />
-                        <span className="font-bold text-slate-100">{cat.name}</span>
+                        <span className="font-bold text-zinc-100">{cat.name}</span>
                         {polarity === 'negative' && (
-                          <span className="rounded bg-purple-500/20 border border-purple-500/35 px-1.5 py-0.2 text-[9px] font-bold text-purple-200">
+                          <span className="rounded bg-purple-500/15 border border-purple-400/30 px-1.5 py-0.2 text-[9px] font-bold text-purple-200">
                             Brick ↓
                           </span>
                         )}
                       </div>
 
-                      <div className="font-mono-num flex items-center gap-2 text-xs font-bold">
-                        <span className="text-amber-300">
+                      <div className="font-mono-num flex items-baseline gap-2.5 font-bold">
+                        <span className={effectiveCompareMode ? 'text-xs text-amber-300' : 'text-sm text-zinc-100'}>
                           {effectiveCompareMode ? (isSidePlanActive ? 'Pré: ' : 'A: ') : ''}
                           {valA.toFixed(1)}%
                         </span>
                         {valB !== null && delta !== null && deltaImpact && (
                           <>
-                            <span className="text-sky-300">
+                            <span className="text-xs text-sky-300">
                               {isSidePlanActive ? 'Pós: ' : 'B: '}
                               {valB.toFixed(1)}%
                             </span>
@@ -488,13 +488,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                                     ? 'Impacto negativo (risco)'
                                     : 'Variação neutra / marginal (<1%)'
                               }
-                              className={
+                              className={`text-xs ${
                                 deltaImpact.sentiment === 'positive'
                                   ? 'text-emerald-400'
                                   : deltaImpact.sentiment === 'negative'
                                     ? 'text-rose-400'
-                                    : 'text-slate-300'
-                              }
+                                    : 'text-zinc-400'
+                              }`}
                             >
                               ({delta >= 0 ? '+' : ''}
                               {delta.toFixed(1)}%)
@@ -505,7 +505,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800/90">
+                      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                        <span className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-white/[0.08]" />
+                        <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-white/[0.08]" />
+                        <span className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-white/[0.08]" />
                         <div
                           className="h-full rounded-full transition-all duration-300"
                           style={{
@@ -515,7 +518,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                         />
                       </div>
                       {valB !== null && (
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800/90">
+                        <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                          <span className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-white/[0.08]" />
+                          <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-white/[0.08]" />
+                          <span className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-white/[0.08]" />
                           <div
                             className="h-full rounded-full bg-sky-400 transition-all duration-300"
                             style={{ width: `${Math.min(100, valB)}%` }}
