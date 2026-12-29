@@ -150,31 +150,35 @@ export const CardSearchPanel: React.FC = () => {
   }, [searchFilters]);
 
   return (
-    <aside className="flex h-full flex-col rounded-xl border border-slate-800/80 bg-[#111625] overflow-hidden">
-      {/* Search Header + EDOPro Filters */}
-      <div className="border-b border-slate-800 p-3 space-y-2.5 bg-[#0E1320]">
+    <aside className="flex h-full flex-col rounded-xl surface-panel overflow-hidden">
+      {/* Search Header + Filters */}
+      <div className="border-b border-white/[0.08] p-3 space-y-2.5 bg-[#0D0E12]">
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
           <input
             ref={searchInputRef}
             type="text"
             placeholder={t.searchPlaceholder}
             value={searchFilters.query}
             onChange={(e) => setSearchFilters({ query: e.target.value })}
-            className="w-full rounded-lg border border-slate-700/80 bg-[#0B0E17] py-1.5 pr-8 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
+            className="w-full rounded-lg border border-white/[0.10] bg-[#0A0B0E] py-1.5 pr-8 pl-8 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none transition-colors"
           />
-          {searchFilters.query && (
+          {searchFilters.query ? (
             <button
               onClick={() => setSearchFilters({ query: '' })}
               aria-label="Limpar busca"
-              className="absolute top-1/2 right-2 -translate-y-1/2 text-slate-400 hover:text-white"
+              className="absolute top-1/2 right-2 -translate-y-1/2 text-zinc-400 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>
+          ) : (
+            <kbd className="kbd-chip pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+              /
+            </kbd>
           )}
         </div>
 
-        {/* Primary EDOPro Filter Row: Category + Contextual Subtype */}
+        {/* Primary Filter Row: Category + Contextual Subtype */}
         <div className="grid grid-cols-2 gap-1.5">
           <select
             aria-label="Categoria da carta"
@@ -185,7 +189,7 @@ export const CardSearchPanel: React.FC = () => {
                 subtype: '',
               })
             }
-            className="rounded-md border border-slate-700/80 bg-[#0B0E17] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
+            className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
           >
             <option value="">{t.catAll}</option>
             <option value="Monster">Monster</option>
@@ -197,7 +201,7 @@ export const CardSearchPanel: React.FC = () => {
             aria-label="Subtipo"
             value={searchFilters.subtype}
             onChange={(e) => setSearchFilters({ subtype: e.target.value })}
-            className="rounded-md border border-slate-700/80 bg-[#0B0E17] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
+            className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
           >
             <option value="">{t.subAll}</option>
             {subtypeOptions.map((st) => (
@@ -215,7 +219,7 @@ export const CardSearchPanel: React.FC = () => {
               aria-label="Atributo"
               value={searchFilters.attribute}
               onChange={(e) => setSearchFilters({ attribute: e.target.value })}
-              className="rounded-md border border-slate-700/80 bg-[#0B0E17] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
+              className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
             >
               <option value="">{t.attrAll}</option>
               {ATTRIBUTES.map((attr) => (
@@ -229,7 +233,7 @@ export const CardSearchPanel: React.FC = () => {
               aria-label="Raça / Tipo de Monstro"
               value={searchFilters.race}
               onChange={(e) => setSearchFilters({ race: e.target.value })}
-              className="rounded-md border border-slate-700/80 bg-[#0B0E17] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
+              className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
             >
               <option value="">{t.raceAll}</option>
               {MONSTER_RACES.map((r) => (
@@ -241,17 +245,17 @@ export const CardSearchPanel: React.FC = () => {
           </div>
         )}
 
-        {/* Progressive Disclosure Toggle for Advanced EDOPro Filters (Nielsen #8) */}
+        {/* Progressive Disclosure Toggle for Advanced Filters */}
         <div className="flex items-center justify-between gap-1.5 pt-0.5">
           <button
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:text-sky-200"
+            className="flex items-center gap-1 text-[11px] font-semibold text-zinc-300 hover:text-amber-300 transition-colors"
           >
-            <Filter className="h-3 w-3" />
+            <Filter className="h-3 w-3 text-sky-400" />
             <span>{t.edoproFilters}</span>
             {activeFilterCount > 0 && (
-              <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-slate-950">
+              <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-zinc-950">
                 {activeFilterCount}
               </span>
             )}
@@ -266,7 +270,7 @@ export const CardSearchPanel: React.FC = () => {
             <button
               type="button"
               onClick={resetSearchFilters}
-              className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-300"
+              className="flex items-center gap-1 text-[11px] text-zinc-400 hover:text-amber-300 transition-colors"
             >
               <RotateCcw className="h-3 w-3" />
               {t.clearFilters}
@@ -274,12 +278,12 @@ export const CardSearchPanel: React.FC = () => {
           )}
         </div>
 
-        {/* Advanced EDOPro Filters Drawer */}
+        {/* Advanced Filters Drawer */}
         {showAdvanced && (
-          <div className="space-y-2 rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
+          <div className="space-y-2 rounded-lg surface-recessed p-2.5">
             <div className="grid grid-cols-2 gap-1.5">
               <div>
-                <label className="mb-0.5 block text-[10px] font-semibold text-slate-400">
+                <label className="mb-0.5 block text-[10px] font-semibold text-zinc-400">
                   Lv / Rank / Link
                 </label>
                 <input
@@ -287,11 +291,11 @@ export const CardSearchPanel: React.FC = () => {
                   placeholder="ex: 4, <=4, 1-4"
                   value={searchFilters.levelExpr}
                   onChange={(e) => setSearchFilters({ levelExpr: e.target.value })}
-                  className="font-mono-num w-full rounded border border-slate-700 bg-[#111625] px-2 py-1 text-[11px] text-slate-100 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none"
+                  className="font-mono-num w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-0.5 block text-[10px] font-semibold text-slate-400">
+                <label className="mb-0.5 block text-[10px] font-semibold text-zinc-400">
                   Pendulum Scale
                 </label>
                 <input
@@ -299,11 +303,11 @@ export const CardSearchPanel: React.FC = () => {
                   placeholder="ex: 0-13"
                   value={searchFilters.scaleExpr}
                   onChange={(e) => setSearchFilters({ scaleExpr: e.target.value })}
-                  className="font-mono-num w-full rounded border border-slate-700 bg-[#111625] px-2 py-1 text-[11px] text-slate-100 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none"
+                  className="font-mono-num w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-0.5 block text-[10px] font-semibold text-slate-400">
+                <label className="mb-0.5 block text-[10px] font-semibold text-zinc-400">
                   ATK
                 </label>
                 <input
@@ -311,11 +315,11 @@ export const CardSearchPanel: React.FC = () => {
                   placeholder="ex: >=2000, 0"
                   value={searchFilters.atkExpr}
                   onChange={(e) => setSearchFilters({ atkExpr: e.target.value })}
-                  className="font-mono-num w-full rounded border border-slate-700 bg-[#111625] px-2 py-1 text-[11px] text-slate-100 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none"
+                  className="font-mono-num w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-0.5 block text-[10px] font-semibold text-slate-400">
+                <label className="mb-0.5 block text-[10px] font-semibold text-zinc-400">
                   DEF
                 </label>
                 <input
@@ -323,14 +327,14 @@ export const CardSearchPanel: React.FC = () => {
                   placeholder="ex: <=1500"
                   value={searchFilters.defExpr}
                   onChange={(e) => setSearchFilters({ defExpr: e.target.value })}
-                  className="font-mono-num w-full rounded border border-slate-700 bg-[#111625] px-2 py-1 text-[11px] text-slate-100 placeholder:text-slate-600 focus:border-amber-500 focus:outline-none"
+                  className="font-mono-num w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-1.5 items-end">
               <div>
-                <label className="mb-0.5 block text-[10px] font-semibold text-slate-400">
+                <label className="mb-0.5 block text-[10px] font-semibold text-zinc-400">
                   Limit ({(deckA?.banlist ?? 'tcg').toUpperCase()})
                 </label>
                 <select
@@ -340,7 +344,7 @@ export const CardSearchPanel: React.FC = () => {
                       limit: e.target.value as typeof searchFilters.limit,
                     })
                   }
-                  className="w-full rounded border border-slate-700 bg-[#111625] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
+                  className="w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
                 >
                   <option value="">Qualquer</option>
                   <option value="0">Banida (0)</option>
@@ -355,8 +359,8 @@ export const CardSearchPanel: React.FC = () => {
                 onClick={() => setShowLinkPicker(!showLinkPicker)}
                 className={`rounded border px-2 py-1 text-[11px] font-semibold transition-colors ${
                   searchFilters.linkMarkers.length > 0
-                    ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                    : 'border-slate-700 bg-[#111625] text-slate-300 hover:border-slate-500'
+                    ? 'border-sky-400/50 bg-sky-400/15 text-sky-200'
+                    : 'border-white/[0.10] bg-[#14151B] text-zinc-300 hover:border-white/[0.20]'
                 }`}
               >
                 Link Markers{' '}
@@ -375,9 +379,9 @@ export const CardSearchPanel: React.FC = () => {
           </div>
         )}
 
-        {/* Results Count + Sort Selector (EDOPro style) */}
-        <div className="flex items-center justify-between border-t border-slate-800/80 pt-2 text-[11px]">
-          <span className="font-mono-num text-slate-400">
+        {/* Results Count + Sort Selector */}
+        <div className="flex items-center justify-between border-t border-white/[0.08] pt-2 text-[11px]">
+          <span className="font-mono-num text-zinc-400">
             {loading ? (
               <span className="flex items-center gap-1 text-amber-300">
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -385,7 +389,7 @@ export const CardSearchPanel: React.FC = () => {
               </span>
             ) : (
               <>
-                {t.results}: <strong className="text-slate-200">{results.length}</strong>
+                {t.results}: <strong className="text-zinc-200">{results.length}</strong>
               </>
             )}
           </span>
@@ -393,7 +397,7 @@ export const CardSearchPanel: React.FC = () => {
             aria-label="Ordenar resultados"
             value={searchFilters.sort}
             onChange={(e) => setSearchFilters({ sort: e.target.value as SearchSortOption })}
-            className="rounded border border-slate-800 bg-[#0B0E17] px-1.5 py-0.5 text-[11px] text-slate-300 focus:border-amber-500 focus:outline-none"
+            className="rounded border border-white/[0.09] bg-[#0A0B0E] px-1.5 py-0.5 text-[11px] text-zinc-300 focus:border-amber-500/60 focus:outline-none"
           >
             <option value="level_desc">Level ↓</option>
             <option value="level_asc">Level ↑</option>
@@ -407,7 +411,7 @@ export const CardSearchPanel: React.FC = () => {
       </div>
 
       {/* Results List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+      <div className="flex-1 overflow-y-auto p-2 space-y-1">
         {error && (
           <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
             {error}
@@ -415,12 +419,12 @@ export const CardSearchPanel: React.FC = () => {
         )}
 
         {!loading && !error && results.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-10 text-center text-xs text-slate-500">
+          <div className="flex flex-col items-center justify-center py-10 text-center text-xs text-zinc-500">
             <p className="mb-2">{t.noResults}</p>
             {activeFilterCount > 0 && (
               <button
                 onClick={resetSearchFilters}
-                className="rounded-lg border border-slate-700 px-3 py-1 text-xs font-semibold text-amber-300 hover:bg-slate-800"
+                className="rounded-lg border border-white/[0.12] px-3 py-1 text-xs font-semibold text-amber-300 hover:bg-white/[0.06]"
               >
                 {t.clearFiltersBtn}
               </button>
@@ -438,7 +442,7 @@ export const CardSearchPanel: React.FC = () => {
               addCardToDeck(card, e.shiftKey ? 'side' : undefined);
             }}
             title="Clique direito: Deck · Shift + Clique direito: Side"
-            className="group flex items-center gap-2.5 rounded-lg border border-slate-800/70 bg-[#0C101B] p-1.5 hover:border-slate-600/80 hover:bg-[#141B2D] transition-colors cursor-pointer"
+            className="group flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-[#0D0E12] p-1.5 hover:border-white/[0.14] hover:bg-[#171921] transition-colors cursor-pointer"
           >
             <div className="w-10 shrink-0">
               <CardArtwork
@@ -449,18 +453,18 @@ export const CardSearchPanel: React.FC = () => {
               />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-semibold text-slate-100 group-hover:text-amber-300">
+              <div className="truncate text-xs font-semibold text-zinc-100 group-hover:text-amber-300 transition-colors">
                 {card.name}
               </div>
-              <div className="truncate text-[10px] text-slate-400">
+              <div className="truncate text-[10px] text-zinc-400">
                 {card.attribute ? `${card.attribute} · ` : ''}
                 {card.race}
-                {card.level !== undefined ? ` · ★${card.level}` : ''}
-                {card.linkval !== undefined ? ` · LINK-${card.linkval}` : ''}
+                {card.level != null ? ` · ★${card.level}` : ''}
+                {card.linkval != null ? ` · LINK-${card.linkval}` : ''}
               </div>
-              {card.atk !== undefined && (
-                <div className="font-mono-num text-[10px] text-slate-500">
-                  ATK/{card.atk} {card.def !== undefined ? `DEF/${card.def}` : ''}
+              {card.atk != null && (
+                <div className="font-mono-num text-[10px] text-zinc-500">
+                  ATK/{card.atk} {card.def != null ? `DEF/${card.def}` : ''}
                 </div>
               )}
             </div>
@@ -472,7 +476,7 @@ export const CardSearchPanel: React.FC = () => {
                   e.stopPropagation();
                   addCardToDeck(card, e.shiftKey ? 'side' : undefined);
                 }}
-                className="flex items-center justify-center rounded bg-amber-500/15 border border-amber-500/40 p-1 text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition-colors"
+                className="flex items-center justify-center rounded bg-amber-500/12 border border-amber-500/35 p-1 text-amber-300 hover:bg-amber-500 hover:text-zinc-950 transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -483,7 +487,7 @@ export const CardSearchPanel: React.FC = () => {
                   e.stopPropagation();
                   addCardToDeck(card, 'side');
                 }}
-                className="rounded border border-slate-700 bg-slate-800/80 px-1 py-0.5 text-[9px] font-bold text-sky-300 hover:bg-sky-500 hover:text-slate-950 transition-colors"
+                className="rounded border border-white/[0.10] bg-white/[0.04] px-1 py-0.5 text-[9px] font-bold text-sky-300 hover:bg-sky-400 hover:text-zinc-950 transition-colors"
               >
                 S
               </button>

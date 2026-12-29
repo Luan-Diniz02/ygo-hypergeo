@@ -83,18 +83,18 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
           onClick?.(e as unknown as React.MouseEvent);
         }
       }}
-      className={`group relative aspect-[421/614] w-full overflow-hidden rounded-[3px] bg-[#161D2F] select-none transition-all duration-150 ${
+      className={`group relative aspect-[421/614] w-full overflow-hidden rounded-[3px] bg-[#16171E] select-none transition-all duration-150 ${
         isDropTarget
-          ? 'ring-2 ring-amber-400 scale-[1.04] z-20 shadow-[0_0_12px_rgba(245,158,11,0.6)]'
+          ? 'ring-2 ring-amber-400 scale-[1.04] z-20 shadow-[0_0_12px_rgba(245,158,11,0.55)]'
           : banViolation
-            ? 'ring-2 ring-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)] z-10'
+            ? 'ring-2 ring-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.45)] z-10'
             : selected
-              ? 'ring-2 ring-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.4)] z-10'
+              ? 'ring-2 ring-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.35)] z-10'
               : brushActive
                 ? 'hover:ring-2 hover:ring-emerald-400 cursor-crosshair'
                 : draggableCard
-                  ? 'hover:ring-2 hover:ring-sky-400/80 cursor-grab active:cursor-grabbing'
-                  : 'hover:ring-2 hover:ring-sky-400/80 cursor-pointer'
+                  ? 'hover:ring-2 hover:ring-white/45 cursor-grab active:cursor-grabbing'
+                  : 'hover:ring-2 hover:ring-white/45 cursor-pointer'
       } ${className}`}
     >
       {imgUrl ? (
@@ -107,8 +107,8 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center p-1 text-center">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-600 border-t-amber-400 mb-1" />
-          <span className="text-[9px] leading-tight text-slate-400 line-clamp-2">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-700 border-t-amber-400 mb-1" />
+          <span className="text-[9px] leading-tight text-zinc-400 line-clamp-2">
             {card?.name ?? `#${cardId}`}
           </span>
         </div>

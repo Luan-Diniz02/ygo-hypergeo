@@ -40,7 +40,7 @@ export const CardInspector: React.FC = () => {
 
   if (!card || !deckA) {
     return (
-      <aside className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-800/80 bg-[#111625] p-6 text-center text-slate-500">
+      <aside className="flex h-full flex-col items-center justify-center rounded-xl surface-panel p-6 text-center text-zinc-500">
         <p className="text-xs font-medium">{t.inspectorEmpty}</p>
       </aside>
     );
@@ -69,9 +69,9 @@ export const CardInspector: React.FC = () => {
   };
 
   return (
-    <aside className="flex h-full flex-col gap-2.5 overflow-y-auto rounded-xl border border-slate-800/80 bg-[#111625] p-2.5">
+    <aside className="flex h-full flex-col gap-2.5 overflow-y-auto rounded-xl surface-panel p-2.5">
       {/* Card Art + Quick Add / Remove */}
-      <div className="mx-auto w-full max-w-[175px] xl:max-w-[210px]">
+      <div className="mx-auto w-full max-w-[175px] xl:max-w-[210px] drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)]">
         <CardArtwork
           card={card}
           cardId={card.id}
@@ -90,14 +90,14 @@ export const CardInspector: React.FC = () => {
               ? 'Add to Main/Extra (hold Shift for Side)'
               : 'Adicionar ao Main/Extra (segure Shift para Side)'
           }
-          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/40 px-2 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition-colors"
+          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-amber-500/12 border border-amber-500/35 px-2 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
           {t.addDeck}
         </button>
         <button
           onClick={() => addCardToDeck(card, 'side')}
-          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-sky-500/15 border border-sky-500/40 px-2 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors"
+          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-sky-400/10 border border-sky-400/30 px-2 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-400/20 hover:border-sky-400/45 transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
           {t.addSide}
@@ -107,7 +107,7 @@ export const CardInspector: React.FC = () => {
             type="button"
             onClick={handleRemoveOne}
             title={locale === 'en' ? 'Remove 1 copy from deck' : 'Remover 1 cópia do deck'}
-            className="flex items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/10 px-2 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition-colors"
+            className="flex items-center justify-center rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition-colors"
             aria-label={locale === 'en' ? 'Remove 1 copy' : 'Remover 1 cópia'}
           >
             <Minus className="h-3.5 w-3.5" />
@@ -115,15 +115,15 @@ export const CardInspector: React.FC = () => {
         )}
       </div>
 
-      {/* Multi-tag Category Chips (only if card is in Main Deck) */}
-      <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
+      {/* Multi-tag Category Chips (only if card is in Main/Side Deck) */}
+      <div className="rounded-lg surface-recessed p-2.5">
         <div className="mb-2 flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+          <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-400">
             <Tag className="h-3 w-3 text-amber-400" />
             {t.multiTagTitle}
           </span>
           {canTag && (
-            <span className="font-mono-num text-[10px] font-semibold text-slate-400">
+            <span className="font-mono-num text-[10px] font-semibold text-zinc-400">
               {mainCount > 0 && sideCount > 0
                 ? `${mainCount} Main · ${sideCount} Side`
                 : mainCount > 0
@@ -146,7 +146,7 @@ export const CardInspector: React.FC = () => {
                     className={`inline-flex items-center rounded-md border text-[11px] font-semibold transition-all overflow-hidden ${
                       active
                         ? 'text-white shadow-sm'
-                        : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        : 'border-white/[0.08] bg-[#14151B] text-zinc-400 hover:border-white/[0.16] hover:text-zinc-200'
                     }`}
                     style={
                       active
@@ -178,8 +178,8 @@ export const CardInspector: React.FC = () => {
                           scope === 'first'
                             ? 'bg-amber-500/30 text-amber-200'
                             : scope === 'second'
-                              ? 'bg-sky-500/30 text-sky-200'
-                              : 'bg-black/25 text-slate-300 hover:text-white'
+                              ? 'bg-sky-400/25 text-sky-200'
+                              : 'bg-black/30 text-zinc-300 hover:text-white'
                         }`}
                       >
                         {scope === 'first' ? t.scopeFirst : scope === 'second' ? t.scopeSecond : t.scopeBoth}
@@ -189,16 +189,16 @@ export const CardInspector: React.FC = () => {
                 );
               })}
             </div>
-            <p className="text-[10px] text-slate-400">{t.turnScopeHint}</p>
+            <p className="text-[10px] text-zinc-500">{t.turnScopeHint}</p>
           </div>
         ) : (
-          <p className="text-[11px] text-slate-500">{t.addMainToTag}</p>
+          <p className="text-[11px] text-zinc-500">{t.addMainToTag}</p>
         )}
       </div>
 
-      {/* EDOPro-style Card Info Box */}
-      <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3 text-xs leading-relaxed">
-        <h3 className="text-sm font-bold text-white mb-1">{card.name}</h3>
+      {/* Card Info Box */}
+      <div className="rounded-lg surface-recessed p-3 text-xs leading-relaxed">
+        <h3 className="text-sm font-bold text-zinc-100 mb-1">{card.name}</h3>
         <div className="font-mono-num space-y-0.5 text-[11px] text-amber-300/90 mb-2">
           <div>
             [{card.type}] {card.attribute ? `${card.attribute} ` : ''}
@@ -206,20 +206,20 @@ export const CardInspector: React.FC = () => {
           </div>
           {isMonster && (
             <div className="text-sky-300">
-              {card.linkval !== undefined
+              {card.linkval != null
                 ? `[LINK-${card.linkval}]`
-                : card.level !== undefined
+                : card.level != null
                   ? `[★${card.level}]`
                   : ''}{' '}
-              {card.scale !== undefined ? `[Scale ${card.scale}] ` : ''}
+              {card.scale != null ? `[Scale ${card.scale}] ` : ''}
               ATK/{card.atk ?? '?'}
-              {card.def !== undefined ? ` DEF/${card.def}` : ''}
+              {card.def != null ? ` DEF/${card.def}` : ''}
             </div>
           )}
           {card.archetype && (
             <div className="text-emerald-300/90">{t.archetype}: {card.archetype}</div>
           )}
-          <div className="text-slate-400">
+          <div className="text-zinc-400">
             [{card.id}] · {deckA.banlist.toUpperCase()}:{' '}
             <span
               className={
@@ -229,7 +229,7 @@ export const CardInspector: React.FC = () => {
                     ? 'text-amber-400 font-bold'
                     : banLimit === 2
                       ? 'text-yellow-300 font-bold'
-                      : 'text-slate-300'
+                      : 'text-zinc-300'
               }
             >
               {banLimit === 0
@@ -242,7 +242,7 @@ export const CardInspector: React.FC = () => {
             </span>
           </div>
         </div>
-        <p className="whitespace-pre-line text-[11px] text-slate-300 border-t border-slate-800/80 pt-2">
+        <p className="whitespace-pre-line text-[11px] text-zinc-300/90 border-t border-white/[0.08] pt-2 leading-[1.55]">
           {card.desc}
         </p>
       </div>

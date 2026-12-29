@@ -25,14 +25,14 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
   return (
     <div className="flex flex-col lg:grid lg:grid-cols-[clamp(215px,17.5vw,265px)_minmax(0,1fr)_clamp(260px,20vw,305px)] gap-2 min-h-[calc(100vh-48px)] lg:h-[calc(100vh-48px)] p-2 lg:overflow-hidden">
       {/* Mobile / Tablet Pane Switcher (< 1024px) */}
-      <div className="flex lg:hidden items-center gap-1 rounded-xl border border-slate-800/80 bg-[#111625] p-1 shrink-0">
+      <div className="flex lg:hidden items-center gap-1 rounded-xl surface-panel p-1 shrink-0">
         <button
           type="button"
           onClick={() => setMobilePane('deck')}
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
             mobilePane === 'deck'
-              ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
+              : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
@@ -43,8 +43,8 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
           onClick={() => setMobilePane('search')}
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
             mobilePane === 'search'
-              ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
+              : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           <Search className="h-3.5 w-3.5" />
@@ -55,8 +55,8 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
           onClick={() => setMobilePane('inspector')}
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors truncate ${
             mobilePane === 'inspector'
-              ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
+              : 'text-zinc-400 hover:text-zinc-200'
           }`}
           title={selectedCardName ?? t.mobileInspector}
         >
