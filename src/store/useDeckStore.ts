@@ -445,11 +445,10 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     },
 
     renameDeck: (deckId, name) => {
-      const trimmed = name.trim();
-      if (!trimmed) return;
+      if (!name.trim()) return;
       set((s) => {
         const decks = s.decks.map((d) =>
-          d.id === deckId ? { ...d, name: trimmed, updatedAt: Date.now() } : d
+          d.id === deckId ? { ...d, name, updatedAt: Date.now() } : d
         );
         const updated = decks.find((d) => d.id === deckId);
         if (updated) persistDeck(updated);

@@ -100,6 +100,11 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
   }, []);
 
   const deckA = decks.find((d) => d.id === activeDeckAId);
+  const [nameDraft, setNameDraft] = useState(deckA?.name ?? '');
+
+  useEffect(() => {
+    setNameDraft(deckA?.name ?? '');
+  }, [deckA?.id, deckA?.name]);
 
   const validation = useMemo(
     () => (deckA ? validateDeckBanlist(deckA, cardCache) : { valid: true, issues: [], violatingCardIds: new Set<number>() }),
@@ -283,8 +288,21 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
             <input
               type="text"
               aria-label="Nome do Deck"
-              value={deckA.name}
-              onChange={(e) => renameDeck(deckA.id, e.target.value)}
+              value={nameDraft}
+              onChange={(e) => {
+                const v = e.target.value;
+                setNameDraft(v);
+                if (v.trim()) renameDeck(deckA.id, v);
+              }}
+              onBlur={() => {
+                const cleaned = nameDraft.trim();
+                if (cleaned) {
+                  setNameDraft(cleaned);
+                  renameDeck(deckA.id, cleaned);
+                } else {
+                  setNameDraft(deckA.name);
+                }
+              }}
               className="w-32 sm:w-40 rounded-md border border-white/[0.09] bg-[#0A0B0E] px-2 py-0.5 text-xs font-bold text-zinc-100 focus:border-amber-500/60 focus:outline-none transition-colors"
             />
             <select
