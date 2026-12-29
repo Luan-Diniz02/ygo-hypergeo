@@ -23,6 +23,11 @@ export const CardInspector: React.FC = () => {
     deckA && selectedCardId
       ? deckA.main.filter((id) => id === selectedCardId).length
       : 0;
+  const sideCount =
+    deckA && selectedCardId
+      ? deckA.side.filter((id) => id === selectedCardId).length
+      : 0;
+  const canTag = mainCount + sideCount > 0;
   const assignedCatIds =
     deckA && selectedCardId ? deckA.cardCategories[selectedCardId] ?? [] : [];
 
@@ -77,14 +82,18 @@ export const CardInspector: React.FC = () => {
             <Tag className="h-3 w-3 text-amber-400" />
             {t.multiTagTitle}
           </span>
-          {mainCount > 0 && (
+          {canTag && (
             <span className="font-mono-num text-[10px] font-semibold text-slate-400">
-              {mainCount}{t.inMainSuffix}
+              {mainCount > 0 && sideCount > 0
+                ? `${mainCount} Main · ${sideCount} Side`
+                : mainCount > 0
+                  ? `${mainCount} Main`
+                  : `${sideCount} Side`}
             </span>
           )}
         </div>
 
-        {mainCount > 0 ? (
+        {canTag ? (
           <div className="space-y-1.5">
             <div className="flex flex-wrap gap-1.5">
               {deckA.categories.map((cat) => {

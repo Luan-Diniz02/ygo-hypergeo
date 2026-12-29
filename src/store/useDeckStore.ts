@@ -614,7 +614,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       mutateActiveDeck((d) => {
         d[targetSection].push(card.id);
         if (
-          targetSection === 'main' &&
+          (targetSection === 'main' || targetSection === 'side') &&
           state.activeBrushCategoryId &&
           !(d.cardCategories[card.id] ?? []).includes(state.activeBrushCategoryId)
         ) {

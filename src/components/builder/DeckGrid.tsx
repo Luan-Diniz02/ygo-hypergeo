@@ -225,7 +225,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
 
   const handleTileClick = (cardId: number, section: DeckSection) => {
     setSelectedCardId(cardId);
-    if (section === 'main' && activeBrushCategoryId) {
+    if ((section === 'main' || section === 'side') && activeBrushCategoryId) {
       toggleCardCategory(cardId, activeBrushCategoryId);
     }
   };
@@ -722,7 +722,10 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                     card={cardCache[cardId]}
                     cardId={cardId}
                     banlist={deckA.banlist}
+                    categories={deckA.categories}
+                    assignedCategoryIds={deckA.cardCategories[cardId] ?? []}
                     selected={selectedCardId === cardId}
+                    brushActive={Boolean(activeBrushCategoryId)}
                     banViolation={validation.violatingCardIds.has(cardId)}
                     draggableCard
                     isDropTarget={
