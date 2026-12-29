@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Tag } from 'lucide-react';
+import { Minus, Plus, Tag } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { CardArtwork } from '../shared/CardArtwork';
 import { getCardBanLimit, getCardCategoryScope } from '../../types/ygo';
@@ -11,9 +11,11 @@ export const CardInspector: React.FC = () => {
     activeDeckAId,
     selectedCardId,
     cardCache,
+    locale,
     toggleCardCategory,
     cycleCardCategoryScope,
     addCardToDeck,
+    removeCardAtIndex,
   } = useDeckStore();
 
   const t = useT();
@@ -23,10 +25,15 @@ export const CardInspector: React.FC = () => {
     deckA && selectedCardId
       ? deckA.main.filter((id) => id === selectedCardId).length
       : 0;
+  const extraCount =
+    deckA && selectedCardId
+      ? deckA.extra.filter((id) => id === selectedCardId).length
+      : 0;
   const sideCount =
     deckA && selectedCardId
       ? deckA.side.filter((id) => id === selectedCardId).length
       : 0;
+  const totalInDeck = mainCount + extraCount + sideCount;
   const canTag = mainCount + sideCount > 0;
   const assignedCatIds =
     deckA && selectedCardId ? deckA.cardCategories[selectedCardId] ?? [] : [];
@@ -43,9 +50,27 @@ export const CardInspector: React.FC = () => {
   const isMonster =
     !card.type.toLowerCase().includes('spell') && !card.type.toLowerCase().includes('trap');
 
+  const handleRemoveOne = () => {
+    if (!deckA || !selectedCardId) return;
+    const mainIdx = deckA.main.lastIndexOf(selectedCardId);
+    if (mainIdx !== -1) {
+      removeCardAtIndex('main', mainIdx);
+      return;
+    }
+    const extraIdx = deckA.extra.lastIndexOf(selectedCardId);
+    if (extraIdx !== -1) {
+      removeCardAtIndex('extra', extraIdx);
+      return;
+    }
+    const sideIdx = deckA.side.lastIndexOf(selectedCardId);
+    if (sideIdx !== -1) {
+      removeCardAtIndex('side', sideIdx);
+    }
+  };
+
   return (
     <aside className="flex h-full flex-col gap-2.5 overflow-y-auto rounded-xl border border-slate-800/80 bg-[#111625] p-2.5">
-      {/* Card Art + Quick Add */}
+      {/* Card Art + Quick Add / Remove */}
       <div className="mx-auto w-full max-w-[175px] xl:max-w-[210px]">
         <CardArtwork
           card={card}
@@ -60,19 +85,34 @@ export const CardInspector: React.FC = () => {
       <div className="flex items-center gap-1.5">
         <button
           onClick={(e) => addCardToDeck(card, e.shiftKey ? 'side' : undefined)}
-          title="Adicionar ao Main/Extra (segure Shift para Side)"
-          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/40 px-2.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition-colors"
+          title={
+            locale === 'en'
+              ? 'Add to Main/Extra (hold Shift for Side)'
+              : 'Adicionar ao Main/Extra (segure Shift para Side)'
+          }
+          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/40 px-2 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
           {t.addDeck}
         </button>
         <button
           onClick={() => addCardToDeck(card, 'side')}
-          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-sky-500/15 border border-sky-500/40 px-2.5 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors"
+          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-sky-500/15 border border-sky-500/40 px-2 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
           {t.addSide}
         </button>
+        {totalInDeck > 0 && (
+          <button
+            type="button"
+            onClick={handleRemoveOne}
+            title={locale === 'en' ? 'Remove 1 copy from deck' : 'Remover 1 cópia do deck'}
+            className="flex items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/10 px-2 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition-colors"
+            aria-label={locale === 'en' ? 'Remove 1 copy' : 'Remover 1 cópia'}
+          >
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Multi-tag Category Chips (only if card is in Main Deck) */}

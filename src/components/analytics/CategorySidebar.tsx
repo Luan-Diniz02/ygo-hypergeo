@@ -46,6 +46,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
     activeDeckAId,
     handSize,
     turnOrder,
+    locale,
     selectedCategoryId,
     setSelectedCategoryId,
     setActiveTab,
@@ -61,6 +62,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
 
   if (!deckA) return null;
 
+  const isEn = locale === 'en';
   const deckSize = deckA.main.length;
   const categorizedUniqueCopies = deckA.main.filter(
     (id) => (deckA.cardCategories[id] ?? []).length > 0
@@ -79,19 +81,19 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
   };
 
   return (
-    <aside className="flex flex-col gap-3">
+    <aside className="flex flex-col gap-3 lg:sticky lg:top-16 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto lg:pr-0.5">
       {/* Deck Coverage Summary Card */}
       <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-4">
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Deck Ativo
+              {isEn ? 'Active Deck' : 'Deck Ativo'}
             </span>
             <h2 className="text-sm font-bold text-white leading-snug">{deckA.name}</h2>
           </div>
           <div className="text-right">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Cartas
+              {isEn ? 'Cards' : 'Cartas'}
             </span>
             <div className="font-mono-num text-lg font-extrabold text-amber-400 leading-none mt-0.5">
               {deckSize}
@@ -102,13 +104,13 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
         <div className="flex items-center justify-between text-[11px] mb-1.5">
           <span className="text-slate-400">
             <strong className="text-slate-200">{categorizedUniqueCopies}</strong> / {deckSize}{' '}
-            cartas categorizadas
+            {isEn ? 'tagged cards' : 'cartas categorizadas'}
           </span>
           <button
             onClick={() => setActiveTab('testhand')}
             className="font-semibold text-amber-400 hover:text-amber-300 transition-colors"
           >
-            Testar Mão →
+            {isEn ? 'Test Hand →' : 'Testar Mão →'}
           </button>
         </div>
 
@@ -136,7 +138,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Categorias
+              {isEn ? 'Categories' : 'Categorias'}
             </h3>
             <span className="font-mono-num rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
               {deckA.categories.length}

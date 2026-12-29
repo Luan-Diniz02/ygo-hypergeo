@@ -10,7 +10,9 @@ interface CategoryManagerModalProps {
 }
 
 export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open, onClose }) => {
-  const { decks, activeDeckAId, addCategory, updateCategory, deleteCategory } = useDeckStore();
+  const { decks, activeDeckAId, locale, addCategory, updateCategory, deleteCategory } =
+    useDeckStore();
+  const isEn = locale === 'en';
   const deckA = decks.find((d) => d.id === activeDeckAId);
 
   const [newName, setNewName] = useState('');
@@ -41,10 +43,12 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
             <Tag className="h-4 w-4 text-amber-400" />
             <div>
               <h2 className="text-sm font-bold text-white">
-                Gerenciar Categorias — {deckA.name}
+                {isEn ? 'Manage Categories' : 'Gerenciar Categorias'} — {deckA.name}
               </h2>
               <p className="text-[11px] text-slate-400">
-                Crie, renomeie, troque a cor ou exclua categorias específicas para este deck.
+                {isEn
+                  ? 'Create, rename, recolor, or remove categories for this deck.'
+                  : 'Crie, renomeie, troque a cor ou exclua categorias deste deck.'}
               </p>
             </div>
           </div>
@@ -75,7 +79,11 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
           </div>
           <input
             type="text"
-            placeholder="Nova categoria (ex: Boardbreakers, Fusões...)"
+            placeholder={
+              isEn
+                ? 'New category (e.g. Boardbreakers, Fusions...)'
+                : 'Nova categoria (ex: Boardbreakers, Fusões...)'
+            }
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             className="flex-1 rounded-lg border border-slate-700 bg-[#0B0E17] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
@@ -86,7 +94,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
             className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" />
-            Criar
+            {isEn ? 'Create' : 'Criar'}
           </button>
         </form>
 
@@ -140,9 +148,9 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                     }
                     className="rounded border border-slate-700 bg-[#111625] px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 focus:border-amber-500 focus:outline-none shrink-0"
                   >
-                    <option value="positive">↑ Desejável</option>
+                    <option value="positive">{isEn ? '↑ Desirable' : '↑ Desejável'}</option>
                     <option value="negative">↓ Brick</option>
-                    <option value="neutral">• Neutro</option>
+                    <option value="neutral">{isEn ? '• Neutral' : '• Neutro'}</option>
                   </select>
 
                   <span className="font-mono-num text-[11px] text-slate-300 shrink-0">

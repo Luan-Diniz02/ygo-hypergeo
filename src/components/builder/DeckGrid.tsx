@@ -496,6 +496,14 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
           }}
           onDragLeave={() => setDropTargetZone(null)}
           onDrop={(e) => handleZoneDrop(e, 'main')}
+          style={
+            activeBrushCat && dropTargetZone !== 'main'
+              ? {
+                  borderColor: `${activeBrushCat.color}80`,
+                  boxShadow: `inset 0 0 0 1px ${activeBrushCat.color}30`,
+                }
+              : undefined
+          }
           className={`flex flex-col sm:flex-row items-stretch rounded-xl border bg-[#111625] overflow-hidden transition-colors shrink-0 ${
             dropTargetZone === 'main' && dragging?.section !== 'main'
               ? 'border-amber-400 bg-amber-500/5'
@@ -681,6 +689,14 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
           }}
           onDragLeave={() => setDropTargetZone(null)}
           onDrop={(e) => handleZoneDrop(e, 'side')}
+          style={
+            activeBrushCat && dropTargetZone !== 'side'
+              ? {
+                  borderColor: `${activeBrushCat.color}80`,
+                  boxShadow: `inset 0 0 0 1px ${activeBrushCat.color}30`,
+                }
+              : undefined
+          }
           className={`flex flex-col sm:flex-row items-stretch rounded-xl border bg-[#111625] overflow-hidden transition-colors shrink-0 ${
             dropTargetZone === 'side' && dragging?.section !== 'side'
               ? 'border-sky-400 bg-sky-500/5'

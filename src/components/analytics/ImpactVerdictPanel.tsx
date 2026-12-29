@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Info, Scale, TrendingDown, TrendingUp } from 'lucide-react';
 import { DeckComparisonVerdict } from '../../engine/impactAnalysis';
+import { useDeckStore } from '../../store/useDeckStore';
 
 interface ImpactVerdictPanelProps {
   verdict: DeckComparisonVerdict;
@@ -13,6 +14,7 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
   deckAName,
   deckBName,
 }) => {
+  const isEn = useDeckStore((s) => s.locale === 'en');
   const styles =
     verdict.verdict === 'positive'
       ? {
@@ -49,7 +51,7 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
           <div className="flex items-center gap-2">
             {styles.icon}
             <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-              Impacto ({deckAName} → {deckBName})
+              {isEn ? 'Impact' : 'Impacto'} ({deckAName} → {deckBName})
             </span>
           </div>
           <p className="text-xs text-slate-200 leading-relaxed">{verdict.summary}</p>
@@ -69,10 +71,12 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
           <div className="rounded-lg border border-emerald-500/25 bg-[#0B0E17]/90 p-2.5">
             <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
               <TrendingUp className="h-3.5 w-3.5" />
-              Recompensas ({verdict.rewards.length})
+              {isEn ? 'Rewards' : 'Recompensas'} ({verdict.rewards.length})
             </div>
             {verdict.rewards.length === 0 ? (
-              <p className="text-[11px] text-slate-400">Nenhum ganho acima de 1%.</p>
+              <p className="text-[11px] text-slate-400">
+                {isEn ? 'No gain above 1%.' : 'Nenhum ganho acima de 1%.'}
+              </p>
             ) : (
               <div className="space-y-1">
                 {verdict.rewards.map((item) => (
@@ -104,10 +108,12 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
           <div className="rounded-lg border border-rose-500/25 bg-[#0B0E17]/90 p-2.5">
             <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-300">
               <TrendingDown className="h-3.5 w-3.5" />
-              Riscos ({verdict.risks.length})
+              {isEn ? 'Risks' : 'Riscos'} ({verdict.risks.length})
             </div>
             {verdict.risks.length === 0 ? (
-              <p className="text-[11px] text-slate-400">Nenhuma perda relevante acima de 1%.</p>
+              <p className="text-[11px] text-slate-400">
+                {isEn ? 'No notable loss above 1%.' : 'Nenhuma perda relevante acima de 1%.'}
+              </p>
             ) : (
               <div className="space-y-1">
                 {verdict.risks.map((item) => (

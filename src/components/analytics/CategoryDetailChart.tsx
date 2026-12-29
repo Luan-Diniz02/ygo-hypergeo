@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Category, SingleCategoryProbability } from '../../types/ygo';
+import { useDeckStore } from '../../store/useDeckStore';
 
 interface CategoryDetailChartProps {
   category: Category;
@@ -31,6 +32,7 @@ interface CustomTooltipProps {
   deckBName?: string;
   compareMode: boolean;
   categoryColor: string;
+  isEn: boolean;
 }
 
 const DistributionTooltip: React.FC<CustomTooltipProps> = ({
@@ -41,6 +43,7 @@ const DistributionTooltip: React.FC<CustomTooltipProps> = ({
   deckBName,
   compareMode,
   categoryColor,
+  isEn,
 }) => {
   if (!active || !payload || payload.length === 0) return null;
 
@@ -53,7 +56,13 @@ const DistributionTooltip: React.FC<CustomTooltipProps> = ({
   return (
     <div className="rounded-lg border border-slate-600 bg-[#0F172A]/95 px-3 py-2 shadow-2xl backdrop-blur-md">
       <div className="mb-1.5 border-b border-slate-700/80 pb-1 text-xs font-bold text-white">
-        {label === '1' ? '1 cópia na mão' : `${label} cópias na mão`}
+        {isEn
+          ? label === '1'
+            ? '1 copy in hand'
+            : `${label} copies in hand`
+          : label === '1'
+            ? '1 cópia na mão'
+            : `${label} cópias na mão`}
       </div>
       <div className="space-y-1 text-xs">
         <div className="flex items-center justify-between gap-4">
@@ -79,7 +88,7 @@ const DistributionTooltip: React.FC<CustomTooltipProps> = ({
 
         {delta !== null && (
           <div className="mt-1 border-t border-slate-700/80 pt-1 flex items-center justify-between text-[11px]">
-            <span className="text-slate-300">Diferença (A → B)</span>
+            <span className="text-slate-300">{isEn ? 'Difference (A → B)' : 'Diferença (A → B)'}</span>
             <span
               className={`font-mono-num font-bold ${
                 Math.abs(delta) < 0.5
@@ -107,6 +116,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
   deckBName,
   compareMode,
 }) => {
+  const isEn = useDeckStore((s) => s.locale === 'en');
   const chartData = statsA.distribution.map((pt, idx) => ({
     label: `${pt.copies}`,
     copies: pt.copies,
@@ -128,7 +138,9 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
           <h3 className="text-sm font-bold text-white">{category.name}</h3>
         </div>
         <div className="font-mono-num text-[11px] text-slate-300">
-          N={statsA.N} · n={statsA.n} · K={statsA.K} · k={statsA.target}
+          {isEn
+            ? `Deck: ${statsA.N} · Hand: ${statsA.n} · In category: ${statsA.K} · Target: ≥${statsA.target}`
+            : `Deck: ${statsA.N} · Mão: ${statsA.n} · Na categoria: ${statsA.K} · Alvo: ≥${statsA.target}`}
         </div>
       </div>
 
@@ -136,7 +148,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
       <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
           <div className="text-[11px] text-slate-300 mb-1">
-            Pelo menos {statsA.target}+
+            {isEn ? `At least ${statsA.target}+` : `Pelo menos ${statsA.target}+`}
           </div>
           <div className="font-mono-num text-xl font-extrabold text-emerald-400">
             {(statsA.atLeastTarget * 100).toFixed(1)}%
@@ -145,7 +157,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
 
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
           <div className="text-[11px] text-slate-300 mb-1">
-            Exatamente {statsA.target}
+            {isEn ? `Exactly ${statsA.target}` : `Exatamente ${statsA.target}`}
           </div>
           <div className="font-mono-num text-xl font-extrabold text-amber-400">
             {(statsA.exactTarget * 100).toFixed(1)}%
@@ -154,7 +166,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
 
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
           <div className="text-[11px] text-slate-300 mb-1">
-            No máximo ≤{statsA.target}
+            {isEn ? `At most ≤${statsA.target}` : `No máximo ≤${statsA.target}`}
           </div>
           <div className="font-mono-num text-xl font-extrabold text-sky-400">
             {(statsA.atMostTarget * 100).toFixed(1)}%
@@ -162,7 +174,9 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
         </div>
 
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3">
-          <div className="text-[11px] text-slate-300 mb-1">Zero (0 cópias)</div>
+          <div className="text-[11px] text-slate-300 mb-1">
+            {isEn ? 'Zero (0 copies)' : 'Zero (0 cópias)'}
+          </div>
           <div className="font-mono-num text-xl font-extrabold text-rose-400">
             {(statsA.zero * 100).toFixed(1)}%
           </div>
@@ -172,10 +186,11 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
       {/* Distribution Bar Chart */}
       <div className="mb-2 flex items-center justify-between text-xs">
         <span className="text-slate-300 font-medium">
-          Distribuição (0 a {statsA.n} cópias)
+          {isEn ? `Distribution (0 to ${statsA.n} copies)` : `Distribuição (0 a ${statsA.n} cópias)`}
         </span>
         <span className="font-mono-num text-slate-200">
-          Média: <strong className="text-white">{statsA.expectedValue.toFixed(2)}</strong>
+          {isEn ? 'Avg:' : 'Média:'}{' '}
+          <strong className="text-white">{statsA.expectedValue.toFixed(2)}</strong>
           {compareMode && statsB && (
             <span className="ml-2 text-sky-300">
               vs B: {statsB.expectedValue.toFixed(2)}
@@ -208,6 +223,7 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
                   deckBName={deckBName}
                   compareMode={compareMode}
                   categoryColor={category.color}
+                  isEn={isEn}
                 />
               }
             />

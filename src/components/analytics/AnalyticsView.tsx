@@ -326,7 +326,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition-colors"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" />
-                  Editar trocas
+                  {locale === 'en' ? 'Edit swaps' : 'Editar trocas'}
                 </button>
               ) : (
                 <button
@@ -335,7 +335,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25 transition-colors"
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  Criar Variação de A
+                  {locale === 'en' ? 'Clone A as B' : 'Criar Variação de A'}
                 </button>
               )}
             </div>
@@ -388,8 +388,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         />
       )}
 
-      {/* Main 2-Column Analytics Workspace */}
-      <div className="grid grid-cols-1 md:grid-cols-[340px_1fr] gap-4">
+      {/* Main 2-Column Analytics Workspace (full-width on tablets, sticky sidebar on desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] items-start gap-4">
         <CategorySidebar onOpenCategoryManager={onOpenCategoryManager} />
 
         <div className="space-y-4">
@@ -397,7 +397,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                Probabilidade de Abertura
+                {locale === 'en' ? 'Opening Probability' : 'Probabilidade de Abertura'}
               </h2>
 
               <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
