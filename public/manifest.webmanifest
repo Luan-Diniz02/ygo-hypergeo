@@ -4,8 +4,8 @@
   "description": "Deck Builder de Yu-Gi-Oh! com calculadora hipergeométrica multi-tag exata, análise A vs B e simulador de mão teste.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B0E17",
-  "theme_color": "#0B0E17",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
   "icons": [
     {
       "src": "/favicon.svg",

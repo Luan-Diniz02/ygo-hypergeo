@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+@theme {
+  /* Obsidian Tactical Studio — 5-Layer Neutral Scale */
+  --color-canvas: #09090b;
+  --color-shell: #0d0e12;
+  --color-surface: #121318;
+  --color-elevated: #181a21;
+  --color-recessed: #0a0b0e;
+
+  /* Hairline Borders (calibrated for IPS/TN readability) */
+  --color-line-subtle: rgba(255, 255, 255, 0.08);
+  --color-line-default: rgba(255, 255, 255, 0.12);
+  --color-line-strong: rgba(255, 255, 255, 0.18);
+}
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -12,26 +26,115 @@
   }
 }
 
+@layer components {
+  .surface-shell {
+    background-color: rgba(13, 14, 18, 0.92);
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  .surface-panel {
+    background-color: #121318;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+
+  .surface-card {
+    background-color: #15171e;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  }
+
+  .surface-elevated {
+    background-color: #181a21;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 18px 40px -12px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .surface-recessed {
+    background-color: #0a0b0e;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .kbd-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background-color: #181a21;
+    padding: 0 5px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    color: #a1a1aa;
+  }
+}
+
 /* Custom sleek scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0e17;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232c43;
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #374569;
+  background: rgba(255, 255, 255, 0.26);
 }
 
-/* Range slider styling */
+/* Tactile custom range slider (What-If controls) */
 input[type='range'] {
-  accent-color: #f59e0b;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #09090b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+input[type='range']::-webkit-slider-thumb:hover {
+  background: #fbbf24;
+  transform: scale(1.12);
+}
+
+input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid #09090b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
 }

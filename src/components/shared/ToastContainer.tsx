@@ -16,12 +16,12 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((t) => {
         const styles =
           t.type === 'success'
-            ? 'border-emerald-500/40 bg-[#0F1F1C]/95 text-emerald-200'
+            ? 'border-emerald-500/35 bg-[#0D1714]/95 text-emerald-200'
             : t.type === 'warning'
-              ? 'border-amber-500/40 bg-[#221A0E]/95 text-amber-200'
+              ? 'border-amber-500/35 bg-[#1B150B]/95 text-amber-200'
               : t.type === 'error'
-                ? 'border-rose-500/40 bg-[#241118]/95 text-rose-200'
-                : 'border-sky-500/40 bg-[#101A2C]/95 text-sky-200';
+                ? 'border-rose-500/35 bg-[#1D0F13]/95 text-rose-200'
+                : 'border-sky-400/35 bg-[#0E151D]/95 text-sky-200';
 
         const Icon =
           t.type === 'success'

@@ -34,8 +34,8 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B0E17] p-6 text-slate-100">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#111625] p-6 text-center shadow-2xl space-y-4">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090B] p-6 text-zinc-100">
+          <div className="w-full max-w-md rounded-2xl surface-elevated p-6 text-center space-y-4">
             <div className="mx-auto flex items-center justify-center gap-2">
               <BrandLogo className="h-9 w-9" />
               <span className="text-base font-bold tracking-tight text-white">
@@ -49,20 +49,20 @@ export class ErrorBoundary extends React.Component<
 
             <div className="space-y-1.5">
               <h1 className="text-sm font-bold text-white">Algo deu errado ao renderizar</h1>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Seus decks salvos no navegador permanecem intactos no IndexedDB. Recarregue a
                 página para continuar.
               </p>
             </div>
 
-            <pre className="max-h-24 overflow-auto rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5 text-left text-[10px] text-rose-300/90 font-mono-num">
+            <pre className="max-h-24 overflow-auto rounded-lg surface-recessed p-2.5 text-left text-[10px] text-rose-300/90 font-mono-num">
               {this.state.message}
             </pre>
 
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Recarregar Aplicação

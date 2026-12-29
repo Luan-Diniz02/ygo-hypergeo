@@ -21,7 +21,7 @@ const TestHandView = lazy(() =>
 const TabFallback: React.FC = () => {
   const t = useT();
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2.5 text-slate-400">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2.5 text-zinc-400">
       <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
       <span className="text-xs font-medium">{t.loadingModule}</span>
     </div>
@@ -109,7 +109,7 @@ export const App: React.FC = () => {
 
   if (!initialized) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B0E17] text-slate-300 gap-3">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090B] text-zinc-300 gap-3">
         <Loader2 className="h-7 w-7 animate-spin text-amber-400" />
         <p className="text-xs font-semibold tracking-wide">{t.loadingApp}</p>
       </div>
@@ -117,7 +117,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0E17] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
       <TopBar onOpenYdkeModal={() => setYdkeModalOpen(true)} />
 
       <main className="flex-1">
@@ -143,13 +143,13 @@ export const App: React.FC = () => {
       </main>
 
       {activeTab !== 'builder' && (
-        <footer className="border-t border-slate-800/70 bg-[#0A0D15] px-4 py-3 text-center text-[11px] text-slate-500">
+        <footer className="border-t border-white/[0.08] bg-[#0D0E12] px-4 py-3 text-center text-[11px] text-zinc-500">
           YGO HyperGeo Studio · {t.footerDataVia}{' '}
           <a
             href="https://ygoprodeck.com/api-guide/"
             target="_blank"
             rel="noreferrer"
-            className="text-slate-400 underline decoration-slate-700 hover:text-amber-300"
+            className="text-zinc-400 underline decoration-zinc-700 hover:text-amber-300 transition-colors"
           >
             YGOPRODeck API
           </a>{' '}
