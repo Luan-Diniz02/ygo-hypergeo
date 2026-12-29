@@ -49,8 +49,8 @@ npm run build    # tsc --noEmit && vite build
 1. **Ordem exata de slots 1:1 (sem agrupamento automático):**
    - `deck.main`, `deck.extra` e `deck.side` são `number[]` (1 posição = 1 cópia). Jogadores empilham cópias em colunas verticais; importar/exportar YDKE e arrastar cartas no Drag & Drop deve preservar a ordem individual dos slots.
    - Tags e escopos de turno ficam desacoplados por `cardId` (`cardCategories[cardId]` e `cardCategoryScopes["cardId:catId"]`), evitando tagueamento repetitivo por cópia.
-2. **Layout do Deck Builder (sem scroll em 1440×900):**
-   - Main Deck usa grade fixa de **10 cartas por linha** (estilo Dueling Book, `max-w-[680px]`). Extra e Side usam **1 linha de 15 colunas** cada.
+2. **Layout do Deck Builder (adaptativo estilo Dueling Book):**
+   - Em desktop (`>= 1024px`), `DeckGrid` mede a área útil via `ResizeObserver` e escala proporcionalmente a largura das grades por altura + largura, garantindo que **Main Deck** (10 colunas, 4–6 linhas), **Extra Deck** (15 colunas, 1 linha) e **Side Deck** (15 colunas, 1 linha) caibam juntos na viewport sem scroll vertical; em `< 1024px`, alterna para abas (`Deck` / `Buscar` / `Inspetor`).
    - Monstros de Extra Deck (`Fusion`, `Synchro`, `Xyz`, `Link`) são encaminhados automaticamente para o Extra Deck (tanto ao adicionar quanto ao importar YDKE ou arrastar do Side).
 3. **Escopo de Turno por Tag (`TurnScope`):**
    - Cada tag ativa numa carta suporta `'both'` (`1º/2º`), `'first'` (`Só 1º`) e `'second'` (`Só 2º`).

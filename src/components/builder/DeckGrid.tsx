@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDownAZ,
+  ArrowLeftRight,
   Paintbrush,
   Redo2,
   Settings2,
@@ -12,6 +14,8 @@ import {
 import { useDeckStore } from '../../store/useDeckStore';
 import { BanlistFormat, DeckSection } from '../../types/ygo';
 import { CardArtwork } from '../shared/CardArtwork';
+import { validateDeckBanlist } from '../../engine/banlistValidation';
+import { useT } from '../../i18n/translations';
 
 interface DeckGridProps {
   onOpenCategoryManager: () => void;
@@ -21,6 +25,10 @@ interface DragPayload {
   section: DeckSection;
   index: number;
 }
+
+const CARD_ASPECT = 614 / 421; // ~1.45843 (standard YGO card height / width)
+const GRID_GAP_PX = 3;
+const LEFT_RAIL_WIDTH_PX = 50; // w-12 (48px) + border
 
 export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => {
   const {
@@ -42,16 +50,58 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
     sortActiveDeck,
     shuffleActiveDeck,
     clearActiveDeck,
+    createPostSideDeck,
     undo,
     redo,
   } = useDeckStore();
 
+  const t = useT();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showBanIssues, setShowBanIssues] = useState(false);
   const [dragging, setDragging] = useState<DragPayload | null>(null);
   const [dropTargetSlot, setDropTargetSlot] = useState<DragPayload | null>(null);
   const [dropTargetZone, setDropTargetZone] = useState<DeckSection | null>(null);
 
+  const zonesRef = useRef<HTMLDivElement | null>(null);
+  const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onMqChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onMqChange);
+    return () => mq.removeEventListener('change', onMqChange);
+  }, []);
+
+  useEffect(() => {
+    const el = zonesRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      setContainerSize((prev) =>
+        Math.abs(prev.width - width) < 1 && Math.abs(prev.height - height) < 1
+          ? prev
+          : { width, height }
+      );
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const deckA = decks.find((d) => d.id === activeDeckAId);
+
+  const validation = useMemo(
+    () => (deckA ? validateDeckBanlist(deckA, cardCache) : { valid: true, issues: [], violatingCardIds: new Set<number>() }),
+    [deckA, cardCache]
+  );
 
   const stats = useMemo(() => {
     if (!deckA) {
@@ -121,6 +171,53 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
     };
   }, [deckA, cardCache]);
 
+  /**
+   * Dueling Book-style proportional sizing with vertical left-rail headers:
+   * Eliminates horizontal zone headers so virtually 100% of viewport height goes to card artwork.
+   */
+  const adaptiveGridWidth = useMemo(() => {
+    if (!deckA || !isDesktop || containerSize.width <= 0 || containerSize.height <= 0) {
+      return undefined;
+    }
+
+    const mainRows = Math.max(4, Math.ceil(Math.max(1, deckA.main.length) / 10));
+    const hasMain = deckA.main.length > 0;
+    const hasExtra = deckA.extra.length > 0;
+    const hasSide = deckA.side.length > 0;
+
+    // 3 zone boxes * (p-1 = 8px + border = 2px) = 30px + 2 gaps (8px) + safety (6px) = 44px
+    const chromeHeight = 44;
+    const emptyBoxesHeight =
+      (!hasMain ? 80 : 0) + (!hasExtra ? 40 : 0) + (!hasSide ? 40 : 0);
+
+    const availCardsHeight = Math.max(140, containerSize.height - chromeHeight - emptyBoxesHeight);
+
+    const mainFactor = hasMain ? mainRows / 10 : 0;
+    const extraFactor = hasExtra ? 1 / 15 : 0;
+    const sideFactor = hasSide ? 1 / 15 : 0;
+    const totalFactor = mainFactor + extraFactor + sideFactor;
+
+    // Subtract left rail (50px) + zone padding/border (14px)
+    const widthByContainer = Math.max(220, containerSize.width - LEFT_RAIL_WIDTH_PX - 14);
+
+    if (totalFactor <= 0) {
+      return Math.floor(Math.min(widthByContainer, 1080));
+    }
+
+    const gapOffset =
+      ((hasMain ? (9 * mainRows) / 10 : 0) +
+        (hasExtra ? 14 / 15 : 0) +
+        (hasSide ? 14 / 15 : 0)) *
+        CARD_ASPECT *
+        GRID_GAP_PX -
+      (hasMain ? (mainRows - 1) * GRID_GAP_PX : 0);
+
+    const widthByHeight = (availCardsHeight + gapOffset) / (totalFactor * CARD_ASPECT);
+
+    const target = Math.min(widthByContainer, widthByHeight, 1080);
+    return Math.floor(Math.max(200, target));
+  }, [deckA, isDesktop, containerSize]);
+
   if (!deckA) return null;
 
   const handleTileClick = (cardId: number, section: DeckSection) => {
@@ -174,385 +271,476 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
   const activeBrushCat = deckA.categories.find((c) => c.id === activeBrushCategoryId);
 
   return (
-    <section className="flex h-full flex-col gap-2 overflow-y-auto pr-0.5">
-      {/* Compact Single-Strip Deck Toolbar + Category Brush */}
-      <div className="rounded-xl border border-slate-800/80 bg-[#111625] px-2.5 py-2 space-y-1.5 shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-[180px]">
+    <section className="flex h-full flex-col gap-1.5 overflow-hidden">
+      {/* Ultra-Compact Unified Toolbar (1 line on wide desktop, wraps gracefully on smaller screens) */}
+      <div className="rounded-xl border border-slate-800/80 bg-[#111625] px-2 py-1.5 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          {/* Deck Name + Banlist + Quick Actions */}
+          <div className="flex items-center gap-1.5 min-w-0">
             <input
               type="text"
               aria-label="Nome do Deck"
               value={deckA.name}
               onChange={(e) => renameDeck(deckA.id, e.target.value)}
-              className="w-full max-w-[210px] rounded-md border border-slate-800 bg-[#0B0E17] px-2 py-1 text-xs font-bold text-white focus:border-amber-500 focus:outline-none"
+              className="w-32 sm:w-40 rounded-md border border-slate-800 bg-[#0B0E17] px-2 py-0.5 text-xs font-bold text-white focus:border-amber-500 focus:outline-none"
             />
             <select
               aria-label="Banlist do Deck"
               value={deckA.banlist}
               onChange={(e) => setDeckBanlist(deckA.id, e.target.value as BanlistFormat)}
-              className="rounded-md border border-slate-800 bg-[#0B0E17] px-2 py-1 text-[11px] font-semibold text-amber-300 focus:border-amber-500 focus:outline-none"
+              className="rounded-md border border-slate-800 bg-[#0B0E17] px-1.5 py-0.5 text-[11px] font-semibold text-amber-300 focus:border-amber-500 focus:outline-none"
             >
               <option value="tcg">TCG</option>
               <option value="ocg">OCG</option>
               <option value="goat">GOAT</option>
             </select>
+
+            {/* Real-time Banlist & Deck Size Validation Badge */}
+            {!validation.valid && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowBanIssues((v) => !v)}
+                  title={t.banlistTitle}
+                  className="flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 hover:bg-rose-500/25 transition-colors"
+                >
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  <span>
+                    {validation.issues.length}{' '}
+                    {validation.issues.length === 1 ? t.banlistIssueSingle : t.banlistIssues}
+                  </span>
+                </button>
+                {showBanIssues && (
+                  <div className="absolute left-0 top-full mt-1.5 w-72 rounded-xl border border-rose-500/40 bg-[#111625] p-2.5 shadow-2xl z-40">
+                    <div className="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                        {t.banlistTitle} ({deckA.banlist.toUpperCase()})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowBanIssues(false)}
+                        className="text-slate-400 hover:text-white"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <ul className="max-h-48 space-y-1 overflow-y-auto text-[11px] text-slate-200">
+                      {validation.issues.map((issue, i) => (
+                        <li key={i} className="flex items-center justify-between gap-2 rounded bg-[#0B0E17] px-2 py-1">
+                          <span className="truncate">
+                            {issue.kind === 'size'
+                              ? `${(issue.section ?? 'main').toUpperCase()} Deck`
+                              : issue.cardName}
+                          </span>
+                          <span className="font-mono-num shrink-0 font-bold text-rose-400">
+                            {issue.kind === 'size'
+                              ? `${issue.count} / ${issue.limit}`
+                              : `${issue.count}x (max ${issue.limit})`}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-0.5 border-l border-slate-800 pl-1.5">
+              <button
+                onClick={undo}
+                disabled={past.length === 0}
+                title="Desfazer (Ctrl+Z)"
+                className="rounded border border-slate-800 bg-[#0B0E17] p-1 text-slate-300 hover:border-slate-600 hover:text-white disabled:opacity-30"
+              >
+                <Undo2 className="h-3 w-3" />
+              </button>
+              <button
+                onClick={redo}
+                disabled={future.length === 0}
+                title="Refazer (Ctrl+Y)"
+                className="rounded border border-slate-800 bg-[#0B0E17] p-1 text-slate-300 hover:border-slate-600 hover:text-white disabled:opacity-30"
+              >
+                <Redo2 className="h-3 w-3" />
+              </button>
+              <button
+                onClick={sortActiveDeck}
+                title="Ordenar cartas (Monstros → Magias → Armadilhas)"
+                className="rounded border border-slate-800 bg-[#0B0E17] p-1 text-slate-300 hover:border-slate-600 hover:text-white"
+              >
+                <ArrowDownAZ className="h-3 w-3" />
+              </button>
+              <button
+                onClick={shuffleActiveDeck}
+                title="Embaralhar visualização"
+                className="rounded border border-slate-800 bg-[#0B0E17] p-1 text-slate-300 hover:border-slate-600 hover:text-white"
+              >
+                <Shuffle className="h-3 w-3" />
+              </button>
+
+              {confirmClear ? (
+                <div className="flex items-center gap-1 rounded border border-rose-500/50 bg-rose-500/15 px-1.5 py-0.5 text-[10px]">
+                  <span className="text-rose-200 font-semibold">{t.clearPrompt}</span>
+                  <button
+                    onClick={() => {
+                      clearActiveDeck();
+                      setConfirmClear(false);
+                    }}
+                    className="rounded bg-rose-500 px-1 py-0.2 text-[10px] font-bold text-white"
+                  >
+                    {t.yes}
+                  </button>
+                  <button
+                    onClick={() => setConfirmClear(false)}
+                    className="rounded bg-slate-800 px-1 py-0.2 text-[10px] text-slate-300"
+                  >
+                    {t.no}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirmClear(true)}
+                  title="Limpar todas as cartas do deck"
+                  className="rounded border border-slate-800 bg-[#0B0E17] p-1 text-slate-400 hover:border-rose-500/50 hover:text-rose-400"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => createPostSideDeck(deckA.id)}
+                title={t.postSideTooltip}
+                className="ml-0.5 flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-300 hover:bg-sky-500/20 transition-colors"
+              >
+                <ArrowLeftRight className="h-3 w-3" />
+                <span className="hidden xl:inline">{t.postSideBtn}</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            <button
-              onClick={undo}
-              disabled={past.length === 0}
-              title="Desfazer (Ctrl+Z)"
-              className="rounded-md border border-slate-800 bg-[#0B0E17] p-1 text-slate-300 hover:border-slate-600 hover:text-white disabled:opacity-30"
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-            </button>
-            <button
-              onClick={redo}
-              disabled={future.length === 0}
-              title="Refazer (Ctrl+Y)"
-              className="rounded-md border border-slate-800 bg-[#0B0E17] p-1 text-slate-300 hover:border-slate-600 hover:text-white disabled:opacity-30"
-            >
-              <Redo2 className="h-3.5 w-3.5" />
-            </button>
-            <button
-              onClick={sortActiveDeck}
-              title="Ordenar cartas (Monstros → Magias → Armadilhas)"
-              className="flex items-center gap-1 rounded-md border border-slate-800 bg-[#0B0E17] px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-600 hover:text-white"
-            >
-              <ArrowDownAZ className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Ordenar</span>
-            </button>
-            <button
-              onClick={shuffleActiveDeck}
-              title="Embaralhar visualização"
-              className="rounded-md border border-slate-800 bg-[#0B0E17] p-1 text-slate-300 hover:border-slate-600 hover:text-white"
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-            </button>
+          {/* Inline Category Brush + Manage Categories */}
+          <div className="flex flex-wrap items-center gap-1">
+            <Paintbrush
+              className="h-3 w-3 text-amber-400 shrink-0"
+              aria-label="Pincel de categorias"
+            />
+            {deckA.categories.map((cat) => {
+              const active = activeBrushCategoryId === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveBrushCategoryId(active ? null : cat.id)}
+                  title={`Pincel: ${cat.name}`}
+                  className={`flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold transition-all ${
+                    active
+                      ? 'text-white ring-1 ring-white/30'
+                      : 'border-slate-800 bg-[#0B0E17] text-slate-400 hover:text-slate-200'
+                  }`}
+                  style={
+                    active
+                      ? { borderColor: cat.color, backgroundColor: `${cat.color}33` }
+                      : undefined
+                  }
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                  {cat.name}
+                </button>
+              );
+            })}
 
-            {confirmClear ? (
-              <div className="flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-500/15 px-1.5 py-0.5 text-[11px]">
-                <span className="text-rose-200 font-semibold">Limpar?</span>
-                <button
-                  onClick={() => {
-                    clearActiveDeck();
-                    setConfirmClear(false);
-                  }}
-                  className="rounded bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white"
+            {activeBrushCat && (
+              <button
+                onClick={() => setActiveBrushCategoryId(null)}
+                title="Desativar pincel (Esc)"
+                className="flex items-center gap-0.5 rounded border border-slate-700 bg-slate-800 px-1 py-0.5 text-[10px] font-semibold text-slate-300 hover:text-white"
+              >
+                <X className="h-2.5 w-2.5" />
+                Esc
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onOpenCategoryManager}
+              title={t.manageCategories}
+              className="flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20 transition-colors"
+            >
+              <Settings2 className="h-3 w-3" />
+              <span className="hidden xl:inline">{t.categories}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Measured Adaptive Zones Container (Dueling Book left-rail layout) */}
+      <div
+        ref={zonesRef}
+        className="flex flex-1 min-h-0 flex-col justify-center gap-1 overflow-y-auto lg:overflow-hidden"
+      >
+        {/* MAIN DECK */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDropTargetZone('main');
+          }}
+          onDragLeave={() => setDropTargetZone(null)}
+          onDrop={(e) => handleZoneDrop(e, 'main')}
+          className={`flex flex-col sm:flex-row items-stretch rounded-xl border bg-[#111625] overflow-hidden transition-colors shrink-0 ${
+            dropTargetZone === 'main' && dragging?.section !== 'main'
+              ? 'border-amber-400 bg-amber-500/5'
+              : 'border-slate-800/80'
+          }`}
+        >
+          {/* Left Rail (desktop/tablet) / Top Bar (mobile) */}
+          <div className="flex sm:flex-col items-center justify-between sm:w-12 shrink-0 border-b sm:border-b-0 sm:border-r border-slate-800/80 bg-[#0D1220] px-2 py-1 sm:px-1 sm:py-2 select-none">
+            <div className="flex sm:flex-col items-center gap-1.5 sm:gap-1">
+              <span
+                title={`Main Deck: ${stats.mainTotal} cartas`}
+                className={`font-mono-num rounded px-1.5 py-0.5 text-xs font-extrabold leading-none ${
+                  stats.mainTotal < 40 || stats.mainTotal > 60
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                }`}
+              >
+                {stats.mainTotal}
+              </span>
+
+              <div className="font-mono-num flex sm:flex-col items-center gap-1.5 sm:gap-0.5 text-[10px] font-bold">
+                <span
+                  title={`Monstros: ${stats.mainMonster}`}
+                  className="rounded bg-amber-500/10 px-1 text-amber-300"
                 >
-                  Sim
-                </button>
-                <button
-                  onClick={() => setConfirmClear(false)}
-                  className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"
+                  {stats.mainMonster}
+                </span>
+                <span
+                  title={`Magias: ${stats.mainSpell}`}
+                  className="rounded bg-emerald-500/10 px-1 text-emerald-300"
                 >
-                  Não
-                </button>
+                  {stats.mainSpell}
+                </span>
+                <span
+                  title={`Armadilhas: ${stats.mainTrap}`}
+                  className="rounded bg-pink-500/10 px-1 text-pink-300"
+                >
+                  {stats.mainTrap}
+                </span>
+              </div>
+            </div>
+
+            <span className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400 sm:[writing-mode:vertical-rl] sm:rotate-180">
+              MAIN
+            </span>
+          </div>
+
+          {/* Main Deck Grid */}
+          <div className="flex-1 flex items-center justify-center p-1">
+            {deckA.main.length === 0 ? (
+              <div className="w-full rounded-lg border border-dashed border-slate-800 py-7 text-center text-xs text-slate-500">
+                {t.emptyMain}
               </div>
             ) : (
-              <button
-                onClick={() => setConfirmClear(true)}
-                title="Limpar todas as cartas do deck"
-                className="rounded-md border border-slate-800 bg-[#0B0E17] p-1 text-slate-400 hover:border-rose-500/50 hover:text-rose-400"
+              <div
+                className="grid gap-[3px] w-full sm:w-auto grid-cols-5 sm:grid-cols-10"
+                style={
+                  adaptiveGridWidth
+                    ? {
+                        width: `${adaptiveGridWidth}px`,
+                        gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
+                      }
+                    : undefined
+                }
               >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+                {deckA.main.map((cardId, idx) => (
+                  <CardArtwork
+                    key={`m-${idx}-${cardId}`}
+                    card={cardCache[cardId]}
+                    cardId={cardId}
+                    banlist={deckA.banlist}
+                    categories={deckA.categories}
+                    assignedCategoryIds={deckA.cardCategories[cardId] ?? []}
+                    selected={selectedCardId === cardId}
+                    banViolation={validation.violatingCardIds.has(cardId)}
+                    brushActive={Boolean(activeBrushCategoryId)}
+                    draggableCard
+                    isDropTarget={
+                      dropTargetSlot?.section === 'main' && dropTargetSlot.index === idx
+                    }
+                    onMouseEnter={() => setSelectedCardId(cardId)}
+                    onClick={() => handleTileClick(cardId, 'main')}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      removeCardAtIndex('main', idx);
+                    }}
+                    onDragStart={(e) => handleDragStart(e, 'main', idx)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDropTargetSlot({ section: 'main', index: idx });
+                    }}
+                    onDragLeave={() => setDropTargetSlot(null)}
+                    onDrop={(e) => handleSlotDrop(e, 'main', idx)}
+                    onDragEnd={clearDragState}
+                  />
+                ))}
+              </div>
             )}
           </div>
         </div>
 
-        {/* Category Brush Row + Manage Categories button */}
-        <div className="flex flex-wrap items-center gap-1 border-t border-slate-800/70 pt-1.5">
-          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-            <Paintbrush className="h-3 w-3 text-amber-400" />
-            Pincel:
-          </span>
+        {/* EXTRA DECK */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDropTargetZone('extra');
+          }}
+          onDragLeave={() => setDropTargetZone(null)}
+          onDrop={(e) => handleZoneDrop(e, 'extra')}
+          className={`flex flex-col sm:flex-row items-stretch rounded-xl border bg-[#111625] overflow-hidden transition-colors shrink-0 ${
+            dropTargetZone === 'extra' && dragging?.section !== 'extra'
+              ? 'border-purple-400 bg-purple-500/5'
+              : 'border-slate-800/80'
+          }`}
+        >
+          <div
+            title={`Extra Deck: ${stats.extraTotal}/15 · Fusion ${stats.fusion} · Xyz ${stats.xyz} · Synchro ${stats.synchro} · Link ${stats.link}`}
+            className="flex sm:flex-col items-center justify-between sm:justify-center gap-1 sm:w-12 shrink-0 border-b sm:border-b-0 sm:border-r border-slate-800/80 bg-[#0D1220] px-2 py-1 sm:px-1 select-none"
+          >
+            <span className="text-[9px] font-black uppercase tracking-wider text-purple-300">
+              EXTRA
+            </span>
+            <span className="font-mono-num rounded bg-purple-500/20 border border-purple-500/40 px-1 py-0.5 text-[10px] font-bold leading-none text-purple-200">
+              {stats.extraTotal}/15
+            </span>
+          </div>
 
-          {deckA.categories.map((cat) => {
-            const active = activeBrushCategoryId === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setActiveBrushCategoryId(active ? null : cat.id)}
-                className={`flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold transition-all ${
-                  active
-                    ? 'text-white ring-1 ring-white/30'
-                    : 'border-slate-800 bg-[#0B0E17] text-slate-400 hover:text-slate-200'
-                }`}
+          <div className="flex-1 flex items-center justify-center p-1">
+            {deckA.extra.length === 0 ? (
+              <div className="w-full rounded border border-dashed border-slate-800 py-2 text-center text-[10px] text-slate-500">
+                {t.emptyExtra}
+              </div>
+            ) : (
+              <div
+                className="grid gap-[3px] w-full sm:w-auto grid-cols-5 sm:grid-cols-[repeat(15,minmax(0,1fr))]"
                 style={
-                  active
-                    ? { borderColor: cat.color, backgroundColor: `${cat.color}33` }
+                  adaptiveGridWidth
+                    ? {
+                        width: `${adaptiveGridWidth}px`,
+                        gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
+                      }
                     : undefined
                 }
               >
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: cat.color }} />
-                {cat.name}
-              </button>
-            );
-          })}
-
-          {activeBrushCat && (
-            <button
-              onClick={() => setActiveBrushCategoryId(null)}
-              title="Desativar pincel (Esc)"
-              className="flex items-center gap-0.5 rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300 hover:text-white"
-            >
-              <X className="h-2.5 w-2.5" />
-              Esc
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={onOpenCategoryManager}
-            className="ml-auto flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20 transition-colors"
-          >
-            <Settings2 className="h-3 w-3" />
-            Gerenciar Categorias
-          </button>
-        </div>
-      </div>
-
-      {/* MAIN DECK — Fixed 10 cards per row (Dueling Book style) */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDropTargetZone('main');
-        }}
-        onDragLeave={() => setDropTargetZone(null)}
-        onDrop={(e) => handleZoneDrop(e, 'main')}
-        className={`rounded-xl border bg-[#111625] p-2 transition-colors ${
-          dropTargetZone === 'main' && dragging?.section !== 'main'
-            ? 'border-amber-400 bg-amber-500/5'
-            : 'border-slate-800/80'
-        }`}
-      >
-        <div className="mb-1.5 flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold uppercase tracking-wider text-white">Main Deck</span>
-            <span
-              className={`font-mono-num rounded px-1.5 text-[11px] font-bold ${
-                stats.mainTotal < 40 || stats.mainTotal > 60
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-              }`}
-            >
-              {stats.mainTotal}
-            </span>
-          </div>
-          <div className="font-mono-num flex items-center gap-2.5 text-[10px] text-slate-400">
-            <span>
-              Monster <strong className="text-amber-300">{stats.mainMonster}</strong>
-            </span>
-            <span>
-              Spell <strong className="text-emerald-300">{stats.mainSpell}</strong>
-            </span>
-            <span>
-              Trap <strong className="text-pink-300">{stats.mainTrap}</strong>
-            </span>
+                {deckA.extra.map((cardId, idx) => (
+                  <CardArtwork
+                    key={`e-${idx}-${cardId}`}
+                    card={cardCache[cardId]}
+                    cardId={cardId}
+                    banlist={deckA.banlist}
+                    selected={selectedCardId === cardId}
+                    banViolation={validation.violatingCardIds.has(cardId)}
+                    draggableCard
+                    isDropTarget={
+                      dropTargetSlot?.section === 'extra' && dropTargetSlot.index === idx
+                    }
+                    onMouseEnter={() => setSelectedCardId(cardId)}
+                    onClick={() => handleTileClick(cardId, 'extra')}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      removeCardAtIndex('extra', idx);
+                    }}
+                    onDragStart={(e) => handleDragStart(e, 'extra', idx)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDropTargetSlot({ section: 'extra', index: idx });
+                    }}
+                    onDragLeave={() => setDropTargetSlot(null)}
+                    onDrop={(e) => handleSlotDrop(e, 'extra', idx)}
+                    onDragEnd={clearDragState}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
-        {deckA.main.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-800 py-8 text-center text-xs text-slate-500">
-            Main Deck vazio. Busque cartas à direita ou importe um link YDKE.
-          </div>
-        ) : (
+        {/* SIDE DECK */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDropTargetZone('side');
+          }}
+          onDragLeave={() => setDropTargetZone(null)}
+          onDrop={(e) => handleZoneDrop(e, 'side')}
+          className={`flex flex-col sm:flex-row items-stretch rounded-xl border bg-[#111625] overflow-hidden transition-colors shrink-0 ${
+            dropTargetZone === 'side' && dragging?.section !== 'side'
+              ? 'border-sky-400 bg-sky-500/5'
+              : 'border-slate-800/80'
+          }`}
+        >
           <div
-            className="grid gap-1 mx-auto max-w-[680px]"
-            style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))' }}
+            title={`Side Deck: ${stats.sideTotal}/15 · Monster ${stats.sideMonster} · Spell ${stats.sideSpell} · Trap ${stats.sideTrap}`}
+            className="flex sm:flex-col items-center justify-between sm:justify-center gap-1 sm:w-12 shrink-0 border-b sm:border-b-0 sm:border-r border-slate-800/80 bg-[#0D1220] px-2 py-1 sm:px-1 select-none"
           >
-            {deckA.main.map((cardId, idx) => (
-              <CardArtwork
-                key={`m-${idx}-${cardId}`}
-                card={cardCache[cardId]}
-                cardId={cardId}
-                banlist={deckA.banlist}
-                categories={deckA.categories}
-                assignedCategoryIds={deckA.cardCategories[cardId] ?? []}
-                selected={selectedCardId === cardId}
-                brushActive={Boolean(activeBrushCategoryId)}
-                draggableCard
-                isDropTarget={
-                  dropTargetSlot?.section === 'main' && dropTargetSlot.index === idx
-                }
-                onMouseEnter={() => setSelectedCardId(cardId)}
-                onClick={() => handleTileClick(cardId, 'main')}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  removeCardAtIndex('main', idx);
-                }}
-                onDragStart={(e) => handleDragStart(e, 'main', idx)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDropTargetSlot({ section: 'main', index: idx });
-                }}
-                onDragLeave={() => setDropTargetSlot(null)}
-                onDrop={(e) => handleSlotDrop(e, 'main', idx)}
-                onDragEnd={clearDragState}
-              />
-            ))}
+            <span className="text-[9px] font-black uppercase tracking-wider text-sky-300">
+              SIDE
+            </span>
+            <span className="font-mono-num rounded bg-sky-500/20 border border-sky-500/40 px-1 py-0.5 text-[10px] font-bold leading-none text-sky-200">
+              {stats.sideTotal}/15
+            </span>
           </div>
-        )}
-      </div>
 
-      {/* EXTRA DECK (Single compact 15-col row) */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDropTargetZone('extra');
-        }}
-        onDragLeave={() => setDropTargetZone(null)}
-        onDrop={(e) => handleZoneDrop(e, 'extra')}
-        className={`rounded-xl border bg-[#111625] p-2 transition-colors ${
-          dropTargetZone === 'extra' && dragging?.section !== 'extra'
-            ? 'border-purple-400 bg-purple-500/5'
-            : 'border-slate-800/80'
-        }`}
-      >
-        <div className="mb-1 flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold uppercase tracking-wider text-purple-300">Extra</span>
-            <span className="font-mono-num rounded bg-purple-500/20 border border-purple-500/40 px-1.5 text-[10px] font-bold text-purple-200">
-              {stats.extraTotal} / 15
-            </span>
-          </div>
-          <div className="font-mono-num flex items-center gap-2.5 text-[10px] text-slate-400">
-            <span>
-              Fusion <strong className="text-purple-300">{stats.fusion}</strong>
-            </span>
-            <span>
-              Xyz <strong className="text-slate-200">{stats.xyz}</strong>
-            </span>
-            <span>
-              Synchro <strong className="text-white">{stats.synchro}</strong>
-            </span>
-            <span>
-              Link <strong className="text-sky-300">{stats.link}</strong>
-            </span>
+          <div className="flex-1 flex items-center justify-center p-1">
+            {deckA.side.length === 0 ? (
+              <div className="w-full rounded border border-dashed border-slate-800 py-2 text-center text-[10px] text-slate-500">
+                {t.emptySide}
+              </div>
+            ) : (
+              <div
+                className="grid gap-[3px] w-full sm:w-auto grid-cols-5 sm:grid-cols-[repeat(15,minmax(0,1fr))]"
+                style={
+                  adaptiveGridWidth
+                    ? {
+                        width: `${adaptiveGridWidth}px`,
+                        gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
+                      }
+                    : undefined
+                }
+              >
+                {deckA.side.map((cardId, idx) => (
+                  <CardArtwork
+                    key={`s-${idx}-${cardId}`}
+                    card={cardCache[cardId]}
+                    cardId={cardId}
+                    banlist={deckA.banlist}
+                    selected={selectedCardId === cardId}
+                    banViolation={validation.violatingCardIds.has(cardId)}
+                    draggableCard
+                    isDropTarget={
+                      dropTargetSlot?.section === 'side' && dropTargetSlot.index === idx
+                    }
+                    onMouseEnter={() => setSelectedCardId(cardId)}
+                    onClick={() => handleTileClick(cardId, 'side')}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      removeCardAtIndex('side', idx);
+                    }}
+                    onDragStart={(e) => handleDragStart(e, 'side', idx)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDropTargetSlot({ section: 'side', index: idx });
+                    }}
+                    onDragLeave={() => setDropTargetSlot(null)}
+                    onDrop={(e) => handleSlotDrop(e, 'side', idx)}
+                    onDragEnd={clearDragState}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
-
-        {deckA.extra.length === 0 ? (
-          <div className="rounded border border-dashed border-slate-800 py-2.5 text-center text-[10px] text-slate-500">
-            Extra Deck vazio
-          </div>
-        ) : (
-          <div
-            className="grid gap-1 mx-auto max-w-[680px]"
-            style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
-          >
-            {deckA.extra.map((cardId, idx) => (
-              <CardArtwork
-                key={`e-${idx}-${cardId}`}
-                card={cardCache[cardId]}
-                cardId={cardId}
-                banlist={deckA.banlist}
-                selected={selectedCardId === cardId}
-                draggableCard
-                isDropTarget={
-                  dropTargetSlot?.section === 'extra' && dropTargetSlot.index === idx
-                }
-                onMouseEnter={() => setSelectedCardId(cardId)}
-                onClick={() => handleTileClick(cardId, 'extra')}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  removeCardAtIndex('extra', idx);
-                }}
-                onDragStart={(e) => handleDragStart(e, 'extra', idx)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDropTargetSlot({ section: 'extra', index: idx });
-                }}
-                onDragLeave={() => setDropTargetSlot(null)}
-                onDrop={(e) => handleSlotDrop(e, 'extra', idx)}
-                onDragEnd={clearDragState}
-              />
-            ))}
-          </div>
-        )}
       </div>
-
-      {/* SIDE DECK (Single compact 15-col row) */}
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDropTargetZone('side');
-        }}
-        onDragLeave={() => setDropTargetZone(null)}
-        onDrop={(e) => handleZoneDrop(e, 'side')}
-        className={`rounded-xl border bg-[#111625] p-2 transition-colors ${
-          dropTargetZone === 'side' && dragging?.section !== 'side'
-            ? 'border-sky-400 bg-sky-500/5'
-            : 'border-slate-800/80'
-        }`}
-      >
-        <div className="mb-1 flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold uppercase tracking-wider text-sky-300">Side</span>
-            <span className="font-mono-num rounded bg-sky-500/20 border border-sky-500/40 px-1.5 text-[10px] font-bold text-sky-200">
-              {stats.sideTotal} / 15
-            </span>
-          </div>
-          <div className="font-mono-num flex items-center gap-2.5 text-[10px] text-slate-400">
-            <span>
-              Monster <strong className="text-amber-300">{stats.sideMonster}</strong>
-            </span>
-            <span>
-              Spell <strong className="text-emerald-300">{stats.sideSpell}</strong>
-            </span>
-            <span>
-              Trap <strong className="text-pink-300">{stats.sideTrap}</strong>
-            </span>
-          </div>
-        </div>
-
-        {deckA.side.length === 0 ? (
-          <div className="rounded border border-dashed border-slate-800 py-2.5 text-center text-[10px] text-slate-500">
-            Arraste cartas aqui ou use <strong>Shift + Clique direito</strong> na busca para o Side
-          </div>
-        ) : (
-          <div
-            className="grid gap-1 mx-auto max-w-[680px]"
-            style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
-          >
-            {deckA.side.map((cardId, idx) => (
-              <CardArtwork
-                key={`s-${idx}-${cardId}`}
-                card={cardCache[cardId]}
-                cardId={cardId}
-                banlist={deckA.banlist}
-                selected={selectedCardId === cardId}
-                draggableCard
-                isDropTarget={
-                  dropTargetSlot?.section === 'side' && dropTargetSlot.index === idx
-                }
-                onMouseEnter={() => setSelectedCardId(cardId)}
-                onClick={() => handleTileClick(cardId, 'side')}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  removeCardAtIndex('side', idx);
-                }}
-                onDragStart={(e) => handleDragStart(e, 'side', idx)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDropTargetSlot({ section: 'side', index: idx });
-                }}
-                onDragLeave={() => setDropTargetSlot(null)}
-                onDrop={(e) => handleSlotDrop(e, 'side', idx)}
-                onDragEnd={clearDragState}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <p className="text-center text-[10px] text-slate-500">
-        <strong>Arraste</strong> qualquer cópia para reordenar ou mover entre zonas ·{' '}
-        <strong>Clique direito</strong> remove · Na busca: <strong>Shift + Clique direito</strong>{' '}
-        adiciona ao Side
-      </p>
     </section>
   );
 };

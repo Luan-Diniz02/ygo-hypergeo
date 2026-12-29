@@ -14,6 +14,7 @@ import { searchCardsApi } from '../../services/ygoprodeck';
 import { SearchSortOption, YgoCard } from '../../types/ygo';
 import { CardArtwork } from '../shared/CardArtwork';
 import { LinkMarkerPicker } from './LinkMarkerPicker';
+import { useT } from '../../i18n/translations';
 
 const MONSTER_SUBTYPES = [
   'Normal',
@@ -77,6 +78,7 @@ export const CardSearchPanel: React.FC = () => {
     cacheCards,
   } = useDeckStore();
 
+  const t = useT();
   const deckA = decks.find((d) => d.id === activeDeckAId);
   const [results, setResults] = useState<YgoCard[]>([]);
   const [loading, setLoading] = useState(false);
@@ -156,7 +158,7 @@ export const CardSearchPanel: React.FC = () => {
           <input
             ref={searchInputRef}
             type="text"
-            placeholder='Buscar carta (atalho "/")...'
+            placeholder={t.searchPlaceholder}
             value={searchFilters.query}
             onChange={(e) => setSearchFilters({ query: e.target.value })}
             className="w-full rounded-lg border border-slate-700/80 bg-[#0B0E17] py-1.5 pr-8 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
@@ -185,7 +187,7 @@ export const CardSearchPanel: React.FC = () => {
             }
             className="rounded-md border border-slate-700/80 bg-[#0B0E17] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
           >
-            <option value="">Categoria: Todas</option>
+            <option value="">{t.catAll}</option>
             <option value="Monster">Monster</option>
             <option value="Spell">Spell</option>
             <option value="Trap">Trap</option>
@@ -197,7 +199,7 @@ export const CardSearchPanel: React.FC = () => {
             onChange={(e) => setSearchFilters({ subtype: e.target.value })}
             className="rounded-md border border-slate-700/80 bg-[#0B0E17] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
           >
-            <option value="">Subtipo: Todos</option>
+            <option value="">{t.subAll}</option>
             {subtypeOptions.map((st) => (
               <option key={st} value={st}>
                 {st}
@@ -215,7 +217,7 @@ export const CardSearchPanel: React.FC = () => {
               onChange={(e) => setSearchFilters({ attribute: e.target.value })}
               className="rounded-md border border-slate-700/80 bg-[#0B0E17] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
             >
-              <option value="">Atributo: Todos</option>
+              <option value="">{t.attrAll}</option>
               {ATTRIBUTES.map((attr) => (
                 <option key={attr} value={attr}>
                   {attr}
@@ -229,7 +231,7 @@ export const CardSearchPanel: React.FC = () => {
               onChange={(e) => setSearchFilters({ race: e.target.value })}
               className="rounded-md border border-slate-700/80 bg-[#0B0E17] px-2 py-1 text-[11px] text-slate-200 focus:border-amber-500 focus:outline-none"
             >
-              <option value="">Tipo: Todos</option>
+              <option value="">{t.raceAll}</option>
               {MONSTER_RACES.map((r) => (
                 <option key={r} value={r}>
                   {r}
@@ -247,7 +249,7 @@ export const CardSearchPanel: React.FC = () => {
             className="flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:text-sky-200"
           >
             <Filter className="h-3 w-3" />
-            <span>Filtros EDOPro</span>
+            <span>{t.edoproFilters}</span>
             {activeFilterCount > 0 && (
               <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-slate-950">
                 {activeFilterCount}
@@ -267,7 +269,7 @@ export const CardSearchPanel: React.FC = () => {
               className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-300"
             >
               <RotateCcw className="h-3 w-3" />
-              Limpar
+              {t.clearFilters}
             </button>
           )}
         </div>
@@ -379,11 +381,11 @@ export const CardSearchPanel: React.FC = () => {
             {loading ? (
               <span className="flex items-center gap-1 text-amber-300">
                 <Loader2 className="h-3 w-3 animate-spin" />
-                Buscando...
+                {t.searching}
               </span>
             ) : (
               <>
-                Resultados: <strong className="text-slate-200">{results.length}</strong>
+                {t.results}: <strong className="text-slate-200">{results.length}</strong>
               </>
             )}
           </span>
@@ -414,13 +416,13 @@ export const CardSearchPanel: React.FC = () => {
 
         {!loading && !error && results.length === 0 && (
           <div className="flex flex-col items-center justify-center py-10 text-center text-xs text-slate-500">
-            <p className="mb-2">Nenhuma carta encontrada com os filtros atuais.</p>
+            <p className="mb-2">{t.noResults}</p>
             {activeFilterCount > 0 && (
               <button
                 onClick={resetSearchFilters}
                 className="rounded-lg border border-slate-700 px-3 py-1 text-xs font-semibold text-amber-300 hover:bg-slate-800"
               >
-                Limpar filtros
+                {t.clearFiltersBtn}
               </button>
             )}
           </div>

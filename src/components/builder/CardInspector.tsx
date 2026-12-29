@@ -3,6 +3,7 @@ import { Plus, Tag } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { CardArtwork } from '../shared/CardArtwork';
 import { getCardBanLimit, getCardCategoryScope } from '../../types/ygo';
+import { useT } from '../../i18n/translations';
 
 export const CardInspector: React.FC = () => {
   const {
@@ -15,6 +16,7 @@ export const CardInspector: React.FC = () => {
     addCardToDeck,
   } = useDeckStore();
 
+  const t = useT();
   const deckA = decks.find((d) => d.id === activeDeckAId);
   const card = selectedCardId ? cardCache[selectedCardId] : undefined;
   const mainCount =
@@ -27,9 +29,7 @@ export const CardInspector: React.FC = () => {
   if (!card || !deckA) {
     return (
       <aside className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-800/80 bg-[#111625] p-6 text-center text-slate-500">
-        <p className="text-xs font-medium">
-          Clique ou passe o mouse sobre uma carta para ver os detalhes, atributos e atribuir categorias.
-        </p>
+        <p className="text-xs font-medium">{t.inspectorEmpty}</p>
       </aside>
     );
   }
@@ -39,9 +39,9 @@ export const CardInspector: React.FC = () => {
     !card.type.toLowerCase().includes('spell') && !card.type.toLowerCase().includes('trap');
 
   return (
-    <aside className="flex h-full flex-col gap-3 overflow-y-auto rounded-xl border border-slate-800/80 bg-[#111625] p-3">
+    <aside className="flex h-full flex-col gap-2.5 overflow-y-auto rounded-xl border border-slate-800/80 bg-[#111625] p-2.5">
       {/* Card Art + Quick Add */}
-      <div className="mx-auto w-full max-w-[215px]">
+      <div className="mx-auto w-full max-w-[175px] xl:max-w-[210px]">
         <CardArtwork
           card={card}
           cardId={card.id}
@@ -59,14 +59,14 @@ export const CardInspector: React.FC = () => {
           className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/40 px-2.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
-          Deck
+          {t.addDeck}
         </button>
         <button
           onClick={() => addCardToDeck(card, 'side')}
           className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-sky-500/15 border border-sky-500/40 px-2.5 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
-          Side
+          {t.addSide}
         </button>
       </div>
 
@@ -75,11 +75,11 @@ export const CardInspector: React.FC = () => {
         <div className="mb-2 flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
             <Tag className="h-3 w-3 text-amber-400" />
-            Categorias (Multi-Tag)
+            {t.multiTagTitle}
           </span>
           {mainCount > 0 && (
             <span className="font-mono-num text-[10px] font-semibold text-slate-400">
-              {mainCount}x no Main
+              {mainCount}{t.inMainSuffix}
             </span>
           )}
         </div>
@@ -133,22 +133,17 @@ export const CardInspector: React.FC = () => {
                               : 'bg-black/25 text-slate-300 hover:text-white'
                         }`}
                       >
-                        {scope === 'first' ? 'Só 1º' : scope === 'second' ? 'Só 2º' : '1º/2º'}
+                        {scope === 'first' ? t.scopeFirst : scope === 'second' ? t.scopeSecond : t.scopeBoth}
                       </button>
                     )}
                   </div>
                 );
               })}
             </div>
-            <p className="text-[10px] text-slate-400">
-              Clique em <strong>1º/2º</strong> numa tag ativa para restringir a <strong>Só 1º</strong> ou{' '}
-              <strong>Só 2º</strong> turno.
-            </p>
+            <p className="text-[10px] text-slate-400">{t.turnScopeHint}</p>
           </div>
         ) : (
-          <p className="text-[11px] text-slate-500">
-            Adicione esta carta ao Main Deck para atribuir categorias de probabilidade.
-          </p>
+          <p className="text-[11px] text-slate-500">{t.addMainToTag}</p>
         )}
       </div>
 
@@ -173,7 +168,7 @@ export const CardInspector: React.FC = () => {
             </div>
           )}
           {card.archetype && (
-            <div className="text-emerald-300/90">Arquétipo: {card.archetype}</div>
+            <div className="text-emerald-300/90">{t.archetype}: {card.archetype}</div>
           )}
           <div className="text-slate-400">
             [{card.id}] · {deckA.banlist.toUpperCase()}:{' '}
@@ -189,12 +184,12 @@ export const CardInspector: React.FC = () => {
               }
             >
               {banLimit === 0
-                ? 'Banida'
+                ? t.banned
                 : banLimit === 1
-                  ? 'Limitada (1)'
+                  ? t.limited
                   : banLimit === 2
-                    ? 'Semi-Limitada (2)'
-                    : 'Ilimitada (3)'}
+                    ? t.semiLimited
+                    : t.unlimited}
             </span>
           </div>
         </div>

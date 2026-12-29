@@ -9,6 +9,7 @@ interface CardArtworkProps {
   categories?: Category[];
   assignedCategoryIds?: string[];
   selected?: boolean;
+  banViolation?: boolean;
   brushActive?: boolean;
   draggableCard?: boolean;
   isDropTarget?: boolean;
@@ -31,6 +32,7 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
   categories = [],
   assignedCategoryIds = [],
   selected = false,
+  banViolation = false,
   brushActive = false,
   draggableCard = false,
   isDropTarget = false,
@@ -84,13 +86,15 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
       className={`group relative aspect-[421/614] w-full overflow-hidden rounded-[3px] bg-[#161D2F] select-none transition-all duration-150 ${
         isDropTarget
           ? 'ring-2 ring-amber-400 scale-[1.04] z-20 shadow-[0_0_12px_rgba(245,158,11,0.6)]'
-          : selected
-            ? 'ring-2 ring-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.4)] z-10'
-            : brushActive
-              ? 'hover:ring-2 hover:ring-emerald-400 cursor-crosshair'
-              : draggableCard
-                ? 'hover:ring-2 hover:ring-sky-400/80 cursor-grab active:cursor-grabbing'
-                : 'hover:ring-2 hover:ring-sky-400/80 cursor-pointer'
+          : banViolation
+            ? 'ring-2 ring-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)] z-10'
+            : selected
+              ? 'ring-2 ring-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.4)] z-10'
+              : brushActive
+                ? 'hover:ring-2 hover:ring-emerald-400 cursor-crosshair'
+                : draggableCard
+                  ? 'hover:ring-2 hover:ring-sky-400/80 cursor-grab active:cursor-grabbing'
+                  : 'hover:ring-2 hover:ring-sky-400/80 cursor-pointer'
       } ${className}`}
     >
       {imgUrl ? (
