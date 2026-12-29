@@ -9,7 +9,7 @@ Documento de contexto técnico e de produto para iniciar novas conversas com ali
 - **Projeto:** YGO HyperGeo Studio
 - **Diretório:** `C:\Users\luand\Documents\Codigos\ygo-hypergeo`
 - **Objetivo:** Plataforma web SPA (100% client-side, sem backend) que unifica montagem de decks de Yu-Gi-Oh! (inspirada em EDOPro e Dueling Book, integrada à YGOPRODeck API v7 e YDKE/`.ydk`) com análise hipergeométrica multi-tag exata, análise comparativa A vs B (Risco × Recompensa + Diff), curva de consistência e simulador de Mão Teste.
-- **Idioma da interface:** Português (pt-BR).
+- **Idioma da interface:** Bilíngue (`PT-BR` / `EN`) com seletor persistido na `TopBar`.
 
 ---
 
@@ -19,7 +19,7 @@ Documento de contexto técnico e de produto para iniciar novas conversas com ali
 - **Frontend:** React 19 + TypeScript (`strict: true`) + Vite 6 + Tailwind CSS v4 (`@tailwindcss/vite`)
 - **Estado & Persistência:** Zustand + Dexie.js (IndexedDB `YgoHyperGeoStudioDB`, tabelas `cards`, `imageBlobs`, `decks`)
 - **Gráficos & Ícones:** Recharts + Lucide React
-- **Testes:** Vitest (16 testes unitários cobrindo hipergeométrica, DP multi-tag, impacto/polaridade/turno e YDKE/`.ydk`)
+- **Testes:** Vitest (20 testes unitários cobrindo hipergeométrica, DP multi-tag, impacto/polaridade/turno, validação de banlist, YDKE/`.ydk` e links compartilháveis)
 
 ```powershell
 cd C:\Users\luand\Documents\Codigos\ygo-hypergeo
@@ -35,7 +35,7 @@ npm run build    # tsc --noEmit && vite build
 | Camada | Arquivos Principais | Responsabilidade |
 | --- | --- | --- |
 | **Domínio** | `src/types/ygo.ts` | Tipos (`DeckList`, `Category`, `CategoryPolarity`, `TurnScope`, `CombinedScenario`, `EdoProSearchFilters`) e helpers (`deckToCardEntries`, `normalizeDeckList`, `getCategoryPolarity`, `getCardCategoryScope`). |
-| **Motor Matemático** | `src/engine/combinatorics.ts`, `hypergeometric.ts`, `impactAnalysis.ts`, `ydke.ts`, `simulator.ts` | Coeficientes binomiais (`BigInt`/float), hipergeométrica simples, DP exata multi-tag por bitmask (fallback Monte Carlo 100k se >6 categorias), análise de impacto A→B + diluição + retorno marginal, codec `ydke://` (`uint32` little-endian + Base64) e `.ydk`, simulador de mão. |
+| **Motor Matemático** | `src/engine/combinatorics.ts`, `hypergeometric.ts`, `impactAnalysis.ts`, `ydke.ts`, `shareLink.ts`, `banlistValidation.ts`, `simulator.ts` | Coeficientes binomiais (`BigInt`/float), hipergeométrica simples, DP exata multi-tag por bitmask (fallback Monte Carlo 100k se >6 categorias), análise de impacto A→B + diluição + retorno marginal, codec `ydke://`/`.ydk`, link compartilhável comprimido (`#share=...`), validador de banlist e simulador de mão. |
 | **Serviços** | `src/services/db.ts`, `ygoprodeck.ts`, `sampleDecks.ts` | Schema Dexie, cliente YGOPRODeck v7 com rate-limiter e filtros estilo EDOPro, decks exemplo (`Mathmech Ignister` e `Mathmech Firewall`). |
 | **Estado Global** | `src/store/useDeckStore.ts` | Store Zustand sincronizado com IndexedDB: CRUD de decks, comparação A vs B, `turnOrder` (`first`/`second`), `handSize`, categorias multi-tag + escopo de turno, cenários combinados, Drag & Drop por slot e pilha Undo/Redo (`past`/`future`). |
 | **UI — Layout & Modais** | `src/components/layout/TopBar.tsx`, `DeckManagerPopover.tsx`, `src/components/modals/YdkeModal.tsx`, `CategoryManagerModal.tsx` | TopBar em 1 linha fixa (48px), popover "Meus Decks" (trocar, criar, renomear inline, duplicar, excluir), modal YDKE/`.ydk` com pré-validação, modal de gerenciamento de categorias (nome, cor, alvo `k≥`, polaridade). |
