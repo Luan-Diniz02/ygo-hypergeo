@@ -1,0 +1,177 @@
+import React, { useState } from 'react';
+import { Plus, Tag, Trash2, X } from 'lucide-react';
+import { useDeckStore } from '../../store/useDeckStore';
+import { CATEGORY_PRESET_COLORS } from '../../services/sampleDecks';
+
+interface CategoryManagerModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open, onClose }) => {
+  const { decks, activeDeckAId, addCategory, updateCategory, deleteCategory } = useDeckStore();
+  const deckA = decks.find((d) => d.id === activeDeckAId);
+
+  const [newName, setNewName] = useState('');
+  const [newColor, setNewColor] = useState(CATEGORY_PRESET_COLORS[0]);
+
+  if (!open || !deckA) return null;
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    addCategory(newName.trim(), newColor);
+    setNewName('');
+    const nextIdx = (CATEGORY_PRESET_COLORS.indexOf(newColor) + 1) % CATEGORY_PRESET_COLORS.length;
+    setNewColor(CATEGORY_PRESET_COLORS[nextIdx]);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-2xl border border-slate-700/80 bg-[#111625] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <Tag className="h-4 w-4 text-amber-400" />
+            <div>
+              <h2 className="text-sm font-bold text-white">
+                Gerenciar Categorias — {deckA.name}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Crie, renomeie, troque a cor ou exclua categorias específicas para este deck.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            aria-label="Fechar"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Create new category */}
+        <form onSubmit={handleAdd} className="mb-4 flex items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B0E17] px-2 py-1.5">
+            {CATEGORY_PRESET_COLORS.slice(0, 6).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setNewColor(c)}
+                className={`h-4 w-4 rounded-full transition-transform ${
+                  newColor === c ? 'scale-125 ring-2 ring-white' : 'opacity-65 hover:opacity-100'
+                }`}
+                style={{ backgroundColor: c }}
+                aria-label={`Cor ${c}`}
+              />
+            ))}
+          </div>
+          <input
+            type="text"
+            placeholder="Nova categoria (ex: Boardbreakers, Fusões...)"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            className="flex-1 rounded-lg border border-slate-700 bg-[#0B0E17] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!newName.trim()}
+            className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Criar
+          </button>
+        </form>
+
+        {/* Editable Category List */}
+        <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+          {deckA.categories.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500">
+              Nenhuma categoria criada neste deck ainda.
+            </p>
+          ) : (
+            deckA.categories.map((cat) => {
+              const countInMain = deckA.main.reduce(
+                (s, e) => (e.categoryIds.includes(cat.id) ? s + e.count : s),
+                0
+              );
+              return (
+                <div
+                  key={cat.id}
+                  className="flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0B0E17] px-2.5 py-2"
+                >
+                  {/* Color cycle dot */}
+                  <button
+                    type="button"
+                    title="Clique para trocar a cor"
+                    onClick={() => {
+                      const idx = CATEGORY_PRESET_COLORS.indexOf(cat.color);
+                      const nextColor =
+                        CATEGORY_PRESET_COLORS[(idx + 1) % CATEGORY_PRESET_COLORS.length];
+                      updateCategory(cat.id, { color: nextColor });
+                    }}
+                    className="h-4 w-4 shrink-0 rounded-full ring-2 ring-white/15 hover:scale-110 transition-transform"
+                    style={{ backgroundColor: cat.color }}
+                  />
+
+                  {/* Inline editable name */}
+                  <input
+                    type="text"
+                    aria-label="Nome da categoria"
+                    value={cat.name}
+                    onChange={(e) => updateCategory(cat.id, { name: e.target.value })}
+                    className="flex-1 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-slate-100 hover:border-slate-700 focus:border-amber-500 focus:bg-[#111625] focus:outline-none"
+                  />
+
+                  <span className="font-mono-num text-[11px] text-slate-400 shrink-0">
+                    {countInMain}c
+                  </span>
+
+                  <div className="flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
+                    <span>k≥</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={cat.target}
+                      onChange={(e) =>
+                        updateCategory(cat.id, {
+                          target: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                      className="font-mono-num w-10 rounded border border-slate-700 bg-[#111625] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    title="Excluir categoria"
+                    onClick={() => deleteCategory(cat.id)}
+                    className="rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="mt-4 flex justify-end border-t border-slate-800 pt-3">
+          <button
+            onClick={onClose}
+            className="rounded-lg bg-slate-800 px-4 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            Concluir
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

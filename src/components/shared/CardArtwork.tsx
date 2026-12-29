@@ -10,10 +10,17 @@ interface CardArtworkProps {
   assignedCategoryIds?: string[];
   selected?: boolean;
   brushActive?: boolean;
+  draggableCard?: boolean;
+  isDropTarget?: boolean;
   className?: string;
   onClick?: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   onMouseEnter?: () => void;
+  onDragStart?: (e: React.DragEvent) => void;
+  onDragOver?: (e: React.DragEvent) => void;
+  onDragLeave?: (e: React.DragEvent) => void;
+  onDrop?: (e: React.DragEvent) => void;
+  onDragEnd?: (e: React.DragEvent) => void;
   showTooltipName?: boolean;
 }
 
@@ -25,10 +32,17 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
   assignedCategoryIds = [],
   selected = false,
   brushActive = false,
+  draggableCard = false,
+  isDropTarget = false,
   className = '',
   onClick,
   onContextMenu,
   onMouseEnter,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
   showTooltipName = true,
 }) => {
   const [imgUrl, setImgUrl] = useState<string>('');
@@ -51,22 +65,32 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
     <div
       role="button"
       tabIndex={0}
+      draggable={draggableCard}
       title={showTooltipName ? card?.name ?? `Carta #${cardId}` : undefined}
       onClick={onClick}
       onContextMenu={onContextMenu}
       onMouseEnter={onMouseEnter}
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           onClick?.(e as unknown as React.MouseEvent);
         }
       }}
-      className={`group relative aspect-[421/614] w-full overflow-hidden rounded-[4px] bg-[#161D2F] select-none transition-all duration-150 ${
-        selected
-          ? 'ring-2 ring-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.45)] z-10'
-          : brushActive
-            ? 'hover:ring-2 hover:ring-emerald-400 cursor-crosshair'
-            : 'hover:ring-2 hover:ring-sky-400/80 cursor-pointer'
+      className={`group relative aspect-[421/614] w-full overflow-hidden rounded-[3px] bg-[#161D2F] select-none transition-all duration-150 ${
+        isDropTarget
+          ? 'ring-2 ring-amber-400 scale-[1.04] z-20 shadow-[0_0_12px_rgba(245,158,11,0.6)]'
+          : selected
+            ? 'ring-2 ring-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.4)] z-10'
+            : brushActive
+              ? 'hover:ring-2 hover:ring-emerald-400 cursor-crosshair'
+              : draggableCard
+                ? 'hover:ring-2 hover:ring-sky-400/80 cursor-grab active:cursor-grabbing'
+                : 'hover:ring-2 hover:ring-sky-400/80 cursor-pointer'
       } ${className}`}
     >
       {imgUrl ? (

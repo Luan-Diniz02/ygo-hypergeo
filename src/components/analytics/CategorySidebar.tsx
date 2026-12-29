@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { Plus, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Pencil, Plus, RotateCcw, Settings2, Sparkles, X } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { Category, DeckList } from '../../types/ygo';
 import { calculateSingleCategory } from '../../engine/hypergeometric';
 import { CATEGORY_PRESET_COLORS } from '../../services/sampleDecks';
+
+interface CategorySidebarProps {
+  onOpenCategoryManager: () => void;
+}
 
 export function getCategoryEffectiveCount(deck: DeckList, cat: Category): number {
   if (cat.whatIfCount !== undefined && cat.whatIfCount !== null) {
@@ -22,7 +26,9 @@ export function getCategoryRealCount(deck: DeckList, catId: string): number {
   );
 }
 
-export const CategorySidebar: React.FC = () => {
+export const CategorySidebar: React.FC<CategorySidebarProps> = ({
+  onOpenCategoryManager,
+}) => {
   const {
     decks,
     activeDeckAId,
@@ -38,6 +44,7 @@ export const CategorySidebar: React.FC = () => {
   const deckA = decks.find((d) => d.id === activeDeckAId);
   const [newCatName, setNewCatName] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
 
   if (!deckA) return null;
 
@@ -138,6 +145,13 @@ export const CategorySidebar: React.FC = () => {
               </button>
             )}
             <button
+              onClick={onOpenCategoryManager}
+              title="Gerenciar todas as categorias"
+              className="rounded-lg border border-slate-700 bg-[#0B0E17] p-1 text-slate-300 hover:border-amber-500/50 hover:text-amber-300"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+            </button>
+            <button
               onClick={() => setShowAddForm(!showAddForm)}
               className="flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors"
             >
@@ -199,7 +213,31 @@ export const CategorySidebar: React.FC = () => {
                       className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white/10 hover:scale-110 transition-transform"
                       style={{ backgroundColor: cat.color }}
                     />
-                    <span className="truncate text-xs font-bold text-slate-100">{cat.name}</span>
+                    {editingCatId === cat.id ? (
+                      <input
+                        type="text"
+                        autoFocus
+                        value={cat.name}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => updateCategory(cat.id, { name: e.target.value })}
+                        onBlur={() => setEditingCatId(null)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === 'Escape') setEditingCatId(null);
+                        }}
+                        className="w-full rounded border border-amber-500 bg-[#0B0E17] px-1.5 py-0.5 text-xs font-bold text-white focus:outline-none"
+                      />
+                    ) : (
+                      <span
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          setEditingCatId(cat.id);
+                        }}
+                        title="Duplo clique para renomear"
+                        className="truncate text-xs font-bold text-slate-100"
+                      >
+                        {cat.name}
+                      </span>
+                    )}
                     {isWhatIf && (
                       <span
                         title={`Simulação What-If ativa (real no deck: ${realK})`}
@@ -211,13 +249,24 @@ export const CategorySidebar: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <span
                       className="font-mono-num text-xs font-extrabold"
                       style={{ color: cat.color }}
                     >
                       {(stats.atLeastTarget * 100).toFixed(1)}%
                     </span>
+                    <button
+                      type="button"
+                      title="Renomear categoria"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingCatId(cat.id);
+                      }}
+                      className="text-slate-500 hover:text-amber-300 transition-colors"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
                     <button
                       type="button"
                       title="Excluir categoria"

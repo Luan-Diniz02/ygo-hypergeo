@@ -6,6 +6,7 @@ import { DeckBuilderView } from './components/builder/DeckBuilderView';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { TestHandView } from './components/testhand/TestHandView';
 import { YdkeModal } from './components/modals/YdkeModal';
+import { CategoryManagerModal } from './components/modals/CategoryManagerModal';
 import { ToastContainer } from './components/shared/ToastContainer';
 
 export const App: React.FC = () => {
@@ -19,17 +20,16 @@ export const App: React.FC = () => {
   } = useDeckStore();
 
   const [ydkeModalOpen, setYdkeModalOpen] = useState(false);
+  const [catManagerOpen, setCatManagerOpen] = useState(false);
 
   useEffect(() => {
     initStore();
   }, [initStore]);
 
-  // Reset scroll to top when switching views (Nielsen #4: Consistency)
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [activeTab]);
 
-  // Global keyboard shortcuts (Nielsen #3 & #7)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -38,6 +38,7 @@ export const App: React.FC = () => {
 
       if (e.key === 'Escape') {
         setYdkeModalOpen(false);
+        setCatManagerOpen(false);
         setActiveBrushCategoryId(null);
         return;
       }
@@ -76,12 +77,17 @@ export const App: React.FC = () => {
       <TopBar onOpenYdkeModal={() => setYdkeModalOpen(true)} />
 
       <main className="flex-1">
-        {activeTab === 'builder' && <DeckBuilderView />}
-        {activeTab === 'analytics' && <AnalyticsView />}
+        {activeTab === 'builder' && (
+          <DeckBuilderView onOpenCategoryManager={() => setCatManagerOpen(true)} />
+        )}
+        {activeTab === 'analytics' && (
+          <AnalyticsView onOpenCategoryManager={() => setCatManagerOpen(true)} />
+        )}
         {activeTab === 'testhand' && <TestHandView />}
       </main>
 
       <YdkeModal open={ydkeModalOpen} onClose={() => setYdkeModalOpen(false)} />
+      <CategoryManagerModal open={catManagerOpen} onClose={() => setCatManagerOpen(false)} />
       <ToastContainer />
     </div>
   );
