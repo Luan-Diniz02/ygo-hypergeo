@@ -24,6 +24,19 @@ export interface ToastMessage {
   message: string;
 }
 
+export type AppLocale = 'pt' | 'en';
+
+function getInitialLocale(): AppLocale {
+  if (typeof window === 'undefined') return 'pt';
+  try {
+    const saved = window.localStorage.getItem('ygo-hypergeo-locale');
+    if (saved === 'en' || saved === 'pt') return saved;
+  } catch {
+    // Ignore storage errors in private mode
+  }
+  return 'pt';
+}
+
 const DEFAULT_FILTERS: EdoProSearchFilters = {
   query: '',
   category: '',
@@ -42,6 +55,7 @@ const DEFAULT_FILTERS: EdoProSearchFilters = {
 
 interface DeckStoreState {
   initialized: boolean;
+  locale: AppLocale;
   decks: DeckList[];
   activeDeckAId: string;
   activeDeckBId: string;
@@ -64,6 +78,7 @@ interface DeckStoreState {
   cacheCards: (cards: YgoCard[]) => void;
 
   setActiveTab: (tab: ActiveTab) => void;
+  setLocale: (locale: AppLocale) => void;
   setActiveDeckA: (id: string) => void;
   setActiveDeckB: (id: string) => void;
   setCompareMode: (enabled: boolean) => void;
@@ -80,6 +95,8 @@ interface DeckStoreState {
 
   createNewDeck: (name?: string) => void;
   duplicateDeck: (deckId: string, setAsCompareB?: boolean) => void;
+  createPostSideDeck: (deckId?: string) => void;
+  importSharedDeck: (deck: DeckList) => Promise<void>;
   cloneAToB: () => void;
   swapDecksAB: () => void;
   renameDeck: (deckId: string, name: string) => void;
@@ -146,6 +163,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
   return {
     initialized: false,
+    locale: getInitialLocale(),
     decks: [],
     activeDeckAId: '',
     activeDeckBId: '',
@@ -238,6 +256,14 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     },
 
     setActiveTab: (tab) => set({ activeTab: tab }),
+    setLocale: (locale) => {
+      try {
+        window.localStorage.setItem('ygo-hypergeo-locale', locale);
+      } catch {
+        // Ignore storage errors
+      }
+      set({ locale });
+    },
     setActiveDeckA: (id) => {
       const deck = get().decks.find((d) => d.id === id);
       set({
@@ -334,6 +360,60 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
     cloneAToB: () => {
       get().duplicateDeck(get().activeDeckAId, true);
+    },
+
+    createPostSideDeck: (deckId) => {
+      const state = get();
+      const targetId = deckId ?? state.activeDeckAId;
+      const source = state.decks.find((d) => d.id === targetId);
+      if (!source) return;
+
+      const suffix = state.locale === 'en' ? '(Post-Side)' : '(Pós-Side)';
+      const baseName = source.name.replace(/\s*\((Pós-Side|Post-Side)\)\s*$/i, '').trim();
+      const cloned: DeckList = {
+        ...structuredClone(source),
+        id: uid('deck'),
+        name: `${baseName} ${suffix}`,
+        updatedAt: Date.now(),
+      };
+
+      set((s) => ({
+        decks: [cloned, ...s.decks],
+        activeDeckAId: cloned.id,
+        activeDeckBId: source.id,
+        compareMode: true,
+        selectedCategoryId: cloned.categories[0]?.id ?? null,
+        selectedCardId: cloned.main[0] ?? null,
+        past: [],
+        future: [],
+      }));
+      persistDeck(cloned);
+      get().pushToast(
+        'success',
+        state.locale === 'en'
+          ? `Post-Side variant created! Swap Main ↔ Side cards and open Analytics to compare with "${source.name}".`
+          : `Variação Pós-Side criada! Troque cartas Main ↔ Side e abra Análise para comparar com "${source.name}".`
+      );
+    },
+
+    importSharedDeck: async (sharedDeck) => {
+      const normalized = normalizeDeckList(sharedDeck);
+      set((s) => ({
+        decks: [normalized, ...s.decks],
+        activeDeckAId: normalized.id,
+        selectedCategoryId: normalized.categories[0]?.id ?? null,
+        selectedCardId: normalized.main[0] ?? null,
+        past: [],
+        future: [],
+      }));
+      persistDeck(normalized);
+      await get().ensureCardsLoaded([...normalized.main, ...normalized.extra, ...normalized.side]);
+      get().pushToast(
+        'success',
+        get().locale === 'en'
+          ? `Shared deck "${normalized.name}" imported with categories & scenarios!`
+          : `Deck compartilhado "${normalized.name}" importado com categorias e cenários!`
+      );
     },
 
     swapDecksAB: () => {
