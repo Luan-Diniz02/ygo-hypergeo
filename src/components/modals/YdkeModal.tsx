@@ -190,7 +190,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
         <div className="mb-4 rounded-xl border border-slate-800 bg-[#0B0E17] p-3.5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              {t.exportTitle} — "{deckA.name}"
+              {t.exportTitle}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -222,7 +222,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
         <div className="rounded-xl border border-slate-800 bg-[#0B0E17] p-3.5">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              {t.importTitle} "{deckA.name}"
+              {t.importTitle}
             </span>
             <button
               onClick={() => fileInputRef.current?.click()}

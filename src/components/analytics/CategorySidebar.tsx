@@ -85,13 +85,13 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Deck A (Ativo)
+              Deck Ativo
             </span>
             <h2 className="text-sm font-bold text-white leading-snug">{deckA.name}</h2>
           </div>
           <div className="text-right">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Cartas (N)
+              Cartas
             </span>
             <div className="font-mono-num text-lg font-extrabold text-amber-400 leading-none mt-0.5">
               {deckSize}
@@ -108,7 +108,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
             onClick={() => setActiveTab('testhand')}
             className="font-semibold text-amber-400 hover:text-amber-300 transition-colors"
           >
-            Mão Teste →
+            Testar Mão →
           </button>
         </div>
 
