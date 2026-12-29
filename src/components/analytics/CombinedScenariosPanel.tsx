@@ -47,6 +47,7 @@ export const CombinedScenariosPanel: React.FC = () => {
     activeDeckBId,
     compareMode,
     handSize,
+    turnOrder,
     addScenario,
     deleteScenario,
   } = useDeckStore();
@@ -301,11 +302,15 @@ export const CombinedScenariosPanel: React.FC = () => {
       ) : (
         <div className="space-y-2.5">
           {deckA.scenarios.map((sc) => {
-            const resA = calculateCombinedScenario(deckToCardEntries(deckA), handSize, sc);
+            const resA = calculateCombinedScenario(
+              deckToCardEntries(deckA, turnOrder),
+              handSize,
+              sc
+            );
             const resB =
               compareMode && deckB
                 ? calculateCombinedScenario(
-                    deckToCardEntries(deckB),
+                    deckToCardEntries(deckB, turnOrder),
                     handSize,
                     adaptScenarioForDeckB(sc, deckA, deckB)
                   )

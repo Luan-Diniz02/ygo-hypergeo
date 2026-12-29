@@ -48,7 +48,7 @@ const MATHMECH_CARD_CATEGORIES: Record<number, string[]> = {
   14558127: ['cat-handtraps'], // Ash Blossom & Joyous Spring
   97268402: ['cat-handtraps'], // Effect Veiler
   10045474: ['cat-handtraps'], // Infinite Impermanence
-  42141493: ['cat-handtraps'], // Mulcharmy Fuwalos
+  42141493: ['cat-handtraps', 'cat-bricks'], // Mulcharmy Fuwalos (HT going 2nd, Brick going 1st)
   27204311: ['cat-handtraps'], // Nibiru, the Primal Being
 
   // Bricks / Garnets
@@ -116,6 +116,10 @@ export function createSampleDecks(): DeckList[] {
     extra: ignister.extra,
     side: ignister.side,
     cardCategories: structuredClone(MATHMECH_CARD_CATEGORIES),
+    cardCategoryScopes: {
+      '42141493:cat-handtraps': 'second',
+      '42141493:cat-bricks': 'first',
+    },
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     scenarios: createBaseScenarios(),
     updatedAt: now,
@@ -129,6 +133,10 @@ export function createSampleDecks(): DeckList[] {
     extra: firewall.extra,
     side: firewall.side,
     cardCategories: structuredClone(MATHMECH_CARD_CATEGORIES),
+    cardCategoryScopes: {
+      '42141493:cat-handtraps': 'second',
+      '42141493:cat-bricks': 'first',
+    },
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     scenarios: createBaseScenarios(),
     updatedAt: now - 1000,

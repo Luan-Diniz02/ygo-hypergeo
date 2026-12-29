@@ -2,7 +2,7 @@ import React from 'react';
 import { Plus, Tag } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { CardArtwork } from '../shared/CardArtwork';
-import { getCardBanLimit } from '../../types/ygo';
+import { getCardBanLimit, getCardCategoryScope } from '../../types/ygo';
 
 export const CardInspector: React.FC = () => {
   const {
@@ -11,6 +11,7 @@ export const CardInspector: React.FC = () => {
     selectedCardId,
     cardCache,
     toggleCardCategory,
+    cycleCardCategoryScope,
     addCardToDeck,
   } = useDeckStore();
 
@@ -84,35 +85,65 @@ export const CardInspector: React.FC = () => {
         </div>
 
         {mainCount > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {deckA.categories.map((cat) => {
-              const active = assignedCatIds.includes(cat.id);
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => toggleCardCategory(card.id, cat.id)}
-                  className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition-all ${
-                    active
-                      ? 'text-white shadow-sm'
-                      : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                  }`}
-                  style={
-                    active
-                      ? {
-                          borderColor: cat.color,
-                          backgroundColor: `${cat.color}26`,
-                        }
-                      : undefined
-                  }
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: cat.color }}
-                  />
-                  <span>{cat.name}</span>
-                </button>
-              );
-            })}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap gap-1.5">
+              {deckA.categories.map((cat) => {
+                const active = assignedCatIds.includes(cat.id);
+                const scope = active ? getCardCategoryScope(deckA, card.id, cat.id) : 'both';
+
+                return (
+                  <div
+                    key={cat.id}
+                    className={`inline-flex items-center rounded-md border text-[11px] font-semibold transition-all overflow-hidden ${
+                      active
+                        ? 'text-white shadow-sm'
+                        : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    }`}
+                    style={
+                      active
+                        ? {
+                            borderColor: cat.color,
+                            backgroundColor: `${cat.color}26`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleCardCategory(card.id, cat.id)}
+                      className="flex items-center gap-1.5 px-2 py-1"
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: cat.color }}
+                      />
+                      <span>{cat.name}</span>
+                    </button>
+
+                    {active && (
+                      <button
+                        type="button"
+                        onClick={() => cycleCardCategoryScope(card.id, cat.id)}
+                        title="Alternar turno em que esta tag conta: 1º/2º → Só 1º → Só 2º"
+                        className={`border-l border-white/15 px-1.5 py-1 text-[9px] font-extrabold transition-colors ${
+                          scope === 'first'
+                            ? 'bg-amber-500/30 text-amber-200'
+                            : scope === 'second'
+                              ? 'bg-sky-500/30 text-sky-200'
+                              : 'bg-black/25 text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        {scope === 'first' ? 'Só 1º' : scope === 'second' ? 'Só 2º' : '1º/2º'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-[10px] text-slate-400">
+              Clique em <strong>1º/2º</strong> numa tag ativa para restringir a <strong>Só 1º</strong> ou{' '}
+              <strong>Só 2º</strong> turno.
+            </p>
           </div>
         ) : (
           <p className="text-[11px] text-slate-500">

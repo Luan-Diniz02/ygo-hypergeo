@@ -2,7 +2,10 @@ import {
   Category,
   CategoryPolarity,
   DeckList,
+  TurnContext,
+  getCardCategoryScope,
   getCategoryPolarity,
+  isScopeActiveForTurn,
 } from '../types/ygo';
 import { calculateSingleCategory } from './hypergeometric';
 
@@ -79,11 +82,19 @@ export interface DeckComparisonVerdict {
   dilutionNotes: DilutionNote[];
 }
 
-function getEffectiveCategoryCount(deck: DeckList, cat: Category): number {
+function getEffectiveCategoryCount(
+  deck: DeckList,
+  cat: Category,
+  turn: TurnContext
+): number {
   if (cat.whatIfCount !== undefined && cat.whatIfCount !== null) {
     return cat.whatIfCount;
   }
-  return deck.main.filter((id) => (deck.cardCategories[id] ?? []).includes(cat.id)).length;
+  return deck.main.filter(
+    (id) =>
+      (deck.cardCategories[id] ?? []).includes(cat.id) &&
+      isScopeActiveForTurn(getCardCategoryScope(deck, id, cat.id), turn)
+  ).length;
 }
 
 /**
@@ -92,7 +103,8 @@ function getEffectiveCategoryCount(deck: DeckList, cat: Category): number {
 export function analyzeDeckComparisonImpact(
   deckA: DeckList,
   deckB: DeckList,
-  handSize: number
+  handSize: number,
+  turn: TurnContext = 'first'
 ): DeckComparisonVerdict {
   const sizeA = deckA.main.length;
   const sizeB = deckB.main.length;
@@ -110,8 +122,8 @@ export function analyzeDeckComparisonImpact(
     if (!catB) continue;
 
     const polarity = getCategoryPolarity(catA);
-    const countA = getEffectiveCategoryCount(deckA, catA);
-    const countB = getEffectiveCategoryCount(deckB, catB);
+    const countA = getEffectiveCategoryCount(deckA, catA, turn);
+    const countB = getEffectiveCategoryCount(deckB, catB, turn);
 
     const statsA = calculateSingleCategory(sizeA, countA, handSize, catA.target);
     const statsB = calculateSingleCategory(sizeB, countB, handSize, catA.target);

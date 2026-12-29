@@ -4,7 +4,7 @@ import {
   analyzeMarginalReturns,
   evaluateDeltaImpact,
 } from '../impactAnalysis';
-import { DeckList, getCategoryPolarity } from '../../types/ygo';
+import { DeckList, deckToCardEntries, getCategoryPolarity } from '../../types/ygo';
 
 describe('Impact & Polarity Analysis Engine', () => {
   it('auto-detects negative polarity for Bricks / Garnets', () => {
@@ -100,5 +100,27 @@ describe('Impact & Polarity Analysis Engine', () => {
     expect(bricks.sweetSpotK).toBe(2); // Safe limit <= 25% (23.7%)
     expect(bricks.redundancyStartK).toBe(4); // 4 bricks in 40c = 42.7% (>40%)
     expect(bricks.currentPoint.zone).toBe('redundant');
+  });
+
+  it('filters card categories by TurnScope (e.g., Fuwalos = Brick going 1st, Handtrap going 2nd)', () => {
+    const deck: Pick<DeckList, 'main' | 'cardCategories' | 'cardCategoryScopes'> = {
+      main: [42141493, 42141493, 42141493, 14558127], // 3 Fuwalos + 1 Ash
+      cardCategories: {
+        42141493: ['ht', 'brick'],
+        14558127: ['ht'],
+      },
+      cardCategoryScopes: {
+        '42141493:ht': 'second',
+        '42141493:brick': 'first',
+      },
+    };
+
+    const firstEntries = deckToCardEntries(deck, 'first');
+    const fuwalosFirst = firstEntries.find((e) => e.cardId === 42141493);
+    expect(fuwalosFirst?.categoryIds).toEqual(['brick']);
+
+    const secondEntries = deckToCardEntries(deck, 'second');
+    const fuwalosSecond = secondEntries.find((e) => e.cardId === 42141493);
+    expect(fuwalosSecond?.categoryIds).toEqual(['ht']);
   });
 });

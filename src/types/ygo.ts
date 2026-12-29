@@ -44,6 +44,8 @@ export interface DeckCardEntry {
 }
 
 export type CategoryPolarity = 'positive' | 'negative' | 'neutral';
+export type TurnScope = 'both' | 'first' | 'second';
+export type TurnContext = 'first' | 'second';
 
 export interface Category {
   id: string;
@@ -111,17 +113,43 @@ export interface DeckList {
   side: number[];
   /** Multi-tag category IDs assigned per card passcode */
   cardCategories: Record<number, string[]>;
+  /** Optional turn scope per `${cardId}:${categoryId}` (defaults to 'both') */
+  cardCategoryScopes?: Record<string, TurnScope>;
   categories: Category[];
   scenarios: CombinedScenario[];
   updatedAt: number;
 }
 
+export function getCardCategoryScope(
+  deck: Pick<DeckList, 'cardCategoryScopes'>,
+  cardId: number,
+  categoryId: string
+): TurnScope {
+  return deck.cardCategoryScopes?.[`${cardId}:${categoryId}`] ?? 'both';
+}
+
+export function isScopeActiveForTurn(scope: TurnScope, turn: TurnContext): boolean {
+  return scope === 'both' || scope === turn;
+}
+
+export function getActiveCategoryIdsForCard(
+  deck: Pick<DeckList, 'cardCategories' | 'cardCategoryScopes'>,
+  cardId: number,
+  turn: TurnContext
+): string[] {
+  const cats = deck.cardCategories[cardId] ?? [];
+  return cats.filter((catId) =>
+    isScopeActiveForTurn(getCardCategoryScope(deck, cardId, catId), turn)
+  );
+}
+
 /**
  * Aggregates ordered Main Deck slots + per-card category map into DeckCardEntry[]
- * for the exact hypergeometric DP engine and Test Hand simulator.
+ * filtered by the active turn context ('first' | 'second').
  */
 export function deckToCardEntries(
-  deck: Pick<DeckList, 'main' | 'cardCategories'>
+  deck: Pick<DeckList, 'main' | 'cardCategories' | 'cardCategoryScopes'>,
+  turn: TurnContext = 'first'
 ): DeckCardEntry[] {
   const counts = new Map<number, number>();
   for (const id of deck.main) {
@@ -130,7 +158,7 @@ export function deckToCardEntries(
   return Array.from(counts.entries()).map(([cardId, count]) => ({
     cardId,
     count,
-    categoryIds: deck.cardCategories[cardId] ?? [],
+    categoryIds: getActiveCategoryIdsForCard(deck, cardId, turn),
   }));
 }
 
@@ -183,6 +211,7 @@ export function normalizeDeckList(raw: unknown): DeckList {
     extra,
     side,
     cardCategories,
+    cardCategoryScopes: (d.cardCategoryScopes as Record<string, TurnScope>) ?? {},
     categories: (d.categories as Category[]) ?? [],
     scenarios: (d.scenarios as CombinedScenario[]) ?? [],
     updatedAt: Number(d.updatedAt ?? Date.now()),

@@ -21,8 +21,9 @@ export const TestHandView: React.FC = () => {
     decks,
     activeDeckAId,
     handSize,
+    turnOrder,
     cardCache,
-    setHandSize,
+    setTurnPreset,
     setSelectedCardId,
   } = useDeckStore();
 
@@ -30,12 +31,12 @@ export const TestHandView: React.FC = () => {
   const [simState, setSimState] = useState<TestHandState>({ hand: [], remainingDeck: [] });
   const [handsDrawnCount, setHandsDrawnCount] = useState(0);
 
-  // Draw a fresh hand whenever active deck or initial hand size changes
+  // Draw a fresh hand whenever active deck, turn order, or initial hand size changes
   useEffect(() => {
     if (!deckA) return;
-    setSimState(drawNewTestHand(deckToCardEntries(deckA), handSize));
+    setSimState(drawNewTestHand(deckToCardEntries(deckA, turnOrder), handSize));
     setHandsDrawnCount(1);
-  }, [deckA?.id, handSize]);
+  }, [deckA?.id, handSize, turnOrder]);
 
   const diagnosis = useMemo(() => {
     if (!deckA) return { categoryCounts: {}, scenarioResults: [] };
@@ -47,7 +48,7 @@ export const TestHandView: React.FC = () => {
   const mainTotal = deckA.main.length;
 
   const handleNewHand = () => {
-    setSimState(drawNewTestHand(deckToCardEntries(deckA), handSize));
+    setSimState(drawNewTestHand(deckToCardEntries(deckA, turnOrder), handSize));
     setHandsDrawnCount((c) => c + 1);
   };
 
@@ -72,17 +73,21 @@ export const TestHandView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
             <button
-              onClick={() => setHandSize(5)}
+              onClick={() => setTurnPreset('first')}
               className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                handSize === 5 ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                turnOrder === 'first'
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               Indo 1º (5c)
             </button>
             <button
-              onClick={() => setHandSize(6)}
+              onClick={() => setTurnPreset('second')}
               className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                handSize === 6 ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                turnOrder === 'second'
+                  ? 'bg-sky-500 text-slate-950'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               Indo 2º (6c)

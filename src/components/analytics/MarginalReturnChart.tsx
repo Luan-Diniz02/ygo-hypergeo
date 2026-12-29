@@ -11,7 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { HelpCircle } from 'lucide-react';
-import { Category, DeckList, getCategoryPolarity } from '../../types/ygo';
+import { Category, DeckList, TurnContext, getCategoryPolarity } from '../../types/ygo';
 import {
   MarginalMode,
   MarginalReturnPoint,
@@ -23,6 +23,7 @@ interface MarginalReturnChartProps {
   deck: DeckList;
   category: Category;
   handSize: number;
+  turnOrder: TurnContext;
 }
 
 /**
@@ -156,11 +157,12 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
   deck,
   category,
   handSize,
+  turnOrder,
 }) => {
   const [mode, setMode] = useState<MarginalMode>('fixedN');
 
   const deckSize = deck.main.length;
-  const currentK = getCategoryEffectiveCount(deck, category);
+  const currentK = getCategoryEffectiveCount(deck, category, turnOrder);
   const polarity = getCategoryPolarity(category);
   const isNegative = polarity === 'negative';
 
@@ -168,9 +170,9 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
     () =>
       deck.categories
         .filter((c) => c.id !== category.id && getCategoryPolarity(c) === 'positive')
-        .map((c) => getCategoryEffectiveCount(deck, c))
+        .map((c) => getCategoryEffectiveCount(deck, c, turnOrder))
         .filter((k) => k > 0),
-    [deck, category.id]
+    [deck, category.id, turnOrder]
   );
 
   const analysis = useMemo(

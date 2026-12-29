@@ -7,6 +7,8 @@ import {
   DeckList,
   DeckSection,
   EdoProSearchFilters,
+  TurnContext,
+  TurnScope,
   YgoCard,
   getCardBanLimit,
   isExtraDeckCard,
@@ -45,6 +47,7 @@ interface DeckStoreState {
   activeDeckBId: string;
   compareMode: boolean;
   handSize: number;
+  turnOrder: TurnContext;
   activeTab: ActiveTab;
   selectedCardId: number | null;
   activeBrushCategoryId: string | null;
@@ -65,6 +68,7 @@ interface DeckStoreState {
   setActiveDeckB: (id: string) => void;
   setCompareMode: (enabled: boolean) => void;
   setHandSize: (n: number) => void;
+  setTurnPreset: (turn: TurnContext) => void;
   setSelectedCardId: (cardId: number | null) => void;
   setActiveBrushCategoryId: (catId: string | null) => void;
   setSelectedCategoryId: (catId: string | null) => void;
@@ -101,6 +105,7 @@ interface DeckStoreState {
     toIndex?: number
   ) => void;
   toggleCardCategory: (cardId: number, categoryId: string) => void;
+  cycleCardCategoryScope: (cardId: number, categoryId: string) => void;
 
   addCategory: (name: string, color?: string) => void;
   updateCategory: (catId: string, patch: Partial<Category>) => void;
@@ -146,6 +151,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     activeDeckBId: '',
     compareMode: false,
     handSize: 5,
+    turnOrder: 'first',
     activeTab: 'builder',
     selectedCardId: null,
     activeBrushCategoryId: null,
@@ -246,6 +252,11 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     setActiveDeckB: (id) => set({ activeDeckBId: id }),
     setCompareMode: (enabled) => set({ compareMode: enabled }),
     setHandSize: (n) => set({ handSize: Math.max(1, Math.min(20, Math.floor(n))) }),
+    setTurnPreset: (turn) =>
+      set({
+        turnOrder: turn,
+        handSize: turn === 'first' ? 5 : 6,
+      }),
     setSelectedCardId: (cardId) => set({ selectedCardId: cardId }),
     setActiveBrushCategoryId: (catId) => set({ activeBrushCategoryId: catId }),
     setSelectedCategoryId: (catId) => set({ selectedCategoryId: catId }),
@@ -586,8 +597,27 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         const current = d.cardCategories[cardId] ?? [];
         if (current.includes(categoryId)) {
           d.cardCategories[cardId] = current.filter((id) => id !== categoryId);
+          if (d.cardCategoryScopes) {
+            delete d.cardCategoryScopes[`${cardId}:${categoryId}`];
+          }
         } else {
           d.cardCategories[cardId] = [...current, categoryId];
+        }
+        return d;
+      });
+    },
+
+    cycleCardCategoryScope: (cardId, categoryId) => {
+      mutateActiveDeck((d) => {
+        if (!d.cardCategoryScopes) d.cardCategoryScopes = {};
+        const key = `${cardId}:${categoryId}`;
+        const curr: TurnScope = d.cardCategoryScopes[key] ?? 'both';
+        const next: TurnScope =
+          curr === 'both' ? 'first' : curr === 'first' ? 'second' : 'both';
+        if (next === 'both') {
+          delete d.cardCategoryScopes[key];
+        } else {
+          d.cardCategoryScopes[key] = next;
         }
         return d;
       });

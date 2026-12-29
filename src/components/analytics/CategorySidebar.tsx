@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { Pencil, Plus, RotateCcw, Settings2, Sparkles, X } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
-import { Category, DeckList } from '../../types/ygo';
+import {
+  Category,
+  DeckList,
+  TurnContext,
+  getCardCategoryScope,
+  isScopeActiveForTurn,
+} from '../../types/ygo';
 import { calculateSingleCategory } from '../../engine/hypergeometric';
 import { CATEGORY_PRESET_COLORS } from '../../services/sampleDecks';
 
@@ -9,15 +15,27 @@ interface CategorySidebarProps {
   onOpenCategoryManager: () => void;
 }
 
-export function getCategoryEffectiveCount(deck: DeckList, cat: Category): number {
+export function getCategoryEffectiveCount(
+  deck: DeckList,
+  cat: Category,
+  turn: TurnContext = 'first'
+): number {
   if (cat.whatIfCount !== undefined && cat.whatIfCount !== null) {
     return cat.whatIfCount;
   }
-  return deck.main.filter((id) => (deck.cardCategories[id] ?? []).includes(cat.id)).length;
+  return getCategoryRealCount(deck, cat.id, turn);
 }
 
-export function getCategoryRealCount(deck: DeckList, catId: string): number {
-  return deck.main.filter((id) => (deck.cardCategories[id] ?? []).includes(catId)).length;
+export function getCategoryRealCount(
+  deck: DeckList,
+  catId: string,
+  turn: TurnContext = 'first'
+): number {
+  return deck.main.filter(
+    (id) =>
+      (deck.cardCategories[id] ?? []).includes(catId) &&
+      isScopeActiveForTurn(getCardCategoryScope(deck, id, catId), turn)
+  ).length;
 }
 
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({
@@ -27,6 +45,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
     decks,
     activeDeckAId,
     handSize,
+    turnOrder,
     selectedCategoryId,
     setSelectedCategoryId,
     setActiveTab,
@@ -97,7 +116,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
         <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-800/80">
           {deckSize > 0 &&
             deckA.categories.map((cat) => {
-              const k = getCategoryEffectiveCount(deckA, cat);
+              const k = getCategoryEffectiveCount(deckA, cat, turnOrder);
               const pct = Math.min(100, (k / Math.max(deckSize, 1)) * 100);
               if (pct <= 0) return null;
               return (
@@ -175,8 +194,10 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
 
         <div className="space-y-2.5">
           {deckA.categories.map((cat) => {
-            const realK = getCategoryRealCount(deckA, cat.id);
-            const effectiveK = getCategoryEffectiveCount(deckA, cat);
+            const realK = getCategoryRealCount(deckA, cat.id, turnOrder);
+            const otherTurn: TurnContext = turnOrder === 'first' ? 'second' : 'first';
+            const otherTurnK = getCategoryRealCount(deckA, cat.id, otherTurn);
+            const effectiveK = getCategoryEffectiveCount(deckA, cat, turnOrder);
             const isWhatIf = cat.whatIfCount !== undefined && cat.whatIfCount !== null;
             const stats = calculateSingleCategory(deckSize, effectiveK, handSize, cat.target);
             const isSelected = selectedCategoryId === cat.id;
@@ -238,6 +259,14 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                       >
                         <Sparkles className="h-2.5 w-2.5" />
                         What-If
+                      </span>
+                    )}
+                    {!isWhatIf && otherTurnK !== realK && (
+                      <span
+                        title={`Esta categoria tem ${otherTurnK} cópias indo ${otherTurn === 'first' ? '1º' : '2º'}`}
+                        className="font-mono-num rounded bg-slate-800 px-1 py-0.5 text-[9px] font-semibold text-slate-300 shrink-0"
+                      >
+                        {otherTurn === 'first' ? '1º:' : '2º:'} {otherTurnK}c
                       </span>
                     )}
                   </div>

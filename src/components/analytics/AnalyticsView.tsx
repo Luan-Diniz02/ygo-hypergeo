@@ -26,12 +26,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
     activeDeckBId,
     compareMode,
     handSize,
+    turnOrder,
     cardCache,
     selectedCategoryId,
     setSelectedCategoryId,
     setCompareMode,
     setActiveDeckB,
     setHandSize,
+    setTurnPreset,
     cloneAToB,
     swapDecksAB,
   } = useDeckStore();
@@ -68,8 +70,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
 
   const comparisonVerdict = useMemo(() => {
     if (!compareMode || !deckA || !deckB || deckA.id === deckB.id) return null;
-    return analyzeDeckComparisonImpact(deckA, deckB, handSize);
-  }, [compareMode, deckA, deckB, handSize]);
+    return analyzeDeckComparisonImpact(deckA, deckB, handSize, turnOrder);
+  }, [compareMode, deckA, deckB, handSize, turnOrder]);
 
   if (!deckA) return null;
 
@@ -114,7 +116,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
   const activeStatsA = activeCategory
     ? calculateSingleCategory(
         sizeA,
-        getCategoryEffectiveCount(deckA, activeCategory),
+        getCategoryEffectiveCount(deckA, activeCategory, turnOrder),
         handSize,
         activeCategory.target
       )
@@ -125,7 +127,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
     compareMode && deckB && activeCatB && activeCategory
       ? calculateSingleCategory(
           sizeB,
-          getCategoryEffectiveCount(deckB, activeCatB),
+          getCategoryEffectiveCount(deckB, activeCatB, turnOrder),
           handSize,
           activeCategory.target
         )
@@ -169,9 +171,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
             <span className="text-[11px] font-semibold text-slate-400">Mão Inicial (n):</span>
             <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
               <button
-                onClick={() => setHandSize(5)}
+                onClick={() => setTurnPreset('first')}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  handSize === 5
+                  turnOrder === 'first'
                     ? 'bg-amber-500 text-slate-950'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
@@ -179,10 +181,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
                 1º (5c)
               </button>
               <button
-                onClick={() => setHandSize(6)}
+                onClick={() => setTurnPreset('second')}
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  handSize === 6
-                    ? 'bg-amber-500 text-slate-950'
+                  turnOrder === 'second'
+                    ? 'bg-sky-500 text-slate-950'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -327,7 +329,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
 
             <div className="space-y-2.5">
               {deckA.categories.map((cat) => {
-                const kA = getCategoryEffectiveCount(deckA, cat);
+                const kA = getCategoryEffectiveCount(deckA, cat, turnOrder);
                 const statsA = calculateSingleCategory(sizeA, kA, handSize, cat.target);
                 const valA = getMetricValue(statsA, metricTab) * 100;
 
@@ -337,7 +339,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
                     ? getMetricValue(
                         calculateSingleCategory(
                           sizeB,
-                          getCategoryEffectiveCount(deckB, catB),
+                          getCategoryEffectiveCount(deckB, catB, turnOrder),
                           handSize,
                           cat.target
                         ),
@@ -449,6 +451,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
                 deck={deckA}
                 category={activeCategory}
                 handSize={handSize}
+                turnOrder={turnOrder}
               />
             </>
           )}
