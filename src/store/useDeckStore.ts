@@ -7,6 +7,7 @@ import {
   DeckList,
   DeckSection,
   EdoProSearchFilters,
+  SidePlan,
   TurnContext,
   TurnScope,
   YgoCard,
@@ -59,6 +60,7 @@ interface DeckStoreState {
   decks: DeckList[];
   activeDeckAId: string;
   activeDeckBId: string;
+  activeSidePlanId: string | null;
   compareMode: boolean;
   handSize: number;
   turnOrder: TurnContext;
@@ -81,6 +83,7 @@ interface DeckStoreState {
   setLocale: (locale: AppLocale) => void;
   setActiveDeckA: (id: string) => void;
   setActiveDeckB: (id: string) => void;
+  setActiveSidePlanId: (planId: string | null) => void;
   setCompareMode: (enabled: boolean) => void;
   setHandSize: (n: number) => void;
   setTurnPreset: (turn: TurnContext) => void;
@@ -95,7 +98,9 @@ interface DeckStoreState {
 
   createNewDeck: (name?: string) => void;
   duplicateDeck: (deckId: string, setAsCompareB?: boolean) => void;
-  createPostSideDeck: (deckId?: string) => void;
+  addSidePlan: (plan: Omit<SidePlan, 'id'>) => string;
+  updateSidePlan: (planId: string, patch: Partial<SidePlan>) => void;
+  deleteSidePlan: (planId: string) => void;
   importSharedDeck: (deck: DeckList) => Promise<void>;
   cloneAToB: () => void;
   swapDecksAB: () => void;
@@ -167,6 +172,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     decks: [],
     activeDeckAId: '',
     activeDeckBId: '',
+    activeSidePlanId: null,
     compareMode: false,
     handSize: 5,
     turnOrder: 'first',
@@ -268,6 +274,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       const deck = get().decks.find((d) => d.id === id);
       set({
         activeDeckAId: id,
+        activeSidePlanId: null,
         past: [],
         future: [],
         activeBrushCategoryId: null,
@@ -276,6 +283,20 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       });
     },
     setActiveDeckB: (id) => set({ activeDeckBId: id }),
+    setActiveSidePlanId: (planId) => {
+      const state = get();
+      const deck = state.decks.find((d) => d.id === state.activeDeckAId);
+      const plan = planId ? (deck?.sidePlans ?? []).find((p) => p.id === planId) : null;
+      set({
+        activeSidePlanId: plan ? plan.id : null,
+        ...(plan
+          ? {
+              turnOrder: plan.turnOrder,
+              handSize: plan.turnOrder === 'first' ? 5 : 6,
+            }
+          : {}),
+      });
+    },
     setCompareMode: (enabled) => set({ compareMode: enabled }),
     setHandSize: (n) => set({ handSize: Math.max(1, Math.min(20, Math.floor(n))) }),
     setTurnPreset: (turn) =>
@@ -362,38 +383,31 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       get().duplicateDeck(get().activeDeckAId, true);
     },
 
-    createPostSideDeck: (deckId) => {
-      const state = get();
-      const targetId = deckId ?? state.activeDeckAId;
-      const source = state.decks.find((d) => d.id === targetId);
-      if (!source) return;
-
-      const suffix = state.locale === 'en' ? '(Post-Side)' : '(Pós-Side)';
-      const baseName = source.name.replace(/\s*\((Pós-Side|Post-Side)\)\s*$/i, '').trim();
-      const cloned: DeckList = {
-        ...structuredClone(source),
-        id: uid('deck'),
-        name: `${baseName} ${suffix}`,
-        updatedAt: Date.now(),
-      };
-
-      set((s) => ({
-        decks: [cloned, ...s.decks],
-        activeDeckAId: cloned.id,
-        activeDeckBId: source.id,
-        compareMode: true,
-        selectedCategoryId: cloned.categories[0]?.id ?? null,
-        selectedCardId: cloned.main[0] ?? null,
-        past: [],
-        future: [],
+    addSidePlan: (plan) => {
+      const id = uid('sp');
+      const newPlan: SidePlan = { ...plan, id };
+      mutateActiveDeck((d) => ({
+        ...d,
+        sidePlans: [...(d.sidePlans ?? []), newPlan],
       }));
-      persistDeck(cloned);
-      get().pushToast(
-        'success',
-        state.locale === 'en'
-          ? `Post-Side variant created! Swap Main ↔ Side cards and open Analytics to compare with "${source.name}".`
-          : `Variação Pós-Side criada! Troque cartas Main ↔ Side e abra Análise para comparar com "${source.name}".`
-      );
+      return id;
+    },
+
+    updateSidePlan: (planId, patch) => {
+      mutateActiveDeck((d) => ({
+        ...d,
+        sidePlans: (d.sidePlans ?? []).map((p) => (p.id === planId ? { ...p, ...patch } : p)),
+      }));
+    },
+
+    deleteSidePlan: (planId) => {
+      mutateActiveDeck((d) => ({
+        ...d,
+        sidePlans: (d.sidePlans ?? []).filter((p) => p.id !== planId),
+      }));
+      if (get().activeSidePlanId === planId) {
+        set({ activeSidePlanId: null });
+      }
     },
 
     importSharedDeck: async (sharedDeck) => {

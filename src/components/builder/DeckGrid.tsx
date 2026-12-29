@@ -19,6 +19,7 @@ import { useT } from '../../i18n/translations';
 
 interface DeckGridProps {
   onOpenCategoryManager: () => void;
+  onOpenSidePlans: () => void;
 }
 
 interface DragPayload {
@@ -30,7 +31,10 @@ const CARD_ASPECT = 614 / 421; // ~1.45843 (standard YGO card height / width)
 const GRID_GAP_PX = 3;
 const LEFT_RAIL_WIDTH_PX = 50; // w-12 (48px) + border
 
-export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => {
+export const DeckGrid: React.FC<DeckGridProps> = ({
+  onOpenCategoryManager,
+  onOpenSidePlans,
+}) => {
   const {
     decks,
     activeDeckAId,
@@ -50,7 +54,6 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
     sortActiveDeck,
     shuffleActiveDeck,
     clearActiveDeck,
-    createPostSideDeck,
     undo,
     redo,
   } = useDeckStore();
@@ -408,12 +411,17 @@ export const DeckGrid: React.FC<DeckGridProps> = ({ onOpenCategoryManager }) => 
 
               <button
                 type="button"
-                onClick={() => createPostSideDeck(deckA.id)}
-                title={t.postSideTooltip}
+                onClick={onOpenSidePlans}
+                title={t.sidePlansTooltip}
                 className="ml-0.5 flex items-center gap-1 rounded border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-300 hover:bg-sky-500/20 transition-colors"
               >
                 <ArrowLeftRight className="h-3 w-3" />
-                <span className="hidden xl:inline">{t.postSideBtn}</span>
+                <span className="hidden xl:inline">{t.sidePlansBtn}</span>
+                {(deckA.sidePlans?.length ?? 0) > 0 && (
+                  <span className="font-mono-num rounded bg-sky-500/25 px-1 text-[9px] text-sky-200">
+                    {deckA.sidePlans!.length}
+                  </span>
+                )}
               </button>
             </div>
           </div>

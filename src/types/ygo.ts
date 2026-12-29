@@ -101,6 +101,16 @@ export interface CombinedScenario {
   clauses: ScenarioClause[];
 }
 
+export interface SidePlan {
+  id: string;
+  name: string;
+  turnOrder: TurnContext;
+  /** Card passcodes leaving the Main Deck (1 entry = 1 copy) */
+  outIds: number[];
+  /** Card passcodes entering from the Side Deck (1 entry = 1 copy) */
+  inIds: number[];
+}
+
 export interface DeckList {
   id: string;
   name: string;
@@ -117,6 +127,8 @@ export interface DeckList {
   cardCategoryScopes?: Record<string, TurnScope>;
   categories: Category[];
   scenarios: CombinedScenario[];
+  /** Neuron-style Side Deck swap plans per matchup */
+  sidePlans?: SidePlan[];
   updatedAt: number;
 }
 
@@ -214,7 +226,41 @@ export function normalizeDeckList(raw: unknown): DeckList {
     cardCategoryScopes: (d.cardCategoryScopes as Record<string, TurnScope>) ?? {},
     categories: (d.categories as Category[]) ?? [],
     scenarios: (d.scenarios as CombinedScenario[]) ?? [],
+    sidePlans: Array.isArray(d.sidePlans) ? (d.sidePlans as SidePlan[]) : [],
     updatedAt: Number(d.updatedAt ?? Date.now()),
+  };
+}
+
+/**
+ * Applies a Neuron-style Side Plan virtually onto a DeckList without duplicating
+ * or mutating the original deck: removes each copy in `outIds` from Main and appends `inIds`.
+ */
+export function applySidePlanToDeck(deck: DeckList, plan: SidePlan): DeckList {
+  const nextMain = [...deck.main];
+  const nextSide = [...deck.side];
+
+  for (const outId of plan.outIds) {
+    const idx = nextMain.indexOf(outId);
+    if (idx !== -1) {
+      nextMain.splice(idx, 1);
+      nextSide.push(outId);
+    }
+  }
+
+  for (const inId of plan.inIds) {
+    const idx = nextSide.indexOf(inId);
+    if (idx !== -1) {
+      nextSide.splice(idx, 1);
+      nextMain.push(inId);
+    }
+  }
+
+  return {
+    ...deck,
+    id: `${deck.id}::plan::${plan.id}`,
+    name: `${deck.name} · ${plan.name}`,
+    main: nextMain,
+    side: nextSide,
   };
 }
 

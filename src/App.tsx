@@ -5,6 +5,7 @@ import { TopBar } from './components/layout/TopBar';
 import { DeckBuilderView } from './components/builder/DeckBuilderView';
 import { YdkeModal } from './components/modals/YdkeModal';
 import { CategoryManagerModal } from './components/modals/CategoryManagerModal';
+import { SidePlanModal } from './components/modals/SidePlanModal';
 import { ToastContainer } from './components/shared/ToastContainer';
 import { decodeSharePayload, extractShareTokenFromHash } from './engine/shareLink';
 import { useT } from './i18n/translations';
@@ -43,6 +44,7 @@ export const App: React.FC = () => {
   const t = useT();
   const [ydkeModalOpen, setYdkeModalOpen] = useState(false);
   const [catManagerOpen, setCatManagerOpen] = useState(false);
+  const [sidePlanModalOpen, setSidePlanModalOpen] = useState(false);
 
   useEffect(() => {
     initStore();
@@ -82,6 +84,7 @@ export const App: React.FC = () => {
       if (e.key === 'Escape') {
         setYdkeModalOpen(false);
         setCatManagerOpen(false);
+        setSidePlanModalOpen(false);
         setActiveBrushCategoryId(null);
         return;
       }
@@ -119,16 +122,22 @@ export const App: React.FC = () => {
 
       <main className="flex-1">
         {activeTab === 'builder' && (
-          <DeckBuilderView onOpenCategoryManager={() => setCatManagerOpen(true)} />
+          <DeckBuilderView
+            onOpenCategoryManager={() => setCatManagerOpen(true)}
+            onOpenSidePlans={() => setSidePlanModalOpen(true)}
+          />
         )}
         {activeTab === 'analytics' && (
           <Suspense fallback={<TabFallback />}>
-            <AnalyticsView onOpenCategoryManager={() => setCatManagerOpen(true)} />
+            <AnalyticsView
+              onOpenCategoryManager={() => setCatManagerOpen(true)}
+              onOpenSidePlans={() => setSidePlanModalOpen(true)}
+            />
           </Suspense>
         )}
         {activeTab === 'testhand' && (
           <Suspense fallback={<TabFallback />}>
-            <TestHandView />
+            <TestHandView onOpenSidePlans={() => setSidePlanModalOpen(true)} />
           </Suspense>
         )}
       </main>
@@ -150,6 +159,7 @@ export const App: React.FC = () => {
 
       <YdkeModal open={ydkeModalOpen} onClose={() => setYdkeModalOpen(false)} />
       <CategoryManagerModal open={catManagerOpen} onClose={() => setCatManagerOpen(false)} />
+      <SidePlanModal open={sidePlanModalOpen} onClose={() => setSidePlanModalOpen(false)} />
       <ToastContainer />
     </div>
   );

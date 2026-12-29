@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeftRight,
   Check,
   ChevronDown,
   Copy,
@@ -19,7 +18,6 @@ export const DeckManagerPopover: React.FC = () => {
     setActiveDeckA,
     createNewDeck,
     duplicateDeck,
-    createPostSideDeck,
     renameDeck,
     deleteDeck,
   } = useDeckStore();
@@ -161,17 +159,6 @@ export const DeckManagerPopover: React.FC = () => {
                     </div>
                   ) : !isEditing ? (
                     <div className="flex items-center gap-0.5 shrink-0">
-                      <button
-                        type="button"
-                        title={t.postSideDeck}
-                        onClick={() => {
-                          createPostSideDeck(d.id);
-                          setOpen(false);
-                        }}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-emerald-300"
-                      >
-                        <ArrowLeftRight className="h-3.5 w-3.5" />
-                      </button>
                       <button
                         type="button"
                         title={t.renameDeck}

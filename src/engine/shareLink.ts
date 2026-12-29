@@ -7,6 +7,7 @@ import {
   DeckList,
   ScenarioClause,
   ScenarioCondition,
+  SidePlan,
   TurnScope,
   normalizeDeckList,
 } from '../types/ygo';
@@ -23,6 +24,12 @@ interface CompactSharePayload {
   sc?: Array<{
     n: string;
     cl: Array<Array<[number, ComparisonOperator, number]>>; // OR of AND clauses
+  }>;
+  sp?: Array<{
+    n: string;
+    t: 'f' | 's';
+    o: number[];
+    i: number[];
   }>;
 }
 
@@ -126,6 +133,15 @@ export async function encodeSharePayload(deck: DeckList): Promise<string> {
     }
   }
 
+  const compactSidePlans: NonNullable<CompactSharePayload['sp']> = (deck.sidePlans ?? []).map(
+    (p) => ({
+      n: p.name,
+      t: p.turnOrder === 'second' ? 's' : 'f',
+      o: p.outIds,
+      i: p.inIds,
+    })
+  );
+
   const payload: CompactSharePayload = {
     v: 1,
     n: deck.name,
@@ -135,6 +151,7 @@ export async function encodeSharePayload(deck: DeckList): Promise<string> {
     m: compactMap,
     ...(compactScopes.length > 0 ? { s: compactScopes } : {}),
     ...(compactScenarios.length > 0 ? { sc: compactScenarios } : {}),
+    ...(compactSidePlans.length > 0 ? { sp: compactSidePlans } : {}),
   };
 
   const jsonBytes = new TextEncoder().encode(JSON.stringify(payload));
@@ -227,6 +244,14 @@ export async function decodeSharePayload(token: string): Promise<DeckList> {
     };
   });
 
+  const sidePlans: SidePlan[] = (parsed.sp ?? []).map((p, idx) => ({
+    id: `sp-sh-${stamp}-${idx}`,
+    name: p.n || `Plano ${idx + 1}`,
+    turnOrder: p.t === 's' ? 'second' : 'first',
+    outIds: Array.isArray(p.o) ? p.o : [],
+    inIds: Array.isArray(p.i) ? p.i : [],
+  }));
+
   return normalizeDeckList({
     id: `deck-sh-${stamp}-${Math.random().toString(36).slice(2, 6)}`,
     name: parsed.n?.trim() || 'Deck Compartilhado',
@@ -238,6 +263,7 @@ export async function decodeSharePayload(token: string): Promise<DeckList> {
     cardCategories,
     cardCategoryScopes,
     scenarios,
+    sidePlans,
     updatedAt: Date.now(),
   });
 }

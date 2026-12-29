@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeftRight, Copy, GitCompare, Minus, Plus, SlidersHorizontal } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
-import { getCategoryPolarity } from '../../types/ygo';
+import { applySidePlanToDeck, getCategoryPolarity } from '../../types/ygo';
+import { useT } from '../../i18n/translations';
 import { calculateSingleCategory } from '../../engine/hypergeometric';
 import {
   analyzeDeckComparisonImpact,
@@ -17,13 +18,18 @@ type MetricTab = 'atLeastTarget' | 'atLeastOne' | 'exactOne' | 'atLeastTwo' | 'z
 
 interface AnalyticsViewProps {
   onOpenCategoryManager: () => void;
+  onOpenSidePlans: () => void;
 }
 
-export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryManager }) => {
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
+  onOpenCategoryManager,
+  onOpenSidePlans,
+}) => {
   const {
     decks,
     activeDeckAId,
     activeDeckBId,
+    activeSidePlanId,
     compareMode,
     handSize,
     turnOrder,
@@ -33,20 +39,35 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
     setSelectedCategoryId,
     setCompareMode,
     setActiveDeckB,
+    setActiveSidePlanId,
     setHandSize,
     setTurnPreset,
     cloneAToB,
     swapDecksAB,
   } = useDeckStore();
 
+  const t = useT();
   const [metricTab, setMetricTab] = useState<MetricTab>('atLeastTarget');
 
   const deckA = decks.find((d) => d.id === activeDeckAId);
-  const deckB = decks.find((d) => d.id === activeDeckBId);
+  const rawDeckB = decks.find((d) => d.id === activeDeckBId);
+  const sidePlans = deckA?.sidePlans ?? [];
+  const activeSidePlan = activeSidePlanId
+    ? sidePlans.find((p) => p.id === activeSidePlanId) ?? null
+    : null;
+
+  const isSidePlanActive = Boolean(deckA && activeSidePlan);
+  const effectiveCompareMode = compareMode || isSidePlanActive;
+  const deckB = useMemo(() => {
+    if (deckA && activeSidePlan) {
+      return applySidePlanToDeck(deckA, activeSidePlan);
+    }
+    return rawDeckB;
+  }, [deckA, activeSidePlan, rawDeckB]);
 
   // Compute Main Deck card diff between Deck A and Deck B (added/removed in B relative to A)
   const deckDiff = useMemo(() => {
-    if (!compareMode || !deckA || !deckB || deckA.id === deckB.id) {
+    if (!effectiveCompareMode || !deckA || !deckB || deckA.id === deckB.id) {
       return { added: [], removed: [] };
     }
     const mapA = new Map<number, number>();
@@ -67,12 +88,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
       }
     }
     return { added, removed };
-  }, [compareMode, deckA, deckB, cardCache]);
+  }, [effectiveCompareMode, deckA, deckB, cardCache]);
 
   const comparisonVerdict = useMemo(() => {
-    if (!compareMode || !deckA || !deckB || deckA.id === deckB.id) return null;
+    if (!effectiveCompareMode || !deckA || !deckB || deckA.id === deckB.id) return null;
     return analyzeDeckComparisonImpact(deckA, deckB, handSize, turnOrder);
-  }, [compareMode, deckA, deckB, handSize, turnOrder]);
+  }, [effectiveCompareMode, deckA, deckB, handSize, turnOrder]);
 
   if (!deckA) return null;
 
@@ -125,7 +146,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
 
   const activeCatB = activeCategory ? findMatchingCatB(activeCategory) : null;
   const activeStatsB =
-    compareMode && deckB && activeCatB && activeCategory
+    effectiveCompareMode && deckB && activeCatB && activeCategory
       ? calculateSingleCategory(
           sizeB,
           getCategoryEffectiveCount(deckB, activeCatB, turnOrder),
@@ -139,32 +160,73 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
       {/* Contextual Analysis & Comparison Control Bar */}
       <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Segmented Mode Switcher: Individual vs Compare */}
-          <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
-            <button
-              type="button"
-              onClick={() => setCompareMode(false)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
-                !compareMode
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              {locale === 'en' ? 'Single Deck Analysis' : 'Análise Individual'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCompareMode(true)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
-                compareMode
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <GitCompare className="h-3.5 w-3.5" />
-              {locale === 'en' ? 'Compare Decks (A vs B)' : 'Comparar Decks (A vs B)'}
-            </button>
+          {/* Segmented Mode Switcher: Individual vs Compare + Side Plan */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setCompareMode(false);
+                  setActiveSidePlanId(null);
+                }}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
+                  !effectiveCompareMode
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                {locale === 'en' ? 'Single' : 'Individual'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSidePlanId(null);
+                  setCompareMode(true);
+                }}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
+                  compareMode && !isSidePlanActive
+                    ? 'bg-sky-500 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <GitCompare className="h-3.5 w-3.5" />
+                {locale === 'en' ? 'Compare (A vs B)' : 'Comparar (A vs B)'}
+              </button>
+            </div>
+
+            {/* Neuron-style Side Plan Quick Selector */}
+            <div className="flex items-center gap-1.5">
+              {sidePlans.length > 0 && (
+                <select
+                  aria-label={t.sidePlansBtn}
+                  value={activeSidePlanId ?? ''}
+                  onChange={(e) => setActiveSidePlanId(e.target.value || null)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer ${
+                    isSidePlanActive
+                      ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                      : 'border-slate-800 bg-[#0B0E17] text-slate-300'
+                  }`}
+                >
+                  <option value="" className="bg-[#111625] text-slate-200">
+                    {t.sidePlanNone}
+                  </option>
+                  {sidePlans.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-[#111625] text-slate-100">
+                      Side: {p.name} (-{p.outIds.length}/+{p.inIds.length})
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={onOpenSidePlans}
+                className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 transition-colors"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                <span>{t.sidePlansBtn}</span>
+              </button>
+            </div>
           </div>
 
           {/* Hand Size Selector (contextual to probability analysis) */}
@@ -204,51 +266,76 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
           </div>
         </div>
 
-        {/* Dedicated A vs B Comparison Workbench + Diff Summary */}
-        {compareMode && (
+        {/* Dedicated A vs B (or Pre-Side vs Post-Side) Comparison Workbench + Diff Summary */}
+        {effectiveCompareMode && (
           <div className="rounded-lg border border-sky-500/25 bg-[#0B0E17] p-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs">
                   <span className="h-2 w-2 rounded-full bg-amber-400" />
-                  <span className="font-bold text-amber-200">{deckA.name}</span>
+                  <span className="font-bold text-amber-200">
+                    {isSidePlanActive ? `${deckA.name} (Pré-Side)` : deckA.name}
+                  </span>
                   <span className="font-mono-num text-[11px] text-amber-300/80">({sizeA}c)</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={swapDecksAB}
-                  title="Inverter Deck A ↔ Deck B"
-                  className="rounded-lg border border-slate-700 bg-[#111625] p-1.5 text-slate-300 hover:border-sky-400 hover:text-sky-300 transition-colors"
-                >
-                  <ArrowLeftRight className="h-3.5 w-3.5" />
-                </button>
-
-                <div className="flex items-center gap-2 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-xs">
-                  <span className="h-2 w-2 rounded-full bg-sky-400" />
-                  <select
-                    aria-label="Selecionar Deck B para comparação"
-                    value={activeDeckBId}
-                    onChange={(e) => setActiveDeckB(e.target.value)}
-                    className="bg-transparent font-bold text-sky-200 focus:outline-none cursor-pointer"
+                {!isSidePlanActive && (
+                  <button
+                    type="button"
+                    onClick={swapDecksAB}
+                    title="Inverter Deck A ↔ Deck B"
+                    className="rounded-lg border border-slate-700 bg-[#111625] p-1.5 text-slate-300 hover:border-sky-400 hover:text-sky-300 transition-colors"
                   >
-                    {decks.map((d) => (
-                      <option key={d.id} value={d.id} className="bg-[#111625] text-slate-100">
-                        {d.name} ({d.main.length}c)
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+
+                {isSidePlanActive && activeSidePlan ? (
+                  <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    <span className="font-bold text-emerald-200">
+                      Pós-Side: {activeSidePlan.name}
+                    </span>
+                    <span className="font-mono-num text-[11px] text-emerald-300/80">({sizeB}c)</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-xs">
+                    <span className="h-2 w-2 rounded-full bg-sky-400" />
+                    <select
+                      aria-label="Selecionar Deck B para comparação"
+                      value={activeDeckBId}
+                      onChange={(e) => setActiveDeckB(e.target.value)}
+                      className="bg-transparent font-bold text-sky-200 focus:outline-none cursor-pointer"
+                    >
+                      {decks.map((d) => (
+                        <option key={d.id} value={d.id} className="bg-[#111625] text-slate-100">
+                          {d.name} ({d.main.length}c)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={cloneAToB}
-                className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25 transition-colors"
-              >
-                <Copy className="h-3.5 w-3.5" />
-                Criar Variação de A
-              </button>
+              {isSidePlanActive ? (
+                <button
+                  type="button"
+                  onClick={onOpenSidePlans}
+                  className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition-colors"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  Editar trocas
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={cloneAToB}
+                  className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25 transition-colors"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Criar Variação de A
+                </button>
+              )}
             </div>
 
             {/* Live Card Diff Strip (A -> B) */}
@@ -336,7 +423,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
 
                 const catB = findMatchingCatB(cat);
                 const valB =
-                  compareMode && deckB && catB
+                  effectiveCompareMode && deckB && catB
                     ? getMetricValue(
                         calculateSingleCategory(
                           sizeB,
@@ -382,12 +469,15 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
 
                       <div className="font-mono-num flex items-center gap-2 text-xs font-bold">
                         <span className="text-amber-300">
-                          {compareMode ? 'A: ' : ''}
+                          {effectiveCompareMode ? (isSidePlanActive ? 'Pré: ' : 'A: ') : ''}
                           {valA.toFixed(1)}%
                         </span>
                         {valB !== null && delta !== null && deltaImpact && (
                           <>
-                            <span className="text-sky-300">B: {valB.toFixed(1)}%</span>
+                            <span className="text-sky-300">
+                              {isSidePlanActive ? 'Pós: ' : 'B: '}
+                              {valB.toFixed(1)}%
+                            </span>
                             <span
                               title={
                                 deltaImpact.sentiment === 'positive'
@@ -418,7 +508,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
                           className="h-full rounded-full transition-all duration-300"
                           style={{
                             width: `${Math.min(100, valA)}%`,
-                            backgroundColor: compareMode ? '#F59E0B' : cat.color,
+                            backgroundColor: effectiveCompareMode ? '#F59E0B' : cat.color,
                           }}
                         />
                       </div>
@@ -443,9 +533,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
                 category={activeCategory}
                 statsA={activeStatsA}
                 statsB={activeStatsB}
-                deckAName={deckA.name}
+                deckAName={isSidePlanActive ? `${deckA.name} (Pré-Side)` : deckA.name}
                 deckBName={deckB?.name}
-                compareMode={compareMode}
+                compareMode={effectiveCompareMode}
               />
 
               <MarginalReturnChart

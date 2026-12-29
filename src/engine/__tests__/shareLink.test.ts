@@ -4,7 +4,7 @@ import {
   encodeSharePayload,
   extractShareTokenFromHash,
 } from '../shareLink';
-import { DeckList } from '../../types/ygo';
+import { DeckList, applySidePlanToDeck } from '../../types/ygo';
 
 describe('shareLink codec', () => {
   it('round-trips a full deck with exact slot order, categories, TurnScopes, and scenarios', async () => {
@@ -43,6 +43,15 @@ describe('shareLink codec', () => {
           ],
         },
       ],
+      sidePlans: [
+        {
+          id: 'sp1',
+          name: 'vs Maliss (2º)',
+          turnOrder: 'second',
+          outIds: [24224830],
+          inIds: [27204311],
+        },
+      ],
       updatedAt: 1700000000000,
     };
 
@@ -68,6 +77,16 @@ describe('shareLink codec', () => {
     expect(decoded.scenarios[0].name).toBe('Starter + Handtrap');
     expect(decoded.scenarios[0].clauses).toHaveLength(1);
     expect(decoded.scenarios[0].clauses[0].conditions).toHaveLength(2);
+    expect(decoded.sidePlans).toHaveLength(1);
+    expect(decoded.sidePlans?.[0].name).toBe('vs Maliss (2º)');
+    expect(decoded.sidePlans?.[0].outIds).toEqual([24224830]);
+    expect(decoded.sidePlans?.[0].inIds).toEqual([27204311]);
+
+    // Verify virtual Post-Side application
+    const postSide = applySidePlanToDeck(decoded, decoded.sidePlans![0]);
+    expect(postSide.main).not.toContain(24224830);
+    expect(postSide.main).toContain(27204311);
+    expect(postSide.main).toHaveLength(decoded.main.length);
   });
 
   it('extracts share token cleanly from URL hash', () => {

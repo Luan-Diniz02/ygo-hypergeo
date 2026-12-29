@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeftRight,
   CheckCircle2,
   Layers,
   Plus,
@@ -7,7 +8,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
-import { deckToCardEntries } from '../../types/ygo';
+import { applySidePlanToDeck, deckToCardEntries } from '../../types/ygo';
+import { useT } from '../../i18n/translations';
 import {
   TestHandState,
   diagnoseHand,
@@ -16,23 +18,39 @@ import {
 } from '../../engine/simulator';
 import { CardArtwork } from '../shared/CardArtwork';
 
-export const TestHandView: React.FC = () => {
+interface TestHandViewProps {
+  onOpenSidePlans?: () => void;
+}
+
+export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) => {
   const {
     decks,
     activeDeckAId,
+    activeSidePlanId,
     handSize,
     turnOrder,
     locale,
     cardCache,
     setTurnPreset,
+    setActiveSidePlanId,
     setSelectedCardId,
   } = useDeckStore();
 
-  const deckA = decks.find((d) => d.id === activeDeckAId);
+  const t = useT();
+  const baseDeckA = decks.find((d) => d.id === activeDeckAId);
+  const sidePlans = baseDeckA?.sidePlans ?? [];
+  const activeSidePlan = activeSidePlanId
+    ? sidePlans.find((p) => p.id === activeSidePlanId) ?? null
+    : null;
+  const deckA = useMemo(() => {
+    if (!baseDeckA) return undefined;
+    return activeSidePlan ? applySidePlanToDeck(baseDeckA, activeSidePlan) : baseDeckA;
+  }, [baseDeckA, activeSidePlan]);
+
   const [simState, setSimState] = useState<TestHandState>({ hand: [], remainingDeck: [] });
   const [handsDrawnCount, setHandsDrawnCount] = useState(0);
 
-  // Draw a fresh hand whenever active deck, turn order, or initial hand size changes
+  // Draw a fresh hand whenever active deck, side plan, turn order, or initial hand size changes
   useEffect(() => {
     if (!deckA) return;
     setSimState(drawNewTestHand(deckToCardEntries(deckA, turnOrder), handSize));
@@ -63,16 +81,49 @@ export const TestHandView: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-[#111625] p-4">
         <div>
           <h2 className="text-base font-bold text-white">
-            {locale === 'en' ? 'Test Hand Simulator' : 'Simulador de Mão Teste'} — {deckA.name}
+            {locale === 'en' ? 'Test Hand' : 'Testar Mão'} — {deckA.name}
           </h2>
           <p className="text-xs text-slate-400">
             {locale === 'en'
-              ? `Draw real hands from your Main Deck (${mainTotal} cards) and instantly see which categories and combined scenarios hit.`
-              : `Compre mãos reais do seu Main Deck (${mainTotal} cartas) e veja instantaneamente quais categorias e cenários combinados abriram.`}
+              ? `Draw real hands from your Main Deck (${mainTotal} cards) and check which categories and scenarios hit.`
+              : `Compre mãos do Main Deck (${mainTotal} cartas) e veja quais categorias e cenários abriram.`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {sidePlans.length > 0 && (
+            <select
+              aria-label={t.sidePlansBtn}
+              value={activeSidePlanId ?? ''}
+              onChange={(e) => setActiveSidePlanId(e.target.value || null)}
+              className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer ${
+                activeSidePlan
+                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                  : 'border-slate-800 bg-[#0B0E17] text-slate-300'
+              }`}
+            >
+              <option value="" className="bg-[#111625] text-slate-200">
+                {t.sidePlanNone}
+              </option>
+              {sidePlans.map((p) => (
+                <option key={p.id} value={p.id} className="bg-[#111625] text-slate-100">
+                  Side: {p.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {onOpenSidePlans && sidePlans.length === 0 && (
+            <button
+              type="button"
+              onClick={onOpenSidePlans}
+              className="flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              {t.sidePlansBtn}
+            </button>
+          )}
+
           <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
             <button
               onClick={() => setTurnPreset('first')}

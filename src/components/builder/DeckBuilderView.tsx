@@ -8,11 +8,15 @@ import { useT } from '../../i18n/translations';
 
 interface DeckBuilderViewProps {
   onOpenCategoryManager: () => void;
+  onOpenSidePlans: () => void;
 }
 
 type MobilePane = 'deck' | 'search' | 'inspector';
 
-export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({ onOpenCategoryManager }) => {
+export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
+  onOpenCategoryManager,
+  onOpenSidePlans,
+}) => {
   const [mobilePane, setMobilePane] = useState<MobilePane>('deck');
   const { selectedCardId, cardCache } = useDeckStore();
   const t = useT();
@@ -76,7 +80,10 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({ onOpenCategory
           mobilePane === 'deck' ? 'flex flex-col flex-1' : 'hidden'
         } lg:block lg:h-full lg:overflow-hidden min-w-0`}
       >
-        <DeckGrid onOpenCategoryManager={onOpenCategoryManager} />
+        <DeckGrid
+          onOpenCategoryManager={onOpenCategoryManager}
+          onOpenSidePlans={onOpenSidePlans}
+        />
       </div>
 
       {/* Right Column: Card Search Panel */}
