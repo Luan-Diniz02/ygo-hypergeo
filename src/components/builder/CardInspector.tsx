@@ -1,0 +1,170 @@
+import React from 'react';
+import { Plus, Tag } from 'lucide-react';
+import { useDeckStore } from '../../store/useDeckStore';
+import { CardArtwork } from '../shared/CardArtwork';
+import { getCardBanLimit } from '../../types/ygo';
+
+export const CardInspector: React.FC = () => {
+  const {
+    decks,
+    activeDeckAId,
+    selectedCardId,
+    cardCache,
+    toggleCardCategory,
+    addCardToDeck,
+  } = useDeckStore();
+
+  const deckA = decks.find((d) => d.id === activeDeckAId);
+  const card = selectedCardId ? cardCache[selectedCardId] : undefined;
+  const mainEntry = deckA?.main.find((e) => e.cardId === selectedCardId);
+
+  if (!card || !deckA) {
+    return (
+      <aside className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-800/80 bg-[#111625] p-6 text-center text-slate-500">
+        <p className="text-xs font-medium">
+          Clique ou passe o mouse sobre uma carta para ver os detalhes, atributos e atribuir categorias.
+        </p>
+      </aside>
+    );
+  }
+
+  const banLimit = getCardBanLimit(card, deckA.banlist);
+  const isMonster =
+    !card.type.toLowerCase().includes('spell') && !card.type.toLowerCase().includes('trap');
+
+  return (
+    <aside className="flex h-full flex-col gap-3 overflow-y-auto rounded-xl border border-slate-800/80 bg-[#111625] p-3">
+      {/* Card Art + Quick Add */}
+      <div className="mx-auto w-full max-w-[215px]">
+        <CardArtwork
+          card={card}
+          cardId={card.id}
+          banlist={deckA.banlist}
+          categories={deckA.categories}
+          assignedCategoryIds={mainEntry?.categoryIds ?? []}
+          showTooltipName={false}
+        />
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          onClick={() => addCardToDeck(card)}
+          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-amber-500/15 border border-amber-500/40 px-2.5 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/25 transition-colors"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Deck
+        </button>
+        <button
+          onClick={() => addCardToDeck(card, 'side')}
+          className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-sky-500/15 border border-sky-500/40 px-2.5 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition-colors"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Side
+        </button>
+      </div>
+
+      {/* Multi-tag Category Chips (only if card is in Main Deck) */}
+      <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+            <Tag className="h-3 w-3 text-amber-400" />
+            Categorias (Multi-Tag)
+          </span>
+          {mainEntry && (
+            <span className="font-mono-num text-[10px] font-semibold text-slate-400">
+              {mainEntry.count}x no Main
+            </span>
+          )}
+        </div>
+
+        {mainEntry ? (
+          <div className="flex flex-wrap gap-1.5">
+            {deckA.categories.map((cat) => {
+              const active = mainEntry.categoryIds.includes(cat.id);
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => toggleCardCategory(card.id, cat.id)}
+                  className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold transition-all ${
+                    active
+                      ? 'text-white shadow-sm'
+                      : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                  }`}
+                  style={
+                    active
+                      ? {
+                          borderColor: cat.color,
+                          backgroundColor: `${cat.color}26`,
+                        }
+                      : undefined
+                  }
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                  <span>{cat.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-[11px] text-slate-500">
+            Adicione esta carta ao Main Deck para atribuir categorias de probabilidade.
+          </p>
+        )}
+      </div>
+
+      {/* EDOPro-style Card Info Box */}
+      <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-3 text-xs leading-relaxed">
+        <h3 className="text-sm font-bold text-white mb-1">{card.name}</h3>
+        <div className="font-mono-num space-y-0.5 text-[11px] text-amber-300/90 mb-2">
+          <div>
+            [{card.type}] {card.attribute ? `${card.attribute} ` : ''}
+            {card.race}
+          </div>
+          {isMonster && (
+            <div className="text-sky-300">
+              {card.linkval !== undefined
+                ? `[LINK-${card.linkval}]`
+                : card.level !== undefined
+                  ? `[★${card.level}]`
+                  : ''}{' '}
+              {card.scale !== undefined ? `[Scale ${card.scale}] ` : ''}
+              ATK/{card.atk ?? '?'}
+              {card.def !== undefined ? ` DEF/${card.def}` : ''}
+            </div>
+          )}
+          {card.archetype && (
+            <div className="text-emerald-300/90">Arquétipo: {card.archetype}</div>
+          )}
+          <div className="text-slate-400">
+            [{card.id}] · {deckA.banlist.toUpperCase()}:{' '}
+            <span
+              className={
+                banLimit === 0
+                  ? 'text-rose-400 font-bold'
+                  : banLimit === 1
+                    ? 'text-amber-400 font-bold'
+                    : banLimit === 2
+                      ? 'text-yellow-300 font-bold'
+                      : 'text-slate-300'
+              }
+            >
+              {banLimit === 0
+                ? 'Banida'
+                : banLimit === 1
+                  ? 'Limitada (1)'
+                  : banLimit === 2
+                    ? 'Semi-Limitada (2)'
+                    : 'Ilimitada (3)'}
+            </span>
+          </div>
+        </div>
+        <p className="whitespace-pre-line text-[11px] text-slate-300 border-t border-slate-800/80 pt-2">
+          {card.desc}
+        </p>
+      </div>
+    </aside>
+  );
+};

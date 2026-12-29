@@ -1,0 +1,296 @@
+import React, { useState } from 'react';
+import { Plus, RotateCcw, Sparkles, X } from 'lucide-react';
+import { useDeckStore } from '../../store/useDeckStore';
+import { Category, DeckList } from '../../types/ygo';
+import { calculateSingleCategory } from '../../engine/hypergeometric';
+import { CATEGORY_PRESET_COLORS } from '../../services/sampleDecks';
+
+export function getCategoryEffectiveCount(deck: DeckList, cat: Category): number {
+  if (cat.whatIfCount !== undefined && cat.whatIfCount !== null) {
+    return cat.whatIfCount;
+  }
+  return deck.main.reduce(
+    (sum, entry) => (entry.categoryIds.includes(cat.id) ? sum + entry.count : sum),
+    0
+  );
+}
+
+export function getCategoryRealCount(deck: DeckList, catId: string): number {
+  return deck.main.reduce(
+    (sum, entry) => (entry.categoryIds.includes(catId) ? sum + entry.count : sum),
+    0
+  );
+}
+
+export const CategorySidebar: React.FC = () => {
+  const {
+    decks,
+    activeDeckAId,
+    handSize,
+    selectedCategoryId,
+    setSelectedCategoryId,
+    setActiveTab,
+    addCategory,
+    updateCategory,
+    deleteCategory,
+  } = useDeckStore();
+
+  const deckA = decks.find((d) => d.id === activeDeckAId);
+  const [newCatName, setNewCatName] = useState('');
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  if (!deckA) return null;
+
+  const deckSize = deckA.main.reduce((sum, e) => sum + e.count, 0);
+  const categorizedUniqueCopies = deckA.main.reduce(
+    (sum, e) => (e.categoryIds.length > 0 ? sum + e.count : sum),
+    0
+  );
+
+  const hasAnyWhatIf = deckA.categories.some(
+    (c) => c.whatIfCount !== undefined && c.whatIfCount !== null
+  );
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCatName.trim()) return;
+    addCategory(newCatName.trim());
+    setNewCatName('');
+    setShowAddForm(false);
+  };
+
+  return (
+    <aside className="flex flex-col gap-3">
+      {/* Deck Coverage Summary Card */}
+      <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-4">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Deck A (Ativo)
+            </span>
+            <h2 className="text-sm font-bold text-white leading-snug">{deckA.name}</h2>
+          </div>
+          <div className="text-right">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Cartas (N)
+            </span>
+            <div className="font-mono-num text-lg font-extrabold text-amber-400 leading-none mt-0.5">
+              {deckSize}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] mb-1.5">
+          <span className="text-slate-400">
+            <strong className="text-slate-200">{categorizedUniqueCopies}</strong> / {deckSize}{' '}
+            cartas categorizadas
+          </span>
+          <button
+            onClick={() => setActiveTab('testhand')}
+            className="font-semibold text-amber-400 hover:text-amber-300 transition-colors"
+          >
+            Mão Teste →
+          </button>
+        </div>
+
+        {/* Segmented Coverage Bar */}
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-800/80">
+          {deckSize > 0 &&
+            deckA.categories.map((cat) => {
+              const k = getCategoryEffectiveCount(deckA, cat);
+              const pct = Math.min(100, (k / Math.max(deckSize, 1)) * 100);
+              if (pct <= 0) return null;
+              return (
+                <div
+                  key={cat.id}
+                  title={`${cat.name}: ${k} cartas`}
+                  style={{ width: `${pct}%`, backgroundColor: cat.color }}
+                  className="h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full opacity-90"
+                />
+              );
+            })}
+        </div>
+      </div>
+
+      {/* Categories List */}
+      <div className="rounded-xl border border-slate-800/80 bg-[#111625] p-3.5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Categorias
+            </h3>
+            <span className="font-mono-num rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+              {deckA.categories.length}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {hasAnyWhatIf && (
+              <button
+                onClick={() =>
+                  deckA.categories.forEach((c) => updateCategory(c.id, { whatIfCount: null }))
+                }
+                title="Restaurar contagens reais do deck (desativar simulações What-If)"
+                className="flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[10px] font-semibold text-sky-300 hover:bg-sky-500/20"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset What-If
+              </button>
+            )}
+            <button
+              onClick={() => setShowAddForm(!showAddForm)}
+              className="flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Categoria
+            </button>
+          </div>
+        </div>
+
+        {showAddForm && (
+          <form onSubmit={handleCreate} className="mb-3 flex gap-1.5">
+            <input
+              type="text"
+              autoFocus
+              placeholder="Ex: Boardbreakers, Techs..."
+              value={newCatName}
+              onChange={(e) => setNewCatName(e.target.value)}
+              className="flex-1 rounded-lg border border-slate-700 bg-[#0B0E17] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+            >
+              Criar
+            </button>
+          </form>
+        )}
+
+        <div className="space-y-2.5">
+          {deckA.categories.map((cat) => {
+            const realK = getCategoryRealCount(deckA, cat.id);
+            const effectiveK = getCategoryEffectiveCount(deckA, cat);
+            const isWhatIf = cat.whatIfCount !== undefined && cat.whatIfCount !== null;
+            const stats = calculateSingleCategory(deckSize, effectiveK, handSize, cat.target);
+            const isSelected = selectedCategoryId === cat.id;
+
+            return (
+              <div
+                key={cat.id}
+                onClick={() => setSelectedCategoryId(cat.id)}
+                className={`rounded-xl border p-3 transition-all cursor-pointer ${
+                  isSelected
+                    ? 'border-amber-500/60 bg-[#171E31] shadow-md'
+                    : 'border-slate-800/80 bg-[#0C101C] hover:border-slate-700'
+                }`}
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <button
+                      type="button"
+                      title="Trocar cor da categoria"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const idx = CATEGORY_PRESET_COLORS.indexOf(cat.color);
+                        const nextColor =
+                          CATEGORY_PRESET_COLORS[(idx + 1) % CATEGORY_PRESET_COLORS.length];
+                        updateCategory(cat.id, { color: nextColor });
+                      }}
+                      className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white/10 hover:scale-110 transition-transform"
+                      style={{ backgroundColor: cat.color }}
+                    />
+                    <span className="truncate text-xs font-bold text-slate-100">{cat.name}</span>
+                    {isWhatIf && (
+                      <span
+                        title={`Simulação What-If ativa (real no deck: ${realK})`}
+                        className="flex items-center gap-0.5 rounded bg-sky-500/20 px-1 py-0.5 text-[9px] font-bold text-sky-300"
+                      >
+                        <Sparkles className="h-2.5 w-2.5" />
+                        What-If
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className="font-mono-num text-xs font-extrabold"
+                      style={{ color: cat.color }}
+                    >
+                      {(stats.atLeastTarget * 100).toFixed(1)}%
+                    </span>
+                    <button
+                      type="button"
+                      title="Excluir categoria"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteCategory(cat.id);
+                      }}
+                      className="text-slate-500 hover:text-rose-400 transition-colors"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Slider (What-If simulation) + K & Target inputs */}
+                <div
+                  className="flex items-center gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(deckSize, 40)}
+                    value={effectiveK}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      updateCategory(cat.id, {
+                        whatIfCount: val === realK ? null : val,
+                      });
+                    }}
+                    className="flex-1 h-1.5 cursor-pointer"
+                  />
+
+                  <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                    <span>K:</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={Math.max(deckSize, 60)}
+                      aria-label={`Cópias em ${cat.name}`}
+                      value={effectiveK}
+                      onChange={(e) => {
+                        const val = Math.max(0, Number(e.target.value) || 0);
+                        updateCategory(cat.id, {
+                          whatIfCount: val === realK ? null : val,
+                        });
+                      }}
+                      className="font-mono-num w-11 rounded border border-slate-700 bg-[#0B0E17] px-1 py-0.5 text-center text-xs font-bold text-white focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                    <span>k≥</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={handSize}
+                      aria-label={`Alvo mínimo de ${cat.name}`}
+                      value={cat.target}
+                      onChange={(e) =>
+                        updateCategory(cat.id, {
+                          target: Math.max(1, Math.min(handSize, Number(e.target.value) || 1)),
+                        })
+                      }
+                      className="font-mono-num w-10 rounded border border-slate-700 bg-[#0B0E17] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </aside>
+  );
+};
