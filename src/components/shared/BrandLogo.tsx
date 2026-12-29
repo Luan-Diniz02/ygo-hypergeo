@@ -5,8 +5,9 @@ interface BrandLogoProps {
 }
 
 /**
- * Minimalist 5-card Opening Hand emblem inspired by the real Yu-Gi-Oh! card back,
- * using the app's palette (#0B0E17 navy, #F59E0B amber, #10B981 emerald).
+ * Official YGO HyperGeo Studio emblem:
+ * Minimalist Yu-Gi-Oh! card back (vortex + dark oval in amber) paired with
+ * an emerald isometric die representing Going 1st/2nd and opening-hand probability.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({ className = 'h-7 w-7' }) => (
   <svg
@@ -16,39 +17,29 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ className = 'h-7 w-7' }) =
     className={className}
     aria-hidden="true"
   >
-    {/* Dark Navy App Tile */}
     <rect x="2" y="2" width="60" height="60" rx="14" fill="#0B0E17" stroke="#1E293B" strokeWidth="1.5" />
 
-    {/* Card 1 (Far Left) */}
-    <g transform="rotate(-24 32 60.5)">
-      <rect x="23" y="18.5" width="18" height="26" rx="2.4" fill="#121726" stroke="#B45309" strokeWidth="1.6" />
-      <ellipse cx="32" cy="31.5" rx="3.4" ry="5.5" fill="#0B0E17" stroke="#B45309" strokeOpacity="0.45" strokeWidth="1" />
+    {/* Minimalist YGO Card Back behind the die */}
+    <g transform="rotate(-10 27 28)">
+      <rect x="14" y="9" width="26" height="38" rx="3.5" fill="#131929" stroke="#F59E0B" strokeWidth="2.2" />
+      <rect x="16.8" y="11.8" width="20.4" height="32.4" rx="1.8" stroke="#F59E0B" strokeOpacity="0.28" strokeWidth="1" />
+      <path d="M18.5 21.5C21.5 15.5 31 14.5 35.5 19.5" stroke="#F59E0B" strokeOpacity="0.6" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M19.5 17C23.5 13 31 12.8 35.2 16" stroke="#D97706" strokeOpacity="0.4" strokeWidth="1.1" strokeLinecap="round" />
+      <path d="M21 39.5C18.5 36.5 17.8 31.5 19 26.5" stroke="#F59E0B" strokeOpacity="0.45" strokeWidth="1.3" strokeLinecap="round" />
+      <ellipse cx="27" cy="28" rx="5.8" ry="9.4" fill="#0B0E17" stroke="#F59E0B" strokeOpacity="0.7" strokeWidth="1.3" />
     </g>
 
-    {/* Card 5 (Far Right) */}
-    <g transform="rotate(24 32 60.5)">
-      <rect x="23" y="18.5" width="18" height="26" rx="2.4" fill="#121726" stroke="#B45309" strokeWidth="1.6" />
-      <ellipse cx="32" cy="31.5" rx="3.4" ry="5.5" fill="#0B0E17" stroke="#B45309" strokeOpacity="0.45" strokeWidth="1" />
-    </g>
+    {/* Isometric Die in foreground */}
+    <path d="M36 22L49 29.5L36 37L23 29.5L36 22Z" fill="#182238" stroke="#10B981" strokeWidth="2" strokeLinejoin="round" />
+    <path d="M23 29.5L36 37V52L23 44.5V29.5Z" fill="#111827" stroke="#10B981" strokeWidth="2" strokeLinejoin="round" />
+    <path d="M49 29.5L36 37V52L49 44.5V29.5Z" fill="#0D1424" stroke="#10B981" strokeWidth="2" strokeLinejoin="round" />
 
-    {/* Card 2 (Mid Left) */}
-    <g transform="rotate(-12 32 60.5)">
-      <rect x="23" y="18.5" width="18" height="26" rx="2.4" fill="#151C2E" stroke="#D97706" strokeWidth="1.7" />
-      <ellipse cx="32" cy="31.5" rx="3.5" ry="5.8" fill="#0B0E17" stroke="#D97706" strokeOpacity="0.55" strokeWidth="1.1" />
-    </g>
-
-    {/* Card 4 (Mid Right) */}
-    <g transform="rotate(12 32 60.5)">
-      <rect x="23" y="18.5" width="18" height="26" rx="2.4" fill="#151C2E" stroke="#D97706" strokeWidth="1.7" />
-      <ellipse cx="32" cy="31.5" rx="3.5" ry="5.8" fill="#0B0E17" stroke="#D97706" strokeOpacity="0.55" strokeWidth="1.1" />
-    </g>
-
-    {/* Card 3 (Center Hero Card — Opening Hand Hit) */}
-    <g>
-      <rect x="22" y="14" width="20" height="29" rx="2.6" fill="#182034" stroke="#F59E0B" strokeWidth="2" />
-      <path d="M25.5 23.5C27.5 19.5 34.5 18.5 38.2 22.2" stroke="#F59E0B" strokeOpacity="0.55" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M38.5 33.5C36.5 37.5 29.5 38.5 25.8 34.8" stroke="#F59E0B" strokeOpacity="0.55" strokeWidth="1.2" strokeLinecap="round" />
-      <ellipse cx="32" cy="28.5" rx="4.2" ry="6.6" fill="#0B0E17" stroke="#10B981" strokeWidth="1.8" />
-    </g>
+    {/* Die pips */}
+    <circle cx="36" cy="29.5" r="2.1" fill="#F59E0B" />
+    <circle cx="27.2" cy="36.2" r="1.7" fill="#10B981" />
+    <circle cx="31.8" cy="44.2" r="1.7" fill="#10B981" />
+    <circle cx="40.2" cy="44.5" r="1.5" fill="#10B981" />
+    <circle cx="42.5" cy="40.5" r="1.5" fill="#10B981" />
+    <circle cx="44.8" cy="36.5" r="1.5" fill="#10B981" />
   </svg>
 );
