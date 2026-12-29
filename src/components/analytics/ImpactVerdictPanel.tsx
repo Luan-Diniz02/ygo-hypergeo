@@ -49,7 +49,7 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
           <div className="flex items-center gap-2">
             {styles.icon}
             <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-              Análise de Risco × Recompensa ({deckAName} → {deckBName})
+              Impacto ({deckAName} → {deckBName})
             </span>
           </div>
           <p className="text-xs text-slate-200 leading-relaxed">{verdict.summary}</p>
@@ -104,7 +104,7 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
           <div className="rounded-lg border border-rose-500/25 bg-[#0B0E17]/90 p-2.5">
             <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-300">
               <TrendingDown className="h-3.5 w-3.5" />
-              Riscos / Perdas ({verdict.risks.length})
+              Riscos ({verdict.risks.length})
             </div>
             {verdict.risks.length === 0 ? (
               <p className="text-[11px] text-slate-400">Nenhuma perda relevante acima de 1%.</p>

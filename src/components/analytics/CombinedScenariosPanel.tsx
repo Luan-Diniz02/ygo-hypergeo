@@ -154,7 +154,7 @@ export const CombinedScenariosPanel: React.FC = () => {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-            Mãos Combinadas (Cenários E / OU)
+            Mãos Combinadas
           </h3>
           <span
             title="Cálculo matemático EXATO por Programação Dinâmica Multi-Tag: mesmo se uma carta pertencer a duas categorias ao mesmo tempo (ex: Starter e Extender), ela não é contada em dobro."

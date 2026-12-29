@@ -26,22 +26,28 @@ interface MarginalReturnChartProps {
 }
 
 const ZONE_COLOR: Record<MarginalReturnPoint['zone'], string> = {
-  high_gain: '#10B981', // Emerald (High Gain)
-  sweet_spot: '#F59E0B', // Amber (Sweet Spot)
-  redundant: '#F43F5E', // Rose (Redundant / Saturated)
+  high_gain: '#10B981', // Emerald
+  sweet_spot: '#F59E0B', // Amber
+  redundant: '#F43F5E', // Rose
 };
 
-const ZONE_LABEL: Record<MarginalReturnPoint['zone'], string> = {
-  high_gain: 'Alto Ganho',
-  sweet_spot: 'Ponto Ótimo (Sweet Spot)',
-  redundant: 'Redundância / Saturação',
-};
+function getZoneLabel(zone: MarginalReturnPoint['zone'], isNegative: boolean): string {
+  if (isNegative) {
+    if (zone === 'high_gain') return 'Seguro';
+    if (zone === 'sweet_spot') return 'Atenção';
+    return 'Alto Risco';
+  }
+  if (zone === 'high_gain') return 'Alto Ganho';
+  if (zone === 'sweet_spot') return 'Ideal';
+  return 'Redundância';
+}
 
 interface CustomTooltipProps {
   active?: boolean;
   payload?: Array<{ payload: MarginalReturnPoint }>;
   target: number;
   mode: MarginalMode;
+  isNegative: boolean;
 }
 
 const MarginalTooltip: React.FC<CustomTooltipProps> = ({
@@ -49,46 +55,59 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
   payload,
   target,
   mode,
+  isNegative,
 }) => {
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0].payload;
 
   return (
-    <div className="rounded-lg border border-slate-600 bg-[#0F172A]/95 px-3 py-2.5 shadow-2xl backdrop-blur-md text-xs space-y-1.5 min-w-[215px]">
+    <div className="rounded-lg border border-slate-600 bg-[#0F172A]/95 px-3 py-2.5 shadow-2xl backdrop-blur-md text-xs space-y-1.5 min-w-[205px]">
       <div className="flex items-center justify-between border-b border-slate-700/80 pb-1">
         <span className="font-bold text-white">
-          K = {pt.kValue} cópias {pt.isCurrent ? '(Atual)' : ''}
+          K = {pt.kValue} {pt.isCurrent ? '(Atual)' : ''}
         </span>
         <span className="font-mono-num text-[11px] text-slate-300">Deck {pt.deckSize}c</span>
       </div>
 
       <div className="flex items-center justify-between">
-        <span className="text-slate-300">Chance de abrir ≥{target}</span>
+        <span className="text-slate-300">
+          {isNegative ? `Abrir ≥${target} Brick` : `Abrir ≥${target}`}
+        </span>
         <span className="font-mono-num font-bold text-white">
           {pt.probTargetPct.toFixed(1)}%
         </span>
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-slate-300">Ganho desta cópia (+1)</span>
-        <span
-          className="font-mono-num font-bold"
-          style={{ color: ZONE_COLOR[pt.zone] }}
-        >
-          +{pt.marginalGainPct.toFixed(2)}%
-        </span>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <span className="text-slate-300">Risco de excesso (≥{target + 1})</span>
-        <span className="font-mono-num font-bold text-sky-300">
-          {pt.excessRiskPct.toFixed(1)}%
-        </span>
-      </div>
+      {isNegative ? (
+        <div className="flex items-center justify-between">
+          <span className="text-slate-300">Mãos limpas (0 Bricks)</span>
+          <span className="font-mono-num font-bold text-emerald-300">
+            {(100 - pt.probTargetPct).toFixed(1)}%
+          </span>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between">
+            <span className="text-slate-300">Ganho desta cópia</span>
+            <span
+              className="font-mono-num font-bold"
+              style={{ color: ZONE_COLOR[pt.zone] }}
+            >
+              +{pt.marginalGainPct.toFixed(2)}%
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-slate-300">Excesso (≥{target + 1})</span>
+            <span className="font-mono-num font-bold text-sky-300">
+              {pt.excessRiskPct.toFixed(1)}%
+            </span>
+          </div>
+        </>
+      )}
 
       {mode === 'growN' && pt.avgDilutionPct !== 0 && (
         <div className="flex items-center justify-between">
-          <span className="text-slate-300">Diluição média (outras)</span>
+          <span className="text-slate-300">Diluição (outras)</span>
           <span
             className={`font-mono-num font-bold ${
               pt.avgDilutionPct < 0 ? 'text-rose-300' : 'text-emerald-300'
@@ -105,7 +124,9 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
           className="h-2 w-2 rounded-full shrink-0"
           style={{ backgroundColor: ZONE_COLOR[pt.zone] }}
         />
-        <span className="font-semibold text-slate-100">{ZONE_LABEL[pt.zone]}</span>
+        <span className="font-semibold text-slate-100">
+          {getZoneLabel(pt.zone, isNegative)}
+        </span>
       </div>
     </div>
   );
@@ -120,6 +141,8 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
 
   const deckSize = deck.main.length;
   const currentK = getCategoryEffectiveCount(deck, category);
+  const polarity = getCategoryPolarity(category);
+  const isNegative = polarity === 'negative';
 
   const otherDesirableCounts = useMemo(
     () =>
@@ -138,9 +161,10 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
         handSize,
         category.target,
         mode,
-        otherDesirableCounts
+        otherDesirableCounts,
+        polarity
       ),
-    [deckSize, currentK, handSize, category.target, mode, otherDesirableCounts]
+    [deckSize, currentK, handSize, category.target, mode, otherDesirableCounts, polarity]
   );
 
   const chartData = analysis.points.map((pt) => ({
@@ -153,17 +177,20 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-100">
-            Retorno Marginal & Ponto de Redundância — {category.name}
+            {isNegative ? `Risco de Bricks — ${category.name}` : `Curva de Consistência — ${category.name}`}
           </h3>
           <span
-            title="Mostra o ganho de cada cópia extra adicionada vs o risco de abrir cópias excedentes na mão. Verde: Alto ganho (≥2.5%/carta) · Âmbar: Sweet Spot (1%–2.5%) · Vermelho: Redundância (<1%/carta ou ≥42% de chance de excesso)."
+            title={
+              isNegative
+                ? 'Quanto menor o número de Bricks, melhor. Seguro: ≤25% de chance de abrir · Atenção: 25%–40% · Alto Risco: >40%.'
+                : 'Avalia o ganho de cada cópia extra. Alto Ganho: ≥3%/carta · Ideal: 1.6%–3%/carta (12–15 cópias em 40c) · Redundância: <1.6%/carta.'
+            }
             className="cursor-help text-slate-400 hover:text-amber-300"
           >
             <HelpCircle className="h-3.5 w-3.5" />
           </span>
         </div>
 
-        {/* Mode Toggle: Fixed N vs Grow Deck (+N) */}
         <div className="flex items-center rounded-lg border border-slate-800 bg-[#0B0E17] p-0.5">
           <button
             type="button"
@@ -174,7 +201,7 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
                 : 'text-slate-300 hover:text-white'
             }`}
           >
-            Manter N fixo (Troca)
+            Manter N fixo
           </button>
           <button
             type="button"
@@ -190,72 +217,95 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
         </div>
       </div>
 
-      {/* 3 Actionable Decision Cards */}
+      {/* 3 Slim Decision Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
-          <div className="text-[11px] text-slate-300">Posição Atual (K = {analysis.currentK})</div>
+          <div className="text-[11px] text-slate-300">
+            {isNegative ? `Risco Atual (K=${analysis.currentK})` : `Atual (K=${analysis.currentK})`}
+          </div>
           <div className="mt-1 flex items-baseline justify-between">
             <span
               className="font-mono-num text-sm font-extrabold"
               style={{ color: ZONE_COLOR[analysis.currentPoint.zone] }}
             >
-              {ZONE_LABEL[analysis.currentPoint.zone]}
+              {getZoneLabel(analysis.currentPoint.zone, isNegative)}
             </span>
             <span className="font-mono-num text-xs text-slate-200">
-              +{analysis.currentPoint.marginalGainPct.toFixed(1)}%/c
+              {isNegative
+                ? `${analysis.currentPoint.probTargetPct.toFixed(1)}%`
+                : `+${analysis.currentPoint.marginalGainPct.toFixed(1)}%/c`}
             </span>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
-          <div className="text-[11px] text-slate-300">Sweet Spot Sugerido</div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span className="font-mono-num text-sm font-extrabold text-amber-300">
-              até {analysis.sweetSpotK} cópias
-            </span>
-            <span className="text-[11px] text-slate-400">melhor custo-benefício</span>
           </div>
         </div>
 
         <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
           <div className="text-[11px] text-slate-300">
-            Risco de Excesso (≥{analysis.target + 1} na mão)
+            {isNegative ? 'Limite Seguro' : 'Faixa Ideal'}
           </div>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="font-mono-num text-sm font-extrabold text-sky-300">
-              {analysis.currentPoint.excessRiskPct.toFixed(1)}%
+            <span
+              className={`font-mono-num text-sm font-extrabold ${
+                isNegative ? 'text-emerald-300' : 'text-amber-300'
+              }`}
+            >
+              {isNegative
+                ? `até ${analysis.sweetSpotK} cópias`
+                : analysis.idealRange
+                  ? `${analysis.idealRange[0]} a ${analysis.idealRange[1]} cópias`
+                  : `até ${analysis.sweetSpotK} cópias`}
             </span>
-            <span className="text-[11px] text-slate-400">
-              {analysis.redundancyStartK !== null
-                ? `Satura em K=${analysis.redundancyStartK}`
-                : 'Sem saturação'}
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-slate-800 bg-[#0B0E17] p-2.5">
+          <div className="text-[11px] text-slate-300">
+            {isNegative ? 'Mãos Limpas (0 Bricks)' : `Excesso (≥${analysis.target + 1})`}
+          </div>
+          <div className="mt-1 flex items-baseline justify-between">
+            <span
+              className={`font-mono-num text-sm font-extrabold ${
+                isNegative ? 'text-emerald-300' : 'text-sky-300'
+              }`}
+            >
+              {isNegative
+                ? `${(100 - analysis.currentPoint.probTargetPct).toFixed(1)}%`
+                : `${analysis.currentPoint.excessRiskPct.toFixed(1)}%`}
             </span>
+            {analysis.redundancyStartK !== null && (
+              <span className="text-[11px] text-slate-400">
+                {isNegative
+                  ? `Alto risco em ${analysis.redundancyStartK}+`
+                  : `Redundante em ${analysis.redundancyStartK}+`}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Legend */}
+      {/* Slim Legend */}
       <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-300">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
-          Alto Ganho (≥2.5%/c)
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          {isNegative ? 'Seguro' : 'Alto Ganho'}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />
-          Sweet Spot (1%–2.5%/c)
+          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          {isNegative ? 'Atenção' : 'Ideal'}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" />
-          Redundância (&lt;1%/c ou excesso ≥42%)
+          <span className="h-2 w-2 rounded-full bg-rose-500" />
+          {isNegative ? 'Alto Risco' : 'Redundância'}
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-4 bg-sky-400 inline-block" />
-          Linha: Risco de Excesso (≥{analysis.target + 1})
-        </span>
+        {!isNegative && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-3.5 bg-sky-400 inline-block" />
+            Excesso (≥{analysis.target + 1})
+          </span>
+        )}
       </div>
 
-      {/* Composed Chart */}
-      <div className="h-52 w-full">
+      {/* Chart */}
+      <div className="h-48 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
@@ -274,7 +324,13 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
             />
             <Tooltip
               cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
-              content={<MarginalTooltip target={analysis.target} mode={mode} />}
+              content={
+                <MarginalTooltip
+                  target={analysis.target}
+                  mode={mode}
+                  isNegative={isNegative}
+                />
+              }
             />
             <Bar dataKey="probTargetPct" radius={[4, 4, 0, 0]} maxBarSize={32}>
               {chartData.map((pt) => (
@@ -287,14 +343,16 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
                 />
               ))}
             </Bar>
-            <Line
-              type="monotone"
-              dataKey="excessRiskPct"
-              stroke="#38BDF8"
-              strokeWidth={2}
-              dot={{ r: 3, fill: '#38BDF8', strokeWidth: 0 }}
-              activeDot={{ r: 5, fill: '#7DD3FC' }}
-            />
+            {!isNegative && (
+              <Line
+                type="monotone"
+                dataKey="excessRiskPct"
+                stroke="#38BDF8"
+                strokeWidth={2}
+                dot={{ r: 3, fill: '#38BDF8', strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: '#7DD3FC' }}
+              />
+            )}
           </ComposedChart>
         </ResponsiveContainer>
       </div>

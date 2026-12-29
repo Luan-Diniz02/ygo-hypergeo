@@ -72,20 +72,33 @@ describe('Impact & Polarity Analysis Engine', () => {
     expect(verdict.dilutionNotes[0].categoryName).toBe('Handtraps');
   });
 
-  it('computes marginal return curve and detects redundancy zone accurately', () => {
-    // 40-card deck, 15 Starters, target >= 1, hand = 5
-    const fixed = analyzeMarginalReturns(40, 15, 5, 1, 'fixedN');
-    expect(fixed.points.length).toBeGreaterThan(5);
-    expect(fixed.currentPoint.kValue).toBe(15);
-    expect(fixed.currentPoint.probTargetPct).toBeCloseTo(91.7, 0);
-    // At K=15 in 40c, P(X>=2) is already > 60% so redundancy should be flagged
-    expect(fixed.redundancyStartK).not.toBeNull();
+  it('calibrates 12-15 as Ideal range in 40c and flags 16+ as Redundancy', () => {
+    const fixed = analyzeMarginalReturns(40, 12, 5, 1, 'fixedN', [], 'positive');
+    expect(fixed.idealRange).toEqual([12, 15]);
+    expect(fixed.redundancyStartK).toBe(16);
+
+    const k11 = fixed.points.find((p) => p.kValue === 11);
+    const k12 = fixed.points.find((p) => p.kValue === 12);
+    const k15 = fixed.points.find((p) => p.kValue === 15);
+    const k16 = fixed.points.find((p) => p.kValue === 16);
+    expect(k11?.zone).toBe('high_gain');
+    expect(k12?.zone).toBe('sweet_spot');
+    expect(k15?.zone).toBe('sweet_spot');
+    expect(k16?.zone).toBe('redundant');
 
     // Growing deck mode computes negative dilution on untouched 12-card category
-    const grow = analyzeMarginalReturns(40, 12, 5, 1, 'growN', [12]);
+    const grow = analyzeMarginalReturns(40, 12, 5, 1, 'growN', [12], 'positive');
     const plus4 = grow.points.find((p) => p.deltaK === 4);
     expect(plus4).toBeDefined();
     expect(plus4!.deckSize).toBe(44);
     expect(plus4!.avgDilutionPct).toBeLessThan(0);
+  });
+
+  it('inverts curve for Bricks (polarity=negative): 0-2 Safe, 3 Caution, 4+ High Risk (>40%)', () => {
+    const bricks = analyzeMarginalReturns(40, 6, 5, 1, 'fixedN', [], 'negative');
+    expect(bricks.points[0].kValue).toBe(0);
+    expect(bricks.sweetSpotK).toBe(2); // Safe limit <= 25% (23.7%)
+    expect(bricks.redundancyStartK).toBe(4); // 4 bricks in 40c = 42.7% (>40%)
+    expect(bricks.currentPoint.zone).toBe('redundant');
   });
 });

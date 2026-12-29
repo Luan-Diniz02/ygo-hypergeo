@@ -219,19 +219,28 @@ export interface MarginalReturnPoint {
 
 export interface MarginalReturnAnalysis {
   mode: MarginalMode;
+  polarity: CategoryPolarity;
   currentK: number;
   currentN: number;
   target: number;
   points: MarginalReturnPoint[];
   sweetSpotK: number;
+  idealRange: [number, number] | null;
   redundancyStartK: number | null;
   currentPoint: MarginalReturnPoint;
 }
 
 /**
  * Computes the Marginal Return & Redundancy curve for a category.
- * - `fixedN`: Keeps deck size N fixed (simulating swapping out other cards).
- * - `growN`: Increases deck size N + deltaK (simulating adding cards above current N, e.g., 40 -> 41 -> 42...).
+ * - For `positive`/`neutral` categories (Starters, Handtraps, Extenders):
+ *   - High Gain: marginal gain >= 3.0%/card
+ *   - Ideal (Sweet Spot): marginal gain in [1.6%, 3.0%) -> lands on 12-15 cards in 40c (30%-37.5%)
+ *   - Redundancy: marginal gain < 1.6%/card -> starts at 16+ cards in 40c
+ * - For `negative` categories (Bricks / Garnets):
+ *   - Simulates down to 0 copies and classifies by opening-brick risk P(X >= target):
+ *   - Safe (high_gain): <= 25% (0-2 bricks in 40c)
+ *   - Caution (sweet_spot): 25%-40% (3-4 bricks in 40c)
+ *   - High Risk (redundant): > 40% (5+ bricks in 40c)
  */
 export function analyzeMarginalReturns(
   baseN: number,
@@ -239,14 +248,22 @@ export function analyzeMarginalReturns(
   handSize: number,
   target: number,
   mode: MarginalMode,
-  otherDesirableCounts: number[] = []
+  otherDesirableCounts: number[] = [],
+  polarity: CategoryPolarity = 'positive'
 ): MarginalReturnAnalysis {
   const safeN = Math.max(handSize, baseN);
   const safeK = Math.max(0, Math.min(baseK, safeN));
   const safeTarget = Math.max(1, Math.min(handSize, target));
+  const isNegative = polarity === 'negative';
 
-  const minDelta = -Math.min(3, safeK);
-  const maxDelta = mode === 'fixedN' ? Math.min(8, safeN - safeK) : Math.min(8, 60 - safeN);
+  const minDelta = isNegative ? -safeK : -Math.min(4, safeK);
+  const maxDelta = isNegative
+    ? mode === 'fixedN'
+      ? Math.min(3, safeN - safeK)
+      : Math.min(3, 60 - safeN)
+    : mode === 'fixedN'
+      ? Math.min(8, safeN - safeK)
+      : Math.min(8, 60 - safeN);
 
   const points: MarginalReturnPoint[] = [];
 
@@ -258,7 +275,6 @@ export function analyzeMarginalReturns(
     const stats = calculateSingleCategory(nDeck, kVal, handSize, safeTarget);
     const probTargetPct = stats.atLeastTarget * 100;
 
-    // Marginal gain compared to having 1 fewer copy in this same mode
     const prevK = Math.max(0, kVal - 1);
     const prevN = mode === 'growN' ? Math.max(handSize, nDeck - 1) : nDeck;
     const prevProbPct =
@@ -267,14 +283,12 @@ export function analyzeMarginalReturns(
         : calculateSingleCategory(prevN, prevK, handSize, safeTarget).atLeastTarget * 100;
     const marginalGainPct = kVal === 0 ? 0 : probTargetPct - prevProbPct;
 
-    // Excess / redundancy risk: opening >= (target + 1) copies in the opening hand
     const excessTarget = safeTarget + 1;
     const excessRiskPct =
       excessTarget <= handSize
         ? calculateSingleCategory(nDeck, kVal, handSize, excessTarget).atLeastTarget * 100
         : 0;
 
-    // Average dilution on other desirable categories when deck size changes
     let avgDilutionPct = 0;
     if (mode === 'growN' && otherDesirableCounts.length > 0 && nDeck !== safeN) {
       let sumDiff = 0;
@@ -286,14 +300,16 @@ export function analyzeMarginalReturns(
       avgDilutionPct = sumDiff / otherDesirableCounts.length;
     }
 
-    // Zone classification
     let zone: MarginalZone;
-    if (kVal > 0 && (marginalGainPct < 1.0 || excessRiskPct >= 42)) {
-      zone = 'redundant';
-    } else if (marginalGainPct >= 2.5) {
-      zone = 'high_gain';
+    if (isNegative) {
+      if (probTargetPct <= 25) zone = 'high_gain'; // Safe
+      else if (probTargetPct <= 40) zone = 'sweet_spot'; // Caution
+      else zone = 'redundant'; // High Risk
     } else {
-      zone = 'sweet_spot';
+      if (kVal === 0) zone = 'high_gain';
+      else if (marginalGainPct >= 3.5) zone = 'high_gain';
+      else if (marginalGainPct >= 1.75) zone = 'sweet_spot';
+      else zone = 'redundant';
     }
 
     points.push({
@@ -309,15 +325,31 @@ export function analyzeMarginalReturns(
     });
   }
 
-  // Sweet spot: highest K that still offers meaningful gain without hitting redundancy
-  const nonRedundant = points.filter((p) => p.zone !== 'redundant');
-  const sweetSpotK =
-    nonRedundant.length > 0
-      ? nonRedundant[nonRedundant.length - 1].kValue
-      : points[0]?.kValue ?? safeK;
+  let sweetSpotK: number;
+  let idealRange: [number, number] | null = null;
+  let redundancyStartK: number | null;
 
-  const firstRedundant = points.find((p) => p.zone === 'redundant' && p.kValue >= safeK);
-  const redundancyStartK = firstRedundant ? firstRedundant.kValue : null;
+  if (isNegative) {
+    const safePoints = points.filter((p) => p.zone === 'high_gain');
+    sweetSpotK = safePoints.length > 0 ? safePoints[safePoints.length - 1].kValue : 0;
+    const firstHighRisk = points.find((p) => p.zone === 'redundant');
+    redundancyStartK = firstHighRisk ? firstHighRisk.kValue : null;
+  } else {
+    const idealPoints = points.filter((p) => p.zone === 'sweet_spot');
+    if (idealPoints.length > 0) {
+      idealRange = [idealPoints[0].kValue, idealPoints[idealPoints.length - 1].kValue];
+      sweetSpotK = idealPoints[idealPoints.length - 1].kValue;
+    } else {
+      const nonRedundant = points.filter((p) => p.zone !== 'redundant');
+      sweetSpotK =
+        nonRedundant.length > 0
+          ? nonRedundant[nonRedundant.length - 1].kValue
+          : points[0]?.kValue ?? safeK;
+    }
+    const firstRedundant = points.find((p) => p.zone === 'redundant');
+    redundancyStartK = firstRedundant ? firstRedundant.kValue : null;
+  }
+
   const currentPoint =
     points.find((p) => p.isCurrent) ??
     points[0] ?? {
@@ -334,11 +366,13 @@ export function analyzeMarginalReturns(
 
   return {
     mode,
+    polarity,
     currentK: safeK,
     currentN: safeN,
     target: safeTarget,
     points,
     sweetSpotK,
+    idealRange,
     redundancyStartK,
     currentPoint,
   };
