@@ -22,6 +22,7 @@ export const TestHandView: React.FC = () => {
     activeDeckAId,
     handSize,
     turnOrder,
+    locale,
     cardCache,
     setTurnPreset,
     setSelectedCardId,
@@ -62,11 +63,12 @@ export const TestHandView: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/80 bg-[#111625] p-4">
         <div>
           <h2 className="text-base font-bold text-white">
-            Simulador de Mão Teste — {deckA.name}
+            {locale === 'en' ? 'Test Hand Simulator' : 'Simulador de Mão Teste'} — {deckA.name}
           </h2>
           <p className="text-xs text-slate-400">
-            Compre mãos reais do seu Main Deck ({mainTotal} cartas) e veja instantaneamente quais
-            categorias e cenários combinados abriram.
+            {locale === 'en'
+              ? `Draw real hands from your Main Deck (${mainTotal} cards) and instantly see which categories and combined scenarios hit.`
+              : `Compre mãos reais do seu Main Deck (${mainTotal} cartas) e veja instantaneamente quais categorias e cenários combinados abriram.`}
           </p>
         </div>
 
@@ -80,7 +82,7 @@ export const TestHandView: React.FC = () => {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Indo 1º (5c)
+              {locale === 'en' ? 'Going 1st (5c)' : 'Indo 1º (5c)'}
             </button>
             <button
               onClick={() => setTurnPreset('second')}
@@ -90,7 +92,7 @@ export const TestHandView: React.FC = () => {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Indo 2º (6c)
+              {locale === 'en' ? 'Going 2nd (6c)' : 'Indo 2º (6c)'}
             </button>
           </div>
 
@@ -100,7 +102,7 @@ export const TestHandView: React.FC = () => {
             className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40 transition-colors"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Nova Mão
+            {locale === 'en' ? 'New Hand' : 'Nova Mão'}
           </button>
 
           <button
@@ -109,7 +111,7 @@ export const TestHandView: React.FC = () => {
             className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25 disabled:opacity-40 transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
-            Comprar +1
+            {locale === 'en' ? 'Draw +1' : 'Comprar +1'}
           </button>
         </div>
       </div>

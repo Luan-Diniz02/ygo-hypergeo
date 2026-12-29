@@ -1,30 +1,73 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useDeckStore } from './store/useDeckStore';
 import { TopBar } from './components/layout/TopBar';
 import { DeckBuilderView } from './components/builder/DeckBuilderView';
-import { AnalyticsView } from './components/analytics/AnalyticsView';
-import { TestHandView } from './components/testhand/TestHandView';
 import { YdkeModal } from './components/modals/YdkeModal';
 import { CategoryManagerModal } from './components/modals/CategoryManagerModal';
 import { ToastContainer } from './components/shared/ToastContainer';
+import { decodeSharePayload, extractShareTokenFromHash } from './engine/shareLink';
+import { useT } from './i18n/translations';
+
+const AnalyticsView = lazy(() =>
+  import('./components/analytics/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+
+const TestHandView = lazy(() =>
+  import('./components/testhand/TestHandView').then((m) => ({ default: m.TestHandView }))
+);
+
+const TabFallback: React.FC = () => {
+  const t = useT();
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2.5 text-slate-400">
+      <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
+      <span className="text-xs font-medium">{t.loadingModule}</span>
+    </div>
+  );
+};
 
 export const App: React.FC = () => {
   const {
     initialized,
     activeTab,
+    locale,
     initStore,
+    importSharedDeck,
+    pushToast,
     undo,
     redo,
     setActiveBrushCategoryId,
   } = useDeckStore();
 
+  const t = useT();
   const [ydkeModalOpen, setYdkeModalOpen] = useState(false);
   const [catManagerOpen, setCatManagerOpen] = useState(false);
 
   useEffect(() => {
     initStore();
   }, [initStore]);
+
+  // Auto-import shared deck link (#share=...) once store is initialized
+  useEffect(() => {
+    if (!initialized) return;
+    const token = extractShareTokenFromHash(window.location.hash);
+    if (!token) return;
+
+    // Clear hash immediately so refreshing won't re-import a duplicate
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+    decodeSharePayload(token)
+      .then((deck) => importSharedDeck(deck))
+      .catch((err) => {
+        pushToast(
+          'error',
+          locale === 'en'
+            ? `Invalid shared deck link: ${(err as Error).message}`
+            : `Link compartilhado inválido: ${(err as Error).message}`
+        );
+      });
+  }, [initialized, importSharedDeck, pushToast, locale]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -65,9 +108,7 @@ export const App: React.FC = () => {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B0E17] text-slate-300 gap-3">
         <Loader2 className="h-7 w-7 animate-spin text-amber-400" />
-        <p className="text-xs font-semibold tracking-wide">
-          Carregando YGO HyperGeo Studio...
-        </p>
+        <p className="text-xs font-semibold tracking-wide">{t.loadingApp}</p>
       </div>
     );
   }
@@ -81,10 +122,31 @@ export const App: React.FC = () => {
           <DeckBuilderView onOpenCategoryManager={() => setCatManagerOpen(true)} />
         )}
         {activeTab === 'analytics' && (
-          <AnalyticsView onOpenCategoryManager={() => setCatManagerOpen(true)} />
+          <Suspense fallback={<TabFallback />}>
+            <AnalyticsView onOpenCategoryManager={() => setCatManagerOpen(true)} />
+          </Suspense>
         )}
-        {activeTab === 'testhand' && <TestHandView />}
+        {activeTab === 'testhand' && (
+          <Suspense fallback={<TabFallback />}>
+            <TestHandView />
+          </Suspense>
+        )}
       </main>
+
+      {activeTab !== 'builder' && (
+        <footer className="border-t border-slate-800/70 bg-[#0A0D15] px-4 py-3 text-center text-[11px] text-slate-500">
+          YGO HyperGeo Studio · {t.footerDataVia}{' '}
+          <a
+            href="https://ygoprodeck.com/api-guide/"
+            target="_blank"
+            rel="noreferrer"
+            className="text-slate-400 underline decoration-slate-700 hover:text-amber-300"
+          >
+            YGOPRODeck API
+          </a>{' '}
+          · {t.footerDisclaimer}
+        </footer>
+      )}
 
       <YdkeModal open={ydkeModalOpen} onClose={() => setYdkeModalOpen(false)} />
       <CategoryManagerModal open={catManagerOpen} onClose={() => setCatManagerOpen(false)} />

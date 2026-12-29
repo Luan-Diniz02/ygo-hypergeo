@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   Check,
   ChevronDown,
   Copy,
@@ -9,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
+import { useT } from '../../i18n/translations';
 
 export const DeckManagerPopover: React.FC = () => {
   const {
@@ -17,10 +19,12 @@ export const DeckManagerPopover: React.FC = () => {
     setActiveDeckA,
     createNewDeck,
     duplicateDeck,
+    createPostSideDeck,
     renameDeck,
     deleteDeck,
   } = useDeckStore();
 
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -63,10 +67,10 @@ export const DeckManagerPopover: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-lg border border-slate-700/80 bg-[#131826] px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-amber-500/50 transition-colors"
+        className="flex items-center gap-2 rounded-lg border border-slate-700/80 bg-[#131826] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-amber-500/50 transition-colors"
       >
-        <FolderOpen className="h-3.5 w-3.5 text-amber-400" />
-        <span className="max-w-[180px] truncate">{activeDeck.name}</span>
+        <FolderOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+        <span className="max-w-[120px] sm:max-w-[170px] truncate">{activeDeck.name}</span>
         <span className="font-mono-num rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
           {activeDeck.main.length}c
         </span>
@@ -77,7 +81,7 @@ export const DeckManagerPopover: React.FC = () => {
         <div className="absolute right-0 mt-2 w-84 rounded-xl border border-slate-700/80 bg-[#111625] p-3 shadow-2xl z-50">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Meus Decks ({decks.length})
+              {t.myDecks} ({decks.length})
             </span>
           </div>
 
@@ -145,21 +149,32 @@ export const DeckManagerPopover: React.FC = () => {
                         }}
                         className="rounded bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-rose-400"
                       >
-                        Excluir
+                        {t.deleteConfirm}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
                         className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300"
                       >
-                        Não
+                        {t.no}
                       </button>
                     </div>
                   ) : !isEditing ? (
                     <div className="flex items-center gap-0.5 shrink-0">
                       <button
                         type="button"
-                        title="Renomear deck"
+                        title={t.postSideDeck}
+                        onClick={() => {
+                          createPostSideDeck(d.id);
+                          setOpen(false);
+                        }}
+                        className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-emerald-300"
+                      >
+                        <ArrowLeftRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title={t.renameDeck}
                         onClick={() => {
                           setEditingId(d.id);
                           setEditingName(d.name);
@@ -171,7 +186,7 @@ export const DeckManagerPopover: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        title="Duplicar deck"
+                        title={t.duplicateDeck}
                         onClick={() => {
                           duplicateDeck(d.id, false);
                           setOpen(false);
@@ -182,9 +197,7 @@ export const DeckManagerPopover: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        title={
-                          decks.length <= 1 ? 'Mantenha pelo menos 1 deck' : 'Excluir deck'
-                        }
+                        title={decks.length <= 1 ? t.keepOneDeck : t.deleteDeck}
                         disabled={decks.length <= 1}
                         onClick={() => setConfirmDeleteId(d.id)}
                         className="rounded p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-30"
@@ -201,7 +214,7 @@ export const DeckManagerPopover: React.FC = () => {
           <form onSubmit={handleCreate} className="flex gap-1.5 border-t border-slate-800 pt-2.5">
             <input
               type="text"
-              placeholder="Nome do novo deck..."
+              placeholder={t.newDeckPlaceholder}
               value={newDeckName}
               onChange={(e) => setNewDeckName(e.target.value)}
               className="flex-1 rounded-lg border border-slate-700 bg-[#0B0E17] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
@@ -211,7 +224,7 @@ export const DeckManagerPopover: React.FC = () => {
               className="flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
             >
               <Plus className="h-3.5 w-3.5" />
-              Novo
+              {t.newBtn}
             </button>
           </form>
         </div>

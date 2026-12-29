@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Check, Copy, Download, FileUp, Link2, X } from 'lucide-react';
+import { Check, Copy, Download, FileUp, Link2, Share2, X } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import {
   decodeYdke,
@@ -7,6 +7,8 @@ import {
   exportYdkFile,
   parseYdkFile,
 } from '../../engine/ydke';
+import { buildShareUrl } from '../../engine/shareLink';
+import { useT } from '../../i18n/translations';
 
 interface YdkeModalProps {
   open: boolean;
@@ -14,13 +16,15 @@ interface YdkeModalProps {
 }
 
 export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
-  const { decks, activeDeckAId, importDeckIds, pushToast } = useDeckStore();
+  const { decks, activeDeckAId, locale, importDeckIds, pushToast } = useDeckStore();
+  const t = useT();
   const deckA = decks.find((d) => d.id === activeDeckAId);
 
   const [ydkeInput, setYdkeInput] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedYdke, setCopiedYdke] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const currentYdke = useMemo(() => {
@@ -28,7 +32,6 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
     return encodeYdke(deckA.main, deckA.extra, deckA.side);
   }, [deckA]);
 
-  // Live preview of pasted YDKE (Nielsen #5: Error prevention)
   const preview = useMemo(() => {
     if (!ydkeInput.trim()) return null;
     try {
@@ -41,14 +44,44 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
 
   if (!open || !deckA) return null;
 
+  const handleCopyShareLink = async () => {
+    try {
+      const url = await buildShareUrl(deckA);
+      await navigator.clipboard.writeText(url);
+      setCopiedShare(true);
+      pushToast(
+        'success',
+        locale === 'en'
+          ? 'Shareable link copied (includes tags, TurnScopes & scenarios)!'
+          : 'Link compartilhável copiado (inclui tags, turnos e cenários)!'
+      );
+      setTimeout(() => setCopiedShare(false), 2200);
+    } catch {
+      pushToast(
+        'error',
+        locale === 'en'
+          ? 'Could not copy share link automatically.'
+          : 'Não foi possível copiar o link automaticamente.'
+      );
+    }
+  };
+
   const handleCopyYdke = async () => {
     try {
       await navigator.clipboard.writeText(currentYdke);
-      setCopied(true);
-      pushToast('success', 'Link YDKE copiado para a área de transferência!');
-      setTimeout(() => setCopied(false), 2000);
+      setCopiedYdke(true);
+      pushToast(
+        'success',
+        locale === 'en' ? 'YDKE link copied to clipboard!' : 'Link YDKE copiado para a área de transferência!'
+      );
+      setTimeout(() => setCopiedYdke(false), 2000);
     } catch {
-      pushToast('error', 'Não foi possível copiar automaticamente. Selecione e copie o texto.');
+      pushToast(
+        'error',
+        locale === 'en'
+          ? 'Could not copy automatically. Select and copy the text.'
+          : 'Não foi possível copiar automaticamente. Selecione e copie o texto.'
+      );
     }
   };
 
@@ -61,13 +94,18 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
     a.download = `${deckA.name.replace(/[^a-z0-9-_]/gi, '_')}.ydk`;
     a.click();
     URL.revokeObjectURL(url);
-    pushToast('success', 'Arquivo .ydk baixado!');
+    pushToast('success', locale === 'en' ? '.ydk file downloaded!' : 'Arquivo .ydk baixado!');
   };
 
   const handleImportYdke = async () => {
     setImportError(null);
     if (!preview || !preview.ok) {
-      setImportError(preview?.error ?? 'Cole um link ydke:// válido antes de importar.');
+      setImportError(
+        preview?.error ??
+          (locale === 'en'
+            ? 'Paste a valid ydke:// link before importing.'
+            : 'Cole um link ydke:// válido antes de importar.')
+      );
       return;
     }
     setImporting(true);
@@ -107,48 +145,67 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-2xl border border-slate-700/80 bg-[#111625] p-5 shadow-2xl"
+        className="w-full max-w-xl rounded-2xl border border-slate-700/80 bg-[#111625] p-5 shadow-2xl max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
             <Link2 className="h-5 w-5 text-amber-400" />
             <div>
-              <h2 className="text-base font-bold text-white">Importar / Exportar Decklist</h2>
-              <p className="text-xs text-slate-400">
-                Compatível com EDOPro, Dueling Book, YGOPRODeck e YGO Omega (YDKE e .ydk)
-              </p>
+              <h2 className="text-base font-bold text-white">{t.modalTitle}</h2>
+              <p className="text-xs text-slate-400">{t.modalSubtitle}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-            aria-label="Fechar modal"
+            aria-label="Close modal"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Export Section */}
-        <div className="mb-5 rounded-xl border border-slate-800 bg-[#0B0E17] p-3.5">
-          <div className="mb-2 flex items-center justify-between">
+        {/* Full Shareable Link (Deck + Tags + TurnScopes + Scenarios) */}
+        <div className="mb-4 rounded-xl border border-emerald-500/35 bg-emerald-500/5 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
+                <Share2 className="h-3.5 w-3.5" />
+                {t.shareLinkTitle}
+              </div>
+              <p className="mt-1 text-[11px] text-slate-300">{t.shareLinkDesc}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 transition-colors"
+            >
+              {copiedShare ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
+              {copiedShare ? t.linkCopied : t.copyShareLink}
+            </button>
+          </div>
+        </div>
+
+        {/* Export YDKE / .ydk Section */}
+        <div className="mb-4 rounded-xl border border-slate-800 bg-[#0B0E17] p-3.5">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Exportar "{deckA.name}"
+              {t.exportTitle} — "{deckA.name}"
             </span>
             <div className="flex items-center gap-2">
               <button
                 onClick={handleCopyYdke}
                 className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400 transition-colors"
               >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? 'Copiado!' : 'Copiar YDKE'}
+                {copiedYdke ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedYdke ? t.copied : t.copyYdke}
               </button>
               <button
                 onClick={handleDownloadYdk}
                 className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
-                Baixar .ydk
+                {t.downloadYdk}
               </button>
             </div>
           </div>
@@ -165,7 +222,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
         <div className="rounded-xl border border-slate-800 bg-[#0B0E17] p-3.5">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Importar para "{deckA.name}"
+              {t.importTitle} "{deckA.name}"
             </span>
             <button
               onClick={() => fileInputRef.current?.click()}
@@ -173,7 +230,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
               className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 transition-colors"
             >
               <FileUp className="h-3.5 w-3.5" />
-              Abrir arquivo .ydk
+              {t.openYdkFile}
             </button>
             <input
               ref={fileInputRef}
@@ -186,7 +243,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
 
           <textarea
             rows={3}
-            placeholder="Cole aqui um link ydke://... (ex: ydke://...!...!...!)"
+            placeholder={t.ydkePlaceholder}
             value={ydkeInput}
             onChange={(e) => {
               setYdkeInput(e.target.value);
@@ -195,17 +252,14 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
             className="font-mono-num w-full resize-none rounded-lg border border-slate-700 bg-[#111625] p-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
           />
 
-          {/* Real-time validation feedback */}
           {preview && preview.ok && (
             <div className="mt-2 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-300">
               <span>
-                Link válido: <strong>{preview.main.length}</strong> Main ·{' '}
+                {t.validLink}: <strong>{preview.main.length}</strong> Main ·{' '}
                 <strong>{preview.extra.length}</strong> Extra ·{' '}
                 <strong>{preview.side.length}</strong> Side
               </span>
-              <span className="text-[11px] text-emerald-400/80">
-                Tags de cartas mantidas serão preservadas
-              </span>
+              <span className="text-[11px] text-emerald-400/80">{t.tagsPreserved}</span>
             </div>
           )}
 
@@ -220,14 +274,14 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
               onClick={onClose}
               className="rounded-lg border border-slate-700 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
             >
-              Cancelar
+              {t.cancel}
             </button>
             <button
               onClick={handleImportYdke}
               disabled={importing || !preview?.ok}
               className="rounded-lg bg-amber-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
-              {importing ? 'Carregando cartas da API...' : 'Importar YDKE'}
+              {importing ? t.importingCards : t.importYdkeBtn}
             </button>
           </div>
         </div>

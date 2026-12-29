@@ -27,6 +27,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
     compareMode,
     handSize,
     turnOrder,
+    locale,
     cardCache,
     selectedCategoryId,
     setSelectedCategoryId,
@@ -106,7 +107,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
   };
 
   const metricTabs: Array<{ id: MetricTab; label: string }> = [
-    { id: 'atLeastTarget', label: '≥ Alvo' },
+    { id: 'atLeastTarget', label: locale === 'en' ? '≥ Target' : '≥ Alvo' },
     { id: 'atLeastOne', label: '≥ 1' },
     { id: 'exactOne', label: '= 1' },
     { id: 'atLeastTwo', label: '≥ 2' },
@@ -150,7 +151,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              Análise Individual
+              {locale === 'en' ? 'Single Deck Analysis' : 'Análise Individual'}
             </button>
             <button
               type="button"
@@ -162,7 +163,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onOpenCategoryMana
               }`}
             >
               <GitCompare className="h-3.5 w-3.5" />
-              Comparar Decks (A vs B)
+              {locale === 'en' ? 'Compare Decks (A vs B)' : 'Comparar Decks (A vs B)'}
             </button>
           </div>
 
