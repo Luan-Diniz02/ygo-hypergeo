@@ -165,19 +165,30 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
 
       {/* Drawn Hand Cards — Tactical Playmat Stage */}
       <div className="rounded-xl surface-panel p-3 sm:p-5">
-        <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between text-xs text-zinc-400">
-          <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300">
-            {isEn
-              ? `Current Hand (${simState.hand.length} cards)`
-              : `Mão Atual (${simState.hand.length} cartas)`}
+        <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between gap-2 text-xs text-zinc-400">
+          <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300 whitespace-nowrap">
+            <span className="sm:hidden">
+              {isEn ? `Hand (${simState.hand.length})` : `Mão (${simState.hand.length})`}
+            </span>
+            <span className="hidden sm:inline">
+              {isEn
+                ? `Current Hand (${simState.hand.length} cards)`
+                : `Mão Atual (${simState.hand.length} cartas)`}
+            </span>
           </span>
-          <span className="font-mono-num flex items-center gap-3 text-[11px]">
+          <span className="font-mono-num flex items-center gap-2 sm:gap-3 text-[11px] whitespace-nowrap shrink-0">
             <span>
-              {isEn ? 'Remaining in Deck:' : 'Restantes no Deck:'}{' '}
+              <span className="sm:hidden">Deck: </span>
+              <span className="hidden sm:inline">
+                {isEn ? 'Remaining in Deck: ' : 'Restantes no Deck: '}
+              </span>
               <strong className="text-zinc-200">{simState.remainingDeck.length}</strong>
             </span>
             <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-zinc-300">
-              {isEn ? `Hand #${handsDrawnCount}` : `Mão #${handsDrawnCount}`}
+              <span className="sm:hidden">#{handsDrawnCount}</span>
+              <span className="hidden sm:inline">
+                {isEn ? `Hand #${handsDrawnCount}` : `Mão #${handsDrawnCount}`}
+              </span>
             </span>
           </span>
         </div>
