@@ -67,7 +67,7 @@ Plataforma web para jogadores competitivos de Yu-Gi-Oh! que unifica a montagem d
 - **Slots ordenados 1:1 com tags desacopladas por passcode:** Main, Extra e Side são armazenados como arrays planos para preservar layouts verticais, Drag & Drop por mouse e *long-press* tátil, enquanto categorias, escopos de turno e overrides HOPT ficam indexados por `cardId`.
 - **Links compartilháveis comprimidos no cliente e modo offline:** serializa YDKE + metadados completos (categorias, turnos, cenários e planos de Side) com `CompressionStream('deflate-raw')` em hash de URL (`#share=...`), acompanhado de Service Worker em produção para cache de assets e uso offline.
 - **Integração controlada com a YGOPRODeck API v7:** fila de *throttling* no cliente (abaixo de 20 req/s), consultas em lote por passcode, cache persistente em IndexedDB e *Error Boundary* global.
-- **Verificação automatizada:** suíte Vitest (27 testes) cobrindo hipergeométrica, DP multi-tag vs força bruta (`erro < 1e-12`), HOPT, impacto/polaridade/turno, auto-tag de staples, validação de banlist e round-trip de YDKE, `.ydk` e links compartilháveis.
+- **Verificação automatizada:** suíte Vitest (30 testes) cobrindo hipergeométrica, DP multi-tag vs força bruta (`erro < 1e-12`), HOPT, impacto/polaridade/turno, auto-tag de staples, validação de banlist, modelo de deck/Side Plan/mão teste e round-trip seguro de YDKE, `.ydk` e links compartilháveis.
 
 ## Como Executar
 

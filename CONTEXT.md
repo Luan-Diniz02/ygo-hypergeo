@@ -22,12 +22,12 @@ Documento de contexto técnico e de produto para iniciar novas conversas com ali
 - **Estado & Persistência:** Zustand + Dexie.js (IndexedDB `YgoHyperGeoStudioDB`, tabelas `cards`, `decks`)
 - **Gráficos & Ícones:** Recharts + Lucide React
 - **PWA / Deploy:** `public/sw.js` (registrado apenas em `import.meta.env.PROD`), `vercel.json` (headers de segurança, CSP, cache e SPA rewrite — hospedagem oficial Vercel)
-- **Testes:** Vitest (**27 testes unitários** em 8 arquivos cobrindo hipergeométrica, DP multi-tag, HOPT, impacto/polaridade/turno, auto-tag de staples, validação de banlist, simulador de compras/Pots, YDKE/`.ydk` e links compartilháveis)
+- **Testes:** Vitest (**30 testes unitários** em 8 arquivos cobrindo hipergeométrica, DP multi-tag, HOPT, impacto/polaridade/turno, auto-tag de staples, validação de banlist, modelo de deck/Side Plan/mão teste, YDKE/`.ydk` e limites de segurança em links compartilháveis)
 
 ```powershell
 cd C:\Users\luand\Documents\Codigos\ygo-hypergeo
 npm run dev      # Servidor local em http://localhost:5173
-npm test         # Suíte Vitest (27 testes)
+npm test         # Suíte Vitest (30 testes)
 npm run build    # tsc --noEmit && vite build
 ```
 
@@ -38,7 +38,7 @@ npm run build    # tsc --noEmit && vite build
 | Camada | Arquivos Principais | Responsabilidade |
 | --- | --- | --- |
 | **Domínio** | `src/types/ygo.ts` | Tipos (`DeckList`, `Category`, `CategoryPolarity`, `TurnScope`, `CombinedScenario`, `SidePlan`, `EdoProSearchFilters`) e helpers (`deckToCardEntries`, `normalizeDeckList`, `getCategoryPolarity`, `getCardCategoryScope`, `applySidePlanToDeck`). |
-| **Motor Matemático** | `src/engine/combinatorics.ts`, `hypergeometric.ts`, `impactAnalysis.ts`, `hoptAnalysis.ts`, `stapleTagger.ts`, `summaryCardExport.ts`, `ydke.ts`, `shareLink.ts`, `banlistValidation.ts`, `simulator.ts` | Coeficientes binomiais (`BigInt`/float), hipergeométrica simples, DP exata multi-tag por bitmask (`E`/`OU`/`NÃO`, fallback Monte Carlo 100k se >6 categorias), DP exata de duplicatas HOPT com regex PSCT, análise de impacto A→B + diluição + retorno marginal, auto-tag de staples com escopo 1º/2º, exportador de card PNG via Canvas, codec `ydke://`/`.ydk`, link compartilhável comprimido (`#share=...`), validador de banlist e simulador de mão teste. |
+| **Motor Matemático** | `src/engine/combinatorics.ts`, `hypergeometric.ts`, `deckMetrics.ts`, `impactAnalysis.ts`, `hoptAnalysis.ts`, `stapleTagger.ts`, `summaryCardExport.ts`, `ydke.ts`, `shareLink.ts`, `banlistValidation.ts`, `simulator.ts` | Coeficientes binomiais (`BigInt`/float), hipergeométrica simples, métricas de deck/What-If (`deckMetrics`), DP exata multi-tag por bitmask (`E`/`OU`/`NÃO`, fallback Monte Carlo 100k se >6 categorias), DP exata de duplicatas HOPT com regex PSCT, análise de impacto A→B + diluição + retorno marginal, auto-tag de staples com escopo 1º/2º, exportador de card PNG via Canvas, codec `ydke://`/`.ydk`, link compartilhável comprimido (`#share=...`) com proteção contra decompression bomb, validador de banlist e simulador de mão teste. |
 | **Serviços** | `src/services/db.ts`, `ygoprodeck.ts`, `sampleDecks.ts` | Schema Dexie, cliente YGOPRODeck v7 com rate-limiter e filtros estilo EDOPro, decks exemplo (`Mathmech Ignister` e `Mathmech Firewall`). |
 | **Estado Global** | `src/store/useDeckStore.ts` | Store Zustand sincronizado com IndexedDB: CRUD de decks, comparação A vs B, `turnOrder` (`first`/`second`), `handSize`, categorias multi-tag + escopo de turno, overrides HOPT, planos de Side Deck (com validação 1:1), cenários combinados editáveis, Drag & Drop por slot, toasts agrupáveis (`groupKey`) e pilha Undo/Redo (`past`/`future`). |
 | **UI — Layout, Shared & Modais** | `src/components/layout/TopBar.tsx`, `DeckManagerPopover.tsx`, `src/components/shared/HelpTooltipButton.tsx`, `ToastContainer.tsx`, `BrandLogo.tsx`, `src/components/modals/YdkeModal.tsx`, `CategoryManagerModal.tsx`, `SidePlanModal.tsx` | TopBar 1 linha fixa (48px), Bottom Nav no mobile, popovers de ajuda unificados (clique/toque sem `title` nativo), toasts posicionados acima da Bottom Nav, modal YDKE/Link compartilhável, gerenciamento de categorias e modal de Planos de Side Deck estilo Neuron (seleção exata por slot, barra sticky e regra 1:1). |
@@ -53,7 +53,7 @@ npm run build    # tsc --noEmit && vite build
    - `deck.main`, `deck.extra` e `deck.side` são `number[]` (1 posição = 1 cópia). Importar/exportar YDKE e reorganizar cartas (mouse ou *long-press* mobile) deve preservar a ordem individual dos slots.
    - Tags, escopos de turno e overrides HOPT ficam desacoplados por `cardId` (`cardCategories[cardId]`, `cardCategoryScopes["cardId:catId"]`, `cardHoptOverrides[cardId]`).
 2. **Layout do Deck Builder (adaptativo estilo Dueling Book):**
-   - Em desktop (`>= 1024px`), `DeckGrid` mede a área útil via `ResizeObserver` (`chromeHeight = 44`) e escala proporcionalmente **Main** (10 cols), **Extra** (15 cols) e **Side** (15 cols) sem scroll vertical; em `< 1024px`, alterna entre abas `Deck` e `Buscar`, abrindo o `CardInspector` em modal ao tocar em uma carta (com o pincel desligado).
+   - Em desktop (`>= 1024px`), `DeckGrid` mede a área útil via `ResizeObserver` (`chromeHeight = 44`) e escala proporcionalmente **Main** (10 cols), **Extra** (15 cols) e **Side** (15 cols) sem scroll vertical; passar o mouse faz preview no `CardInspector` lateral e **clicar fixa (*pin*) a carta** (`pinnedCardId`) para atravessar o grid e editar tags/`1º/2º`/HOPT sem perder a seleção (clicar novamente, botão `×` ou `Esc` solta o pin). Em `< 1024px`, alterna entre abas `Deck` e `Buscar`, abrindo o `CardInspector` em modal ao tocar em uma carta (com o pincel desligado).
    - Monstros de Extra Deck (`Fusion`, `Synchro`, `Xyz`, `Link`) são encaminhados automaticamente para o Extra Deck.
 3. **Escopo de Turno por Tag (`TurnScope`) e Planos de Side 1:1:**
    - Cada tag ativa numa carta suporta `'both'` (`1º/2º`), `'first'` (`Só 1º`) e `'second'` (`Só 2º`), aplicável tanto ao Main quanto ao Side Deck.
@@ -72,7 +72,7 @@ npm run build    # tsc --noEmit && vite build
    - TopBar enxuta em 1 linha (`48px`); controles contextuais nas respectivas abas; ajuda `(?)` via `HelpTooltipButton` (popover clicável estruturado, sem `title` nativo).
    - Todos os gráficos Recharts devem usar **Tooltips React customizados de alto contraste** (`bg-[#0B0C10]/95 border-white/15 text-white`).
    - Padronização de termos em PT: `Testar Mão`, `Indo 1º` / `Indo 2º` (sem sufixo `c`), `6 OUT · 6 IN` nos planos de Side.
-   - Atalhos ativos: `/` foca busca, `Shift + Clique direito` (ou `Shift + +`) adiciona ao Side Deck, `Clique direito` no deck remove 1 cópia, `Ctrl+Z` / `Ctrl+Y` Undo/Redo, `Esc` fecha modais/popovers e desativa Pincel.
+   - Atalhos ativos: `/` foca busca, `Shift + Clique direito` (ou `Shift + +`) adiciona ao Side Deck, `Clique direito` no deck remove 1 cópia, `Ctrl+Z` / `Ctrl+Y` Undo/Redo, `Esc` fecha modais/popovers, solta o pin do `CardInspector` e desativa Pincel.
 
 ---
 
