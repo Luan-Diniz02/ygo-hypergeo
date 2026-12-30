@@ -9,13 +9,12 @@ import {
   analyzeDeckComparisonImpact,
   evaluateDeltaImpact,
 } from '../../engine/impactAnalysis';
-import { CategorySidebar, getCategoryEffectiveCount } from './CategorySidebar';
+import { CategorySidebar, getCategoryEffectiveCount, getEffectiveDeckSize } from './CategorySidebar';
 import { CategoryDetailChart } from './CategoryDetailChart';
 import { CombinedScenariosPanel } from './CombinedScenariosPanel';
 import { ImpactVerdictPanel } from './ImpactVerdictPanel';
 import { MarginalReturnChart } from './MarginalReturnChart';
 import { HoptDuplicatesPanel } from './HoptDuplicatesPanel';
-import { DrawCardsPanel } from './DrawCardsPanel';
 import { MatchupMatrixPanel } from './MatchupMatrixPanel';
 
 type MetricTab = 'atLeastTarget' | 'atLeastOne' | 'exactOne' | 'atLeastTwo' | 'zero';
@@ -101,7 +100,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   if (!deckA) return null;
 
-  const sizeA = deckA.main.length;
+  const sizeA = getEffectiveDeckSize(deckA, turnOrder);
   const sizeB = deckB ? deckB.main.length : 0;
 
   const activeCategory =
@@ -574,13 +573,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
           <CombinedScenariosPanel />
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <HoptDuplicatesPanel deck={isSidePlanActive && deckB ? deckB : deckA} />
-            <DrawCardsPanel
-              deck={isSidePlanActive && deckB ? deckB : deckA}
-              focusCategoryId={activeCategory?.id ?? null}
-            />
-          </div>
+          <HoptDuplicatesPanel deck={isSidePlanActive && deckB ? deckB : deckA} />
 
           <MatchupMatrixPanel deck={deckA} onOpenSidePlans={onOpenSidePlans} />
         </div>

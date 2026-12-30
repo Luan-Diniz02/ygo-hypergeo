@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   Bar,
   CartesianGrid,
@@ -10,15 +10,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { HelpCircle } from 'lucide-react';
 import { Category, DeckList, TurnContext, getCategoryPolarity } from '../../types/ygo';
 import {
-  MarginalMode,
   MarginalReturnPoint,
   analyzeMarginalReturns,
 } from '../../engine/impactAnalysis';
-import { getCategoryEffectiveCount } from './CategorySidebar';
+import { getCategoryEffectiveCount, getEffectiveDeckSize } from './CategorySidebar';
 import { useDeckStore } from '../../store/useDeckStore';
+import { HelpTooltipButton } from '../shared/HelpTooltipButton';
 
 interface MarginalReturnChartProps {
   deck: DeckList;
@@ -69,7 +68,6 @@ interface CustomTooltipProps {
   active?: boolean;
   payload?: Array<{ payload: MarginalReturnPoint }>;
   target: number;
-  mode: MarginalMode;
   isNegative: boolean;
   isEn: boolean;
 }
@@ -78,7 +76,6 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
   active,
   payload,
   target,
-  mode,
   isNegative,
   isEn,
 }) => {
@@ -141,20 +138,6 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
         </>
       )}
 
-      {mode === 'growN' && pt.avgDilutionPct !== 0 && (
-        <div className="flex items-center justify-between">
-          <span className="text-slate-300">{isEn ? 'Dilution (others)' : 'Diluição (outras)'}</span>
-          <span
-            className={`font-mono-num font-bold ${
-              pt.avgDilutionPct < 0 ? 'text-rose-300' : 'text-emerald-300'
-            }`}
-          >
-            {pt.avgDilutionPct >= 0 ? '+' : ''}
-            {pt.avgDilutionPct.toFixed(2)}%
-          </span>
-        </div>
-      )}
-
       <div className="border-t border-white/[0.10] pt-1 flex items-center gap-1.5">
         <span
           className="h-2 w-2 rounded-full shrink-0"
@@ -175,9 +158,7 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
   turnOrder,
 }) => {
   const isEn = useDeckStore((s) => s.locale === 'en');
-  const [mode, setMode] = useState<MarginalMode>('fixedN');
-
-  const deckSize = deck.main.length;
+  const deckSize = getEffectiveDeckSize(deck, turnOrder);
   const currentK = getCategoryEffectiveCount(deck, category, turnOrder);
   const polarity = getCategoryPolarity(category);
   const isNegative = polarity === 'negative';
@@ -198,11 +179,11 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
         currentK,
         handSize,
         category.target,
-        mode,
+        'fixedN',
         otherDesirableCounts,
         polarity
       ),
-    [deckSize, currentK, handSize, category.target, mode, otherDesirableCounts, polarity]
+    [deckSize, currentK, handSize, category.target, otherDesirableCounts, polarity]
   );
 
   const chartData = analysis.points.map((pt) => ({
@@ -223,51 +204,19 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
                 ? `Consistency Curve — ${category.name}`
                 : `Curva de Consistência — ${category.name}`}
           </h3>
-          <span
-            title={
+          <HelpTooltipButton
+            message={
               isNegative
-                ? 'Quanto menor o número de Bricks, melhor. Seguro: ≤25% · Atenção: 25%–40% · Alto Risco: >40%.'
-                : 'Avalia o ganho de cada cópia extra. Abaixo do Ideal: ≥3.5%/carta · Ideal: 1.75%–3.5%/carta (12–15 cópias em 40 cartas) · Redundância: <1.75%/carta.'
+                ? isEn
+                  ? 'Fewer Bricks is better. Safe: ≤25% · Caution: 25%–40% · High Risk: >40%.'
+                  : 'Quanto menor o número de Bricks, melhor. Seguro: ≤25% · Atenção: 25%–40% · Alto Risco: >40%.'
+                : isEn
+                  ? 'Evaluates the gain of each extra copy. Below Ideal: ≥3.5%/card · Ideal: 1.75%–3.5%/card · Redundancy: <1.75%/card.'
+                  : 'Avalia o ganho de cada cópia extra. Abaixo do Ideal: ≥3.5%/carta · Ideal: 1.75%–3.5%/carta (12–15 cópias em 40 cartas) · Redundância: <1.75%/carta.'
             }
-            className="cursor-help text-zinc-500 hover:text-amber-300 transition-colors"
-          >
-            <HelpCircle className="h-3.5 w-3.5" />
-          </span>
-        </div>
-
-        <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
-          <button
-            type="button"
-            onClick={() => setMode('fixedN')}
-            className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-              mode === 'fixedN'
-                ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            {isEn ? 'Keep size' : 'Manter tamanho'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('growN')}
-            className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-              mode === 'growN'
-                ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/40'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            {isEn ? 'Grow deck' : 'Aumentar deck'}
-          </button>
+          />
         </div>
       </div>
-
-      {mode === 'growN' && (
-        <p className="text-[11px] text-sky-300/85">
-          {isEn
-            ? `Simulates adding/removing copies by changing total deck size (e.g. ${deckSize} → ${deckSize + 3}) and measures dilution on other categories.`
-            : `Simula adicionar/remover cópias alterando o tamanho do deck (ex.: ${deckSize} → ${deckSize + 3}) e mede a diluição nas outras categorias.`}
-        </p>
-      )}
 
       {/* 3 Slim Decision Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -420,7 +369,6 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
               content={
                 <MarginalTooltip
                   target={analysis.target}
-                  mode={mode}
                   isNegative={isNegative}
                   isEn={isEn}
                 />

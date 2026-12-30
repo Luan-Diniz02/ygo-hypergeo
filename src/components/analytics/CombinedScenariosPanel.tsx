@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { HelpCircle, Plus, Sparkles, Trash2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Check, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import {
   CombinedScenario,
@@ -9,9 +9,22 @@ import {
   deckToCardEntries,
 } from '../../types/ygo';
 import { calculateCombinedScenario } from '../../engine/hypergeometric';
+import { HelpTooltipButton } from '../shared/HelpTooltipButton';
 
 function makeUid(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function getScenarioSignature(clauses: ScenarioClause[]): string {
+  return clauses
+    .map((cl) =>
+      cl.conditions
+        .map((c) => `${c.categoryId}:${c.operator}:${c.count}`)
+        .sort()
+        .join('&')
+    )
+    .sort()
+    .join('|');
 }
 
 /**
@@ -50,7 +63,9 @@ export const CombinedScenariosPanel: React.FC = () => {
     turnOrder,
     locale,
     addScenario,
+    updateScenario,
     deleteScenario,
+    pushToast,
   } = useDeckStore();
 
   const isEn = locale === 'en';
@@ -59,14 +74,24 @@ export const CombinedScenariosPanel: React.FC = () => {
   const deckB = decks.find((d) => d.id === activeDeckBId);
 
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [clauses, setClauses] = useState<ScenarioClause[]>([]);
+
+  const existingSignatures = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const sc of deckA?.scenarios ?? []) {
+      map.set(getScenarioSignature(sc.clauses), sc.id);
+    }
+    return map;
+  }, [deckA?.scenarios]);
 
   if (!deckA) return null;
 
   const startCreating = () => {
     const firstCat = deckA.categories[0]?.id ?? '';
     const secondCat = deckA.categories[1]?.id ?? firstCat;
+    setEditingId(null);
     setName('');
     setClauses([
       {
@@ -79,6 +104,13 @@ export const CombinedScenariosPanel: React.FC = () => {
         ],
       },
     ]);
+    setCreating(true);
+  };
+
+  const startEditing = (sc: CombinedScenario) => {
+    setEditingId(sc.id);
+    setName(sc.name);
+    setClauses(structuredClone(sc.clauses));
     setCreating(true);
   };
 
@@ -142,13 +174,30 @@ export const CombinedScenariosPanel: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (clauses.length === 0) return;
+
+    const sig = getScenarioSignature(clauses);
+    const dupId = existingSignatures.get(sig);
+    if (dupId && dupId !== editingId) {
+      pushToast(
+        'warning',
+        isEn ? 'An identical scenario already exists.' : 'Já existe um cenário idêntico salvo.'
+      );
+      return;
+    }
+
     const scenario: CombinedScenario = {
-      id: makeUid('sc'),
+      id: editingId ?? makeUid('sc'),
       name: name.trim() || `Cenário ${deckA.scenarios.length + 1}`,
       clauses,
     };
-    addScenario(scenario);
+
+    if (editingId) {
+      updateScenario(editingId, scenario);
+    } else {
+      addScenario(scenario);
+    }
     setCreating(false);
+    setEditingId(null);
   };
 
   const catMap = new Map(deckA.categories.map((c) => [c.id, c]));
@@ -159,50 +208,76 @@ export const CombinedScenariosPanel: React.FC = () => {
     );
 
   const starterCat = findCat(['starter']);
+  const extenderCat = findCat(['extender']);
   const htCat = findCat(['handtrap', 'hand trap']);
   const brickCat = findCat(['brick', 'garnet']);
 
-  const applyPreset = (preset: 'starter_ht' | 'starter_no_brick' | 'double_ht') => {
-    if (preset === 'starter_ht' && starterCat && htCat) {
-      addScenario({
-        id: makeUid('sc'),
-        name: isEn ? 'Starter + Handtrap' : 'Starter + Handtrap',
-        clauses: [
-          {
-            id: makeUid('cl'),
-            conditions: [
-              { id: makeUid('c'), categoryId: starterCat.id, operator: '>=', count: 1 },
-              { id: makeUid('c'), categoryId: htCat.id, operator: '>=', count: 1 },
-            ],
-          },
-        ],
-      });
-    } else if (preset === 'starter_no_brick' && starterCat && brickCat) {
-      addScenario({
-        id: makeUid('sc'),
-        name: isEn ? 'Starter (No Bricks)' : 'Starter sem Bricks',
-        clauses: [
-          {
-            id: makeUid('cl'),
-            conditions: [
-              { id: makeUid('c'), categoryId: starterCat.id, operator: '>=', count: 1 },
-              { id: makeUid('c'), categoryId: brickCat.id, operator: '=', count: 0 },
-            ],
-          },
-        ],
-      });
-    } else if (preset === 'double_ht' && htCat) {
-      addScenario({
-        id: makeUid('sc'),
-        name: isEn ? '2+ Handtraps' : '2+ Handtraps',
-        clauses: [
-          {
-            id: makeUid('cl'),
-            conditions: [{ id: makeUid('c'), categoryId: htCat.id, operator: '>=', count: 2 }],
-          },
-        ],
-      });
+  const buildPresetClauses = (
+    preset: 'starter_ht2' | 'starter_no_brick' | 'full_combo'
+  ): ScenarioClause[] | null => {
+    if (preset === 'starter_ht2' && starterCat && htCat) {
+      return [
+        {
+          id: makeUid('cl'),
+          conditions: [
+            { id: makeUid('c'), categoryId: starterCat.id, operator: '>=', count: 1 },
+            { id: makeUid('c'), categoryId: htCat.id, operator: '>=', count: 2 },
+          ],
+        },
+      ];
     }
+    if (preset === 'starter_no_brick' && starterCat && brickCat) {
+      return [
+        {
+          id: makeUid('cl'),
+          conditions: [
+            { id: makeUid('c'), categoryId: starterCat.id, operator: '>=', count: 1 },
+            { id: makeUid('c'), categoryId: brickCat.id, operator: '=', count: 0 },
+          ],
+        },
+      ];
+    }
+    if (preset === 'full_combo' && starterCat && extenderCat && htCat && brickCat) {
+      return [
+        {
+          id: makeUid('cl'),
+          conditions: [
+            { id: makeUid('c'), categoryId: starterCat.id, operator: '>=', count: 1 },
+            { id: makeUid('c'), categoryId: extenderCat.id, operator: '>=', count: 1 },
+            { id: makeUid('c'), categoryId: htCat.id, operator: '>=', count: 2 },
+            { id: makeUid('c'), categoryId: brickCat.id, operator: '=', count: 0 },
+          ],
+        },
+      ];
+    }
+    return null;
+  };
+
+  const hasPreset = (preset: 'starter_ht2' | 'starter_no_brick' | 'full_combo') => {
+    const cl = buildPresetClauses(preset);
+    if (!cl) return false;
+    return existingSignatures.has(getScenarioSignature(cl));
+  };
+
+  const applyPreset = (preset: 'starter_ht2' | 'starter_no_brick' | 'full_combo') => {
+    const cl = buildPresetClauses(preset);
+    if (!cl) return;
+    if (existingSignatures.has(getScenarioSignature(cl))) {
+      pushToast(
+        'info',
+        isEn ? 'This preset scenario is already added.' : 'Este cenário padrão já foi adicionado.'
+      );
+      return;
+    }
+    const label =
+      preset === 'starter_ht2'
+        ? 'Starter + 2 HT'
+        : preset === 'starter_no_brick'
+          ? isEn
+            ? 'Starter (No Bricks)'
+            : 'Starter sem Bricks'
+          : 'Full Combo';
+    addScenario({ id: makeUid('sc'), name: label, clauses: cl });
   };
 
   return (
@@ -212,36 +287,59 @@ export const CombinedScenariosPanel: React.FC = () => {
           <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-200">
             {isEn ? 'Combined Hands' : 'Mãos Combinadas'}
           </h3>
-          <span
-            title="Cálculo matemático EXATO por Programação Dinâmica Multi-Tag: mesmo se uma carta pertencer a duas categorias ao mesmo tempo (ex: Starter e Extender), ela não é contada em dobro."
-            className="cursor-help text-zinc-500 hover:text-amber-300 transition-colors"
-          >
-            <HelpCircle className="h-3.5 w-3.5" />
-          </span>
+          <HelpTooltipButton
+            message={
+              isEn
+                ? 'Exact Multi-Tag Dynamic Programming calculation: even if a card belongs to two categories at once, it is never double-counted.'
+                : 'Cálculo matemático EXATO por Programação Dinâmica Multi-Tag: mesmo se uma carta pertencer a duas categorias ao mesmo tempo (ex: Starter e Extender), ela não é contada em dobro.'
+            }
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {starterCat && htCat && (
             <button
               type="button"
-              onClick={() => applyPreset('starter_ht')}
-              className="rounded-md border border-white/[0.08] bg-[#0A0B0E] px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:text-amber-200 transition-colors"
+              disabled={hasPreset('starter_ht2')}
+              onClick={() => applyPreset('starter_ht2')}
+              className="flex items-center gap-1 rounded-md border border-white/[0.08] bg-[#0A0B0E] px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:text-amber-200 disabled:opacity-45 disabled:cursor-default transition-colors"
             >
-              + Starter &amp; HT
+              {hasPreset('starter_ht2') ? <Check className="h-2.5 w-2.5 text-emerald-400" /> : '+'}
+              Starter &amp; 2 HT
             </button>
           )}
           {starterCat && brickCat && (
             <button
               type="button"
+              disabled={hasPreset('starter_no_brick')}
               onClick={() => applyPreset('starter_no_brick')}
-              className="rounded-md border border-white/[0.08] bg-[#0A0B0E] px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-200 transition-colors"
+              className="flex items-center gap-1 rounded-md border border-white/[0.08] bg-[#0A0B0E] px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-200 disabled:opacity-45 disabled:cursor-default transition-colors"
             >
-              + {isEn ? 'Starter (0 Bricks)' : 'Starter sem Brick'}
+              {hasPreset('starter_no_brick') ? <Check className="h-2.5 w-2.5 text-emerald-400" /> : '+'}
+              {isEn ? 'Starter (0 Bricks)' : 'Starter sem Brick'}
+            </button>
+          )}
+          {starterCat && extenderCat && htCat && brickCat && (
+            <button
+              type="button"
+              disabled={hasPreset('full_combo')}
+              onClick={() => applyPreset('full_combo')}
+              className="flex items-center gap-1 rounded-md border border-white/[0.08] bg-[#0A0B0E] px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-sky-400/40 hover:text-sky-200 disabled:opacity-45 disabled:cursor-default transition-colors"
+            >
+              {hasPreset('full_combo') ? <Check className="h-2.5 w-2.5 text-emerald-400" /> : '+'}
+              Full Combo
             </button>
           )}
           <button
             type="button"
-            onClick={creating ? () => setCreating(false) : startCreating}
+            onClick={
+              creating
+                ? () => {
+                    setCreating(false);
+                    setEditingId(null);
+                  }
+                : startCreating
+            }
             disabled={deckA.categories.length === 0}
             className="flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 disabled:opacity-40 transition-colors"
           >
@@ -406,8 +504,8 @@ export const CombinedScenariosPanel: React.FC = () => {
                 key={sc.id}
                 className="rounded-xl border border-white/[0.08] bg-[#0D0E12] p-3 transition-colors hover:border-white/[0.15]"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-zinc-100">{sc.name}</span>
                       <span
@@ -472,7 +570,7 @@ export const CombinedScenariosPanel: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 shrink-0">
                     <div className="text-right">
                       <div className="font-mono-num text-xl font-extrabold text-zinc-100 leading-none">
                         {(resA.probability * 100).toFixed(1)}%
@@ -494,8 +592,17 @@ export const CombinedScenariosPanel: React.FC = () => {
 
                     <button
                       type="button"
+                      onClick={() => startEditing(sc)}
+                      title={isEn ? 'Edit scenario' : 'Editar cenário'}
+                      className="rounded p-1 text-zinc-500 hover:bg-white/[0.06] hover:text-amber-300 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => deleteScenario(sc.id)}
-                      title="Excluir cenário"
+                      title={isEn ? 'Delete scenario' : 'Excluir cenário'}
                       className="rounded p-1 text-zinc-500 hover:bg-white/[0.06] hover:text-rose-400 transition-colors"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

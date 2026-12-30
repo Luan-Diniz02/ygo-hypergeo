@@ -38,6 +38,23 @@ export function getCategoryRealCount(
   ).length;
 }
 
+/**
+ * Computes effective Main Deck size when What-If sliders are active,
+ * automatically reflecting added/removed copies while capping at 60 cards.
+ */
+export function getEffectiveDeckSize(
+  deck: DeckList,
+  turn: TurnContext = 'first'
+): number {
+  let delta = 0;
+  for (const cat of deck.categories) {
+    if (cat.whatIfCount !== undefined && cat.whatIfCount !== null) {
+      delta += cat.whatIfCount - getCategoryRealCount(deck, cat.id, turn);
+    }
+  }
+  return Math.max(1, Math.min(60, deck.main.length + delta));
+}
+
 export const CategorySidebar: React.FC<CategorySidebarProps> = ({
   onOpenCategoryManager,
 }) => {
@@ -63,7 +80,9 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
   if (!deckA) return null;
 
   const isEn = locale === 'en';
-  const deckSize = deckA.main.length;
+  const baseDeckSize = deckA.main.length;
+  const deckSize = getEffectiveDeckSize(deckA, turnOrder);
+  const totalWhatIfDelta = deckSize - baseDeckSize;
   const categorizedUniqueCopies = deckA.main.filter(
     (id) => (deckA.cardCategories[id] ?? []).length > 0
   ).length;
@@ -95,8 +114,15 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
             <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-500">
               {isEn ? 'Cards' : 'Cartas'}
             </span>
-            <div className="font-mono-num text-xl font-extrabold text-amber-400 leading-none mt-0.5">
-              {deckSize}
+            <div className="font-mono-num text-xl font-extrabold leading-none mt-0.5 flex items-baseline justify-end gap-1">
+              {deckSize !== baseDeckSize && (
+                <span className="text-[11px] font-semibold text-zinc-500 line-through">
+                  {baseDeckSize}
+                </span>
+              )}
+              <span className={deckSize !== baseDeckSize ? 'text-sky-300' : 'text-amber-400'}>
+                {deckSize}
+              </span>
             </div>
           </div>
         </div>
@@ -146,18 +172,6 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
-            {hasAnyWhatIf && (
-              <button
-                onClick={() =>
-                  deckA.categories.forEach((c) => updateCategory(c.id, { whatIfCount: null }))
-                }
-                title="Restaurar contagens reais do deck (desativar simulações What-If)"
-                className="flex items-center gap-1 rounded-md border border-sky-400/35 bg-sky-400/10 px-2 py-1 text-[10px] font-semibold text-sky-300 hover:bg-sky-400/20"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Reset What-If
-              </button>
-            )}
             <button
               onClick={onOpenCategoryManager}
               title="Gerenciar todas as categorias"
@@ -174,6 +188,20 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
             </button>
           </div>
         </div>
+
+        {hasAnyWhatIf && (
+          <button
+            type="button"
+            onClick={() =>
+              deckA.categories.forEach((c) => updateCategory(c.id, { whatIfCount: null }))
+            }
+            title="Restaurar contagens reais do deck (desativar simulações What-If)"
+            className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-400/35 bg-sky-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-sky-300 hover:bg-sky-400/20 transition-colors"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {isEn ? 'Reset What-If' : 'Resetar What-If'}
+          </button>
+        )}
 
         {showAddForm && (
           <form onSubmit={handleCreate} className="mb-3 flex gap-1.5">
@@ -302,60 +330,72 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                   </div>
                 </div>
 
-                {/* Slider (What-If simulation) + K & Target inputs */}
-                <div
-                  className="flex items-center gap-2"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(deckSize, 40)}
-                    value={effectiveK}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      updateCategory(cat.id, {
-                        whatIfCount: val === realK ? null : val,
-                      });
-                    }}
-                    className="flex-1 h-2 cursor-pointer"
-                  />
+                {/* Slider (What-If simulation capped so total deck <= 60) + K & Target inputs */}
+                {(() => {
+                  const thisDelta = isWhatIf ? effectiveK - realK : 0;
+                  const otherDelta = totalWhatIfDelta - thisDelta;
+                  const remainingBudget = Math.max(0, 60 - (baseDeckSize + otherDelta));
+                  const maxAllowedK = Math.min(60, Math.max(effectiveK, realK + remainingBudget));
 
-                  <div className="flex items-center gap-1 text-[11px] text-zinc-400">
-                    <span>K:</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={Math.max(deckSize, 60)}
-                      aria-label={`Cópias em ${cat.name}`}
-                      value={effectiveK}
-                      onChange={(e) => {
-                        const val = Math.max(0, Number(e.target.value) || 0);
-                        updateCategory(cat.id, {
-                          whatIfCount: val === realK ? null : val,
-                        });
-                      }}
-                      className="font-mono-num w-11 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
-                    />
-                  </div>
+                  return (
+                    <div
+                      className="flex items-center gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="range"
+                        min={0}
+                        max={maxAllowedK}
+                        value={effectiveK}
+                        onChange={(e) => {
+                          const val = Math.min(maxAllowedK, Math.max(0, Number(e.target.value)));
+                          updateCategory(cat.id, {
+                            whatIfCount: val === realK ? null : val,
+                          });
+                        }}
+                        className="flex-1 h-2 cursor-pointer"
+                      />
 
-                  <div className="flex items-center gap-1 text-[11px] text-zinc-400">
-                    <span>k≥</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={handSize}
-                      aria-label={`Alvo mínimo de ${cat.name}`}
-                      value={cat.target}
-                      onChange={(e) =>
-                        updateCategory(cat.id, {
-                          target: Math.max(1, Math.min(handSize, Number(e.target.value) || 1)),
-                        })
-                      }
-                      className="font-mono-num w-10 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500/60 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                      <div className="flex items-center gap-1 text-[11px] text-zinc-400">
+                        <span>K:</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={maxAllowedK}
+                          aria-label={`Cópias em ${cat.name}`}
+                          value={effectiveK}
+                          onChange={(e) => {
+                            const val = Math.min(
+                              maxAllowedK,
+                              Math.max(0, Number(e.target.value) || 0)
+                            );
+                            updateCategory(cat.id, {
+                              whatIfCount: val === realK ? null : val,
+                            });
+                          }}
+                          className="font-mono-num w-11 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-1 text-[11px] text-zinc-400">
+                        <span>k≥</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={handSize}
+                          aria-label={`Alvo mínimo de ${cat.name}`}
+                          value={cat.target}
+                          onChange={(e) =>
+                            updateCategory(cat.id, {
+                              target: Math.max(1, Math.min(handSize, Number(e.target.value) || 1)),
+                            })
+                          }
+                          className="font-mono-num w-10 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500/60 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}

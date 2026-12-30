@@ -1,11 +1,22 @@
 import React, { useMemo } from 'react';
-import { CopyCheck, HelpCircle } from 'lucide-react';
+import { CopyCheck } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { DeckList } from '../../types/ygo';
-import { analyzeHoptDuplicates } from '../../engine/hoptAnalysis';
+import { analyzeHoptDuplicates, detectHoptFromCard, isCardHopt } from '../../engine/hoptAnalysis';
+import { HelpTooltipButton } from '../shared/HelpTooltipButton';
+import { bigIntRatio, combBigInt } from '../../engine/combinatorics';
 
 interface HoptDuplicatesPanelProps {
   deck: DeckList;
+}
+
+function singleDuplicateProb(N: number, K: number, n: number): number {
+  if (N === 0 || K < 2 || n < 2) return 0;
+  const total = combBigInt(N, n);
+  if (total === 0n) return 0;
+  const p0 = bigIntRatio(combBigInt(N - K, n), total);
+  const p1 = bigIntRatio(BigInt(K) * combBigInt(N - K, n - 1), total);
+  return Math.max(0, 1 - p0 - p1);
 }
 
 export const HoptDuplicatesPanel: React.FC<HoptDuplicatesPanelProps> = ({ deck }) => {
@@ -16,6 +27,47 @@ export const HoptDuplicatesPanel: React.FC<HoptDuplicatesPanelProps> = ({ deck }
     () => analyzeHoptDuplicates(deck, cardCache, handSize),
     [deck, cardCache, handSize]
   );
+
+  // Include both active HOPT cards and manually disabled HOPT candidates so users can toggle them back ON in 1 click
+  const allCandidates = useMemo(() => {
+    const N = deck.main.length;
+    const n = Math.min(handSize, N);
+    const counts = new Map<number, number>();
+    for (const id of deck.main) counts.set(id, (counts.get(id) ?? 0) + 1);
+
+    const rows: Array<{
+      cardId: number;
+      name: string;
+      copies: number;
+      active: boolean;
+      source: 'auto' | 'manual';
+      duplicateProb: number;
+    }> = [];
+
+    for (const [cardId, copies] of counts.entries()) {
+      if (copies < 2) continue;
+      const autoDetected = detectHoptFromCard(cardCache[cardId]);
+      const override = deck.cardHoptOverrides?.[cardId];
+      if (!autoDetected && override === undefined) continue;
+
+      const state = isCardHopt(cardId, deck, cardCache);
+      rows.push({
+        cardId,
+        name: cardCache[cardId]?.name ?? `#${cardId}`,
+        copies,
+        active: state.isHopt,
+        source: state.source,
+        duplicateProb: singleDuplicateProb(N, copies, n),
+      });
+    }
+
+    return rows.sort(
+      (a, b) =>
+        Number(b.active) - Number(a.active) ||
+        b.duplicateProb - a.duplicateProb ||
+        a.name.localeCompare(b.name)
+    );
+  }, [deck, cardCache, handSize]);
 
   const riskPct = result.anyDuplicateProb * 100;
   const riskColor =
@@ -29,24 +81,21 @@ export const HoptDuplicatesPanel: React.FC<HoptDuplicatesPanelProps> = ({ deck }
           <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-200">
             {isEn ? 'HOPT / Dead Duplicates' : 'HOPT / Duplicatas Mortas'}
           </h3>
-          <span
-            title={
+          <HelpTooltipButton
+            message={
               isEn
-                ? 'Exact probability of opening 2+ copies of the SAME Hard Once Per Turn card (auto-detected from official card text, customizable per card).'
-                : 'Probabilidade exata de abrir 2+ cópias da MESMA carta Hard Once Per Turn (detectada automaticamente do texto oficial e ajustável por carta).'
+                ? 'Exact probability of opening 2+ copies of the SAME Hard Once Per Turn card (auto-detected from official card text, toggleable per card).'
+                : 'Probabilidade exata de abrir 2+ cópias da MESMA carta Hard Once Per Turn (detectada automaticamente do texto oficial e ativável/desativável por carta).'
             }
-            className="cursor-help text-zinc-500 hover:text-amber-300 transition-colors"
-          >
-            <HelpCircle className="h-3.5 w-3.5" />
-          </span>
+          />
         </div>
 
         <span className="font-mono-num text-[11px] text-zinc-400">
-          {result.cards.length} {isEn ? 'HOPT playsets' : 'cartas HOPT (2–3x)'}
+          {result.cards.length} {isEn ? 'active HOPT playsets' : 'cartas HOPT ativas'}
         </span>
       </div>
 
-      {result.cards.length === 0 ? (
+      {allCandidates.length === 0 ? (
         <div className="rounded-lg border border-dashed border-white/[0.10] py-5 text-center text-xs text-zinc-500">
           {isEn
             ? 'No HOPT cards with 2+ copies detected in the Main Deck.'
@@ -75,34 +124,60 @@ export const HoptDuplicatesPanel: React.FC<HoptDuplicatesPanelProps> = ({ deck }
             </div>
           </div>
 
-          {/* Ranked HOPT Offenders */}
-          <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
-            {result.cards.slice(0, 8).map((item) => (
+          {/* Ranked HOPT Candidates with 1-Click Toggle */}
+          <div className="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">
+            {allCandidates.map((item) => (
               <div
                 key={item.cardId}
-                className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#0A0B0E] px-2.5 py-1.5 text-xs"
+                className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-opacity ${
+                  item.active
+                    ? 'border-white/[0.06] bg-[#0A0B0E]'
+                    : 'border-white/[0.04] bg-[#0A0B0E]/50 opacity-55'
+                }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-mono-num rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-bold text-zinc-300 shrink-0">
                     {item.copies}x
                   </span>
-                  <span className="truncate font-medium text-zinc-200">{item.name}</span>
+                  <span className={`truncate font-medium ${item.active ? 'text-zinc-200' : 'text-zinc-400 line-through'}`}>
+                    {item.name}
+                  </span>
                   <span className="rounded bg-white/[0.04] px-1 py-0.5 text-[9px] font-semibold uppercase text-zinc-500 shrink-0">
                     {item.source === 'manual' ? 'Manual' : 'Auto'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="font-mono-num font-bold text-amber-300">
+                  <span className={`font-mono-num font-bold ${item.active ? 'text-amber-300' : 'text-zinc-500'}`}>
                     {(item.duplicateProb * 100).toFixed(1)}%
                   </span>
                   <button
                     type="button"
-                    onClick={() => setCardHoptOverride(item.cardId, false)}
-                    title={isEn ? 'Ignore this card in HOPT risk' : 'Ignorar esta carta no risco HOPT'}
-                    className="rounded border border-white/[0.08] px-1.5 py-0.5 text-[10px] text-zinc-400 hover:border-rose-500/40 hover:text-rose-300 transition-colors"
+                    role="switch"
+                    aria-checked={item.active}
+                    onClick={() => setCardHoptOverride(item.cardId, !item.active)}
+                    title={
+                      item.active
+                        ? isEn
+                          ? 'Disable HOPT tracking for this card'
+                          : 'Desativar contagem HOPT desta carta'
+                        : isEn
+                          ? 'Re-enable HOPT tracking for this card'
+                          : 'Reativar contagem HOPT desta carta'
+                    }
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                      item.active
+                        ? 'border-amber-500/50 bg-amber-500/30'
+                        : 'border-white/[0.12] bg-white/[0.06]'
+                    }`}
                   >
-                    {isEn ? 'Ignore' : 'Ignorar'}
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                        item.active
+                          ? 'translate-x-4 bg-amber-400'
+                          : 'translate-x-0.5 bg-zinc-500'
+                      }`}
+                    />
                   </button>
                 </div>
               </div>
