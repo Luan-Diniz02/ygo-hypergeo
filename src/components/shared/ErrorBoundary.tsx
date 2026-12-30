@@ -37,7 +37,7 @@ export class ErrorBoundary extends React.Component<
       try {
         isEn = localStorage.getItem('ygo-hypergeo-locale') === 'en';
       } catch {
-        isEn = false;
+        // ignore storage errors
       }
 
       return (
