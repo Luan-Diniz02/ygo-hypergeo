@@ -24,6 +24,24 @@ describe('hoptAnalysis', () => {
       )
     ).toBe(true);
     expect(
+      detectHoptFromCard(
+        makeCard(
+          4,
+          'Dragunity Quirinus',
+          'You can only use each of the following effects of "Dragunity Quirinus" once per turn.'
+        )
+      )
+    ).toBe(true);
+    expect(
+      detectHoptFromCard(
+        makeCard(
+          5,
+          'Dragunity Legatus',
+          'You can only use each effect of "Dragunity Legatus" once per turn.'
+        )
+      )
+    ).toBe(true);
+    expect(
       detectHoptFromCard(makeCard(3, 'Upstart Goblin', 'Draw 1 card, then your opponent gains 1000 LP.'))
     ).toBe(false);
   });

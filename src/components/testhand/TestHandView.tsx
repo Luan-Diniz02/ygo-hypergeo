@@ -76,9 +76,9 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
   };
 
   return (
-    <div className="mx-auto max-w-6xl p-4 space-y-4">
+    <div className="mx-auto max-w-6xl p-2.5 sm:p-4 space-y-3 sm:space-y-4">
       {/* Controls Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl surface-panel p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl surface-panel p-3 sm:p-4">
         <div>
           <h2 className="text-base font-bold text-zinc-100">
             {locale === 'en' ? 'Test Hand' : 'Testar Mão'} — {deckA.name}
@@ -168,8 +168,8 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
       </div>
 
       {/* Drawn Hand Cards — Tactical Playmat Stage */}
-      <div className="rounded-xl surface-panel p-5">
-        <div className="mb-3.5 flex items-center justify-between text-xs text-zinc-400">
+      <div className="rounded-xl surface-panel p-3 sm:p-5">
+        <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between text-xs text-zinc-400">
           <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300">
             Mão Atual ({simState.hand.length} cartas)
           </span>
@@ -185,9 +185,9 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
             Adicione cartas ao Main Deck para testar mãos iniciais.
           </div>
         ) : (
-          <div className="rounded-xl surface-recessed p-2 sm:p-3.5">
+          <div className="rounded-xl surface-recessed p-1.5 sm:p-3.5">
             <div
-              className={`grid gap-1.5 sm:gap-3 ${
+              className={`grid gap-1 sm:gap-3 ${
                 simState.hand.length >= 6 ? 'grid-cols-6' : 'grid-cols-5'
               }`}
             >
@@ -200,7 +200,7 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
                 return (
                   <div
                     key={item.instanceId}
-                    className="group flex flex-col gap-1 sm:gap-2 rounded-lg sm:rounded-xl border border-white/[0.08] bg-[#14151B] p-1 sm:p-2 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] hover:-translate-y-0.5 hover:border-white/[0.16] transition-all duration-150"
+                    className="group flex flex-col gap-1 sm:gap-2 rounded-md sm:rounded-xl sm:border sm:border-white/[0.08] sm:bg-[#14151B] sm:p-2 sm:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] hover:-translate-y-0.5 sm:hover:border-white/[0.16] transition-all duration-150"
                   >
                     <div className="relative">
                       <CardArtwork

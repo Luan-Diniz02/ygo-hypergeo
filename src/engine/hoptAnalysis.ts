@@ -11,9 +11,10 @@ function exactPmf(N: number, K: number, n: number, k: number): number {
 
 const HOPT_PATTERNS: RegExp[] = [
   /you can only activate (?:1|one) ["“][^"”]+["”] per turn/i,
+  /you can only use each of the following effects of ["“][^"”]+["”] once per turn/i,
+  /you can only use (?:1|one) of the following effects of ["“][^"”]+["”] per turn/i,
   /you can only use (?:each|this|1|one) effect(?:s)? of ["“][^"”]+["”] once per turn/i,
   /you can only use (?:1|one) ["“][^"”]+["”] effect per turn/i,
-  /you can only use this effect of ["“][^"”]+["”] once per turn/i,
   /once per turn, and only once that turn/i,
   /you can only special summon ["“][^"”]+["”]\(s\) once per turn/i,
 ];
