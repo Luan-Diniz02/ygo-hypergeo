@@ -153,6 +153,58 @@ export const CombinedScenariosPanel: React.FC = () => {
 
   const catMap = new Map(deckA.categories.map((c) => [c.id, c]));
 
+  const findCat = (keywords: string[]) =>
+    deckA.categories.find((c) =>
+      keywords.some((kw) => c.name.toLowerCase().includes(kw))
+    );
+
+  const starterCat = findCat(['starter']);
+  const htCat = findCat(['handtrap', 'hand trap']);
+  const brickCat = findCat(['brick', 'garnet']);
+
+  const applyPreset = (preset: 'starter_ht' | 'starter_no_brick' | 'double_ht') => {
+    if (preset === 'starter_ht' && starterCat && htCat) {
+      addScenario({
+        id: makeUid('sc'),
+        name: isEn ? 'Starter + Handtrap' : 'Starter + Handtrap',
+        clauses: [
+          {
+            id: makeUid('cl'),
+            conditions: [
+              { id: makeUid('c'), categoryId: starterCat.id, operator: '>=', count: 1 },
+              { id: makeUid('c'), categoryId: htCat.id, operator: '>=', count: 1 },
+            ],
+          },
+        ],
+      });
+    } else if (preset === 'starter_no_brick' && starterCat && brickCat) {
+      addScenario({
+        id: makeUid('sc'),
+        name: isEn ? 'Starter (No Bricks)' : 'Starter sem Bricks',
+        clauses: [
+          {
+            id: makeUid('cl'),
+            conditions: [
+              { id: makeUid('c'), categoryId: starterCat.id, operator: '>=', count: 1 },
+              { id: makeUid('c'), categoryId: brickCat.id, operator: '=', count: 0 },
+            ],
+          },
+        ],
+      });
+    } else if (preset === 'double_ht' && htCat) {
+      addScenario({
+        id: makeUid('sc'),
+        name: isEn ? '2+ Handtraps' : '2+ Handtraps',
+        clauses: [
+          {
+            id: makeUid('cl'),
+            conditions: [{ id: makeUid('c'), categoryId: htCat.id, operator: '>=', count: 2 }],
+          },
+        ],
+      });
+    }
+  };
+
   return (
     <div className="rounded-xl surface-panel p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -168,15 +220,35 @@ export const CombinedScenariosPanel: React.FC = () => {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={creating ? () => setCreating(false) : startCreating}
-          disabled={deckA.categories.length === 0}
-          className="flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 disabled:opacity-40 transition-colors"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          {creating ? 'Cancelar' : 'Novo Cenário'}
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {starterCat && htCat && (
+            <button
+              type="button"
+              onClick={() => applyPreset('starter_ht')}
+              className="rounded-md border border-white/[0.08] bg-[#0A0B0E] px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:text-amber-200 transition-colors"
+            >
+              + Starter &amp; HT
+            </button>
+          )}
+          {starterCat && brickCat && (
+            <button
+              type="button"
+              onClick={() => applyPreset('starter_no_brick')}
+              className="rounded-md border border-white/[0.08] bg-[#0A0B0E] px-2 py-1 text-[10px] font-semibold text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-200 transition-colors"
+            >
+              + {isEn ? 'Starter (0 Bricks)' : 'Starter sem Brick'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={creating ? () => setCreating(false) : startCreating}
+            disabled={deckA.categories.length === 0}
+            className="flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 disabled:opacity-40 transition-colors"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {creating ? (isEn ? 'Cancel' : 'Cancelar') : isEn ? 'New Scenario' : 'Novo Cenário'}
+          </button>
+        </div>
       </div>
 
       {/* Scenario Builder Form */}
@@ -229,31 +301,40 @@ export const CombinedScenariosPanel: React.FC = () => {
                       </select>
 
                       <select
-                        value={cond.operator}
-                        onChange={(e) =>
-                          updateCond(clause.id, cond.id, {
-                            operator: e.target.value as ComparisonOperator,
-                          })
-                        }
+                        value={cond.operator === '=' && cond.count === 0 ? 'NOT' : cond.operator}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === 'NOT') {
+                            updateCond(clause.id, cond.id, { operator: '=', count: 0 });
+                          } else {
+                            updateCond(clause.id, cond.id, {
+                              operator: val as ComparisonOperator,
+                              count: cond.count === 0 ? 1 : cond.count,
+                            });
+                          }
+                        }}
                         className="font-mono-num rounded border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-xs font-bold text-amber-300 focus:border-amber-500/60 focus:outline-none"
                       >
-                        <option value=">=">≥</option>
-                        <option value="=">=</option>
-                        <option value="<=">≤</option>
+                        <option value=">=">≥ ({isEn ? 'at least' : 'pelo menos'})</option>
+                        <option value="=">= ({isEn ? 'exact' : 'exato'})</option>
+                        <option value="<=">≤ ({isEn ? 'at most' : 'no máximo'})</option>
+                        <option value="NOT">{isEn ? 'NOT open (= 0)' : 'NÃO abrir (= 0)'}</option>
                       </select>
 
-                      <input
-                        type="number"
-                        min={0}
-                        max={handSize}
-                        value={cond.count}
-                        onChange={(e) =>
-                          updateCond(clause.id, cond.id, {
-                            count: Math.max(0, Number(e.target.value) || 0),
-                          })
-                        }
-                        className="font-mono-num w-14 rounded border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
-                      />
+                      {!(cond.operator === '=' && cond.count === 0) && (
+                        <input
+                          type="number"
+                          min={0}
+                          max={handSize}
+                          value={cond.count}
+                          onChange={(e) =>
+                            updateCond(clause.id, cond.id, {
+                              count: Math.max(0, Number(e.target.value) || 0),
+                            })
+                          }
+                          className="font-mono-num w-14 rounded border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
+                        />
+                      )}
 
                       <button
                         type="button"
@@ -362,13 +443,24 @@ export const CombinedScenariosPanel: React.FC = () => {
                                       style={{ backgroundColor: cat?.color ?? '#94A3B8' }}
                                     />
                                     <span>{cat?.name ?? 'Categoria'}</span>
-                                    <strong className="font-mono-num text-amber-300">
-                                      {cond.operator === '>='
-                                        ? '≥'
-                                        : cond.operator === '<='
-                                          ? '≤'
-                                          : '='}
-                                      {cond.count}
+                                    <strong
+                                      className={`font-mono-num ${
+                                        cond.operator === '=' && cond.count === 0
+                                          ? 'text-rose-400'
+                                          : 'text-amber-300'
+                                      }`}
+                                    >
+                                      {cond.operator === '=' && cond.count === 0
+                                        ? isEn
+                                          ? 'NOT (0)'
+                                          : 'NÃO (0)'
+                                        : `${
+                                            cond.operator === '>='
+                                              ? '≥'
+                                              : cond.operator === '<='
+                                                ? '≤'
+                                                : '='
+                                          }${cond.count}`}
                                     </strong>
                                   </span>
                                 </React.Fragment>

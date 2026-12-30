@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Copy, GitCompare, Minus, Plus, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeftRight, Copy, GitCompare, ImageDown, Minus, Plus, SlidersHorizontal } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { applySidePlanToDeck, getCategoryPolarity } from '../../types/ygo';
 import { useT } from '../../i18n/translations';
+import { exportDeckSummaryPng } from '../../engine/summaryCardExport';
 import { calculateSingleCategory } from '../../engine/hypergeometric';
 import {
   analyzeDeckComparisonImpact,
@@ -225,6 +226,19 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" />
                 <span>{t.sidePlansBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => exportDeckSummaryPng(deckA, activeSidePlan, locale)}
+                title={
+                  locale === 'en'
+                    ? 'Export summary PNG card for Discord / X'
+                    : 'Exportar resumo visual (PNG) para Discord / X'
+                }
+                className="flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-white/[0.04] px-2.5 py-1.5 text-xs font-semibold text-zinc-200 hover:border-amber-500/40 hover:text-amber-300 transition-colors"
+              >
+                <ImageDown className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">PNG</span>
               </button>
             </div>
           </div>
