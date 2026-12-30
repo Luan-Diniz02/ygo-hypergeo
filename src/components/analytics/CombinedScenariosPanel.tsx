@@ -639,7 +639,8 @@ export const CombinedScenariosPanel: React.FC = () => {
                       type="button"
                       onClick={() => startEditing(sc)}
                       title={isEn ? 'Edit scenario' : 'Editar cenário'}
-                      className="rounded p-1 text-zinc-500 hover:bg-white/[0.06] hover:text-amber-300 transition-colors"
+                      aria-label={isEn ? 'Edit scenario' : 'Editar cenário'}
+                      className="rounded p-2 sm:p-1 text-zinc-500 hover:bg-white/[0.06] hover:text-amber-300 transition-colors"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -648,7 +649,8 @@ export const CombinedScenariosPanel: React.FC = () => {
                       type="button"
                       onClick={() => deleteScenario(sc.id)}
                       title={isEn ? 'Delete scenario' : 'Excluir cenário'}
-                      className="rounded p-1 text-zinc-500 hover:bg-white/[0.06] hover:text-rose-400 transition-colors"
+                      aria-label={isEn ? 'Delete scenario' : 'Excluir cenário'}
+                      className="rounded p-2 sm:p-1 text-zinc-500 hover:bg-white/[0.06] hover:text-rose-400 transition-colors"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

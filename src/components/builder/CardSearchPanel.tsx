@@ -213,7 +213,7 @@ export const CardSearchPanel: React.FC = () => {
                 subtype: '',
               })
             }
-            className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+            className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-2 lg:py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
           >
             <option value="">{t.catAll}</option>
             <option value="Monster">Monster</option>
@@ -225,7 +225,7 @@ export const CardSearchPanel: React.FC = () => {
             aria-label="Subtipo"
             value={searchFilters.subtype}
             onChange={(e) => setSearchFilters({ subtype: e.target.value })}
-            className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+            className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-2 lg:py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
           >
             <option value="">{t.subAll}</option>
             {subtypeOptions.map((st) => (
@@ -243,7 +243,7 @@ export const CardSearchPanel: React.FC = () => {
               aria-label="Atributo"
               value={searchFilters.attribute}
               onChange={(e) => setSearchFilters({ attribute: e.target.value })}
-              className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+              className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-2 lg:py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
             >
               <option value="">{t.attrAll}</option>
               {ATTRIBUTES.map((attr) => (
@@ -257,7 +257,7 @@ export const CardSearchPanel: React.FC = () => {
               aria-label="Raça / Tipo de Monstro"
               value={searchFilters.race}
               onChange={(e) => setSearchFilters({ race: e.target.value })}
-              className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+              className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-2 lg:py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
             >
               <option value="">{t.raceAll}</option>
               {MONSTER_RACES.map((r) => (

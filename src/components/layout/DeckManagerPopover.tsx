@@ -12,15 +12,13 @@ import { useDeckStore } from '../../store/useDeckStore';
 import { useT } from '../../i18n/translations';
 
 export const DeckManagerPopover: React.FC = () => {
-  const {
-    decks,
-    activeDeckAId,
-    setActiveDeckA,
-    createNewDeck,
-    duplicateDeck,
-    renameDeck,
-    deleteDeck,
-  } = useDeckStore();
+  const decks = useDeckStore((s) => s.decks);
+  const activeDeckAId = useDeckStore((s) => s.activeDeckAId);
+  const setActiveDeckA = useDeckStore((s) => s.setActiveDeckA);
+  const createNewDeck = useDeckStore((s) => s.createNewDeck);
+  const duplicateDeck = useDeckStore((s) => s.duplicateDeck);
+  const renameDeck = useDeckStore((s) => s.renameDeck);
+  const deleteDeck = useDeckStore((s) => s.deleteDeck);
 
   const t = useT();
   const [open, setOpen] = useState(false);

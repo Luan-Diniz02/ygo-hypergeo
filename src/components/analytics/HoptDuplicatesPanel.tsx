@@ -20,7 +20,10 @@ function singleDuplicateProb(N: number, K: number, n: number): number {
 }
 
 export const HoptDuplicatesPanel: React.FC<HoptDuplicatesPanelProps> = ({ deck }) => {
-  const { cardCache, handSize, locale, setCardHoptOverride } = useDeckStore();
+  const cardCache = useDeckStore((s) => s.cardCache);
+  const handSize = useDeckStore((s) => s.handSize);
+  const locale = useDeckStore((s) => s.locale);
+  const setCardHoptOverride = useDeckStore((s) => s.setCardHoptOverride);
   const isEn = locale === 'en';
 
   const result = useMemo(

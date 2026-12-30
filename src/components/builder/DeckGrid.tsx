@@ -15,6 +15,7 @@ import {
 import { useDeckStore } from '../../store/useDeckStore';
 import { BanlistFormat, DeckSection } from '../../types/ygo';
 import { CardArtwork } from '../shared/CardArtwork';
+import { HelpTooltipButton } from '../shared/HelpTooltipButton';
 import { validateDeckBanlist } from '../../engine/banlistValidation';
 import { useT } from '../../i18n/translations';
 
@@ -566,7 +567,8 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                 onClick={undo}
                 disabled={past.length === 0}
                 title="Desfazer (Ctrl+Z)"
-                className="rounded-md p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 disabled:opacity-30 transition-colors"
+                aria-label="Desfazer"
+                className="rounded-md p-1.5 sm:p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 disabled:opacity-30 transition-colors"
               >
                 <Undo2 className="h-3.5 w-3.5" />
               </button>
@@ -574,21 +576,24 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                 onClick={redo}
                 disabled={future.length === 0}
                 title="Refazer (Ctrl+Y)"
-                className="rounded-md p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 disabled:opacity-30 transition-colors"
+                aria-label="Refazer"
+                className="rounded-md p-1.5 sm:p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 disabled:opacity-30 transition-colors"
               >
                 <Redo2 className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={sortActiveDeck}
                 title="Ordenar cartas (Monstros → Magias → Armadilhas)"
-                className="rounded-md p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 transition-colors"
+                aria-label="Ordenar cartas"
+                className="rounded-md p-1.5 sm:p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 transition-colors"
               >
                 <ArrowDownAZ className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={shuffleActiveDeck}
                 title="Embaralhar visualização"
-                className="rounded-md p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 transition-colors"
+                aria-label="Embaralhar visualização"
+                className="rounded-md p-1.5 sm:p-1 text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-100 transition-colors"
               >
                 <Shuffle className="h-3.5 w-3.5" />
               </button>
@@ -616,11 +621,31 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                 <button
                   onClick={() => setConfirmClear(true)}
                   title="Limpar todas as cartas do deck"
-                  className="rounded-md p-1 text-zinc-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
+                  aria-label="Limpar deck"
+                  className="rounded-md p-1.5 sm:p-1 text-zinc-400 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}
+
+              <HelpTooltipButton
+                title="Atalhos do Deck Builder"
+                description="Use o mouse ou teclado para montar e taguear decks rapidamente:"
+                bullets={[
+                  {
+                    label: 'Clique na carta',
+                    text: 'Fixa (Pin) no Inspetor lateral para editar tags, 1º/2º e HOPT sem perder o foco.',
+                  },
+                  {
+                    label: 'Clique direito / Shift',
+                    text: 'Remove 1 cópia do deck (Shift + Clique direito envia direto ao Side).',
+                  },
+                  {
+                    label: 'Teclado',
+                    text: '/ foca a busca · Ctrl+Z / Ctrl+Y desfaz/refaz · Esc solta pin e pincel.',
+                  },
+                ]}
+              />
 
               <button
                 type="button"
