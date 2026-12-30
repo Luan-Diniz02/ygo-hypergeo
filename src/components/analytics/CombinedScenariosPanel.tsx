@@ -288,11 +288,37 @@ export const CombinedScenariosPanel: React.FC = () => {
             {isEn ? 'Combined Hands' : 'Mãos Combinadas'}
           </h3>
           <HelpTooltipButton
-            message={
-              isEn
-                ? 'Exact Multi-Tag Dynamic Programming calculation: even if a card belongs to two categories at once, it is never double-counted.'
-                : 'Cálculo matemático EXATO por Programação Dinâmica Multi-Tag: mesmo se uma carta pertencer a duas categorias ao mesmo tempo (ex: Starter e Extender), ela não é contada em dobro.'
+            title={
+              isEn ? 'Exact opening hand combinations' : 'Combinações exatas na mão inicial'
             }
+            description={
+              isEn
+                ? 'Calculates the exact probability of opening multiple categories together — even when one card has more than one tag (never double-counted).'
+                : 'Calcula a probabilidade real de abrir múltiplas categorias juntas — mesmo quando uma mesma carta tem mais de uma tag (sem dupla contagem).'
+            }
+            bullets={[
+              {
+                label: isEn ? 'AND' : 'E',
+                text: isEn
+                  ? 'Requires all conditions in the same hand.'
+                  : 'Exige todas as condições na mesma mão.',
+                accent: 'amber',
+              },
+              {
+                label: isEn ? 'OR' : 'OU',
+                text: isEn
+                  ? 'Accepts alternative playable hands.'
+                  : 'Aceita caminhos alternativos de mão jogável.',
+                accent: 'sky',
+              },
+              {
+                label: isEn ? 'NOT (0)' : 'NÃO (0)',
+                text: isEn
+                  ? 'Ensures zero copies of a category (e.g. no Bricks).'
+                  : 'Garante zero cópias de uma categoria (ex.: sem Bricks).',
+                accent: 'rose',
+              },
+            ]}
           />
         </div>
 

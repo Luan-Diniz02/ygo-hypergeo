@@ -80,6 +80,27 @@ export const CardSearchPanel: React.FC = () => {
 
   const t = useT();
   const deckA = decks.find((d) => d.id === activeDeckAId);
+
+  const deckCardCounts = useMemo(() => {
+    const map = new Map<number, { main: number; extra: number; side: number }>();
+    if (!deckA) return map;
+    for (const id of deckA.main) {
+      const entry = map.get(id) ?? { main: 0, extra: 0, side: 0 };
+      entry.main += 1;
+      map.set(id, entry);
+    }
+    for (const id of deckA.extra) {
+      const entry = map.get(id) ?? { main: 0, extra: 0, side: 0 };
+      entry.extra += 1;
+      map.set(id, entry);
+    }
+    for (const id of deckA.side) {
+      const entry = map.get(id) ?? { main: 0, extra: 0, side: 0 };
+      entry.side += 1;
+      map.set(id, entry);
+    }
+    return map;
+  }, [deckA]);
   const [results, setResults] = useState<YgoCard[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -432,68 +453,83 @@ export const CardSearchPanel: React.FC = () => {
           </div>
         )}
 
-        {results.map((card) => (
-          <div
-            key={card.id}
-            onMouseEnter={() => setSelectedCardId(card.id)}
-            onClick={() => setSelectedCardId(card.id)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              addCardToDeck(card, e.shiftKey ? 'side' : undefined);
-            }}
-            title="Clique direito: Deck · Shift + Clique direito: Side"
-            className="group flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-[#0D0E12] p-1.5 hover:border-white/[0.14] hover:bg-[#171921] transition-colors cursor-pointer"
-          >
-            <div className="w-10 shrink-0">
-              <CardArtwork
-                card={card}
-                cardId={card.id}
-                banlist={deckA?.banlist}
-                showTooltipName={false}
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-semibold text-zinc-100 group-hover:text-amber-300 transition-colors">
-                {card.name}
+        {results.map((card) => {
+          const counts = deckCardCounts.get(card.id);
+          return (
+            <div
+              key={card.id}
+              onMouseEnter={() => setSelectedCardId(card.id)}
+              onClick={() => setSelectedCardId(card.id)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                addCardToDeck(card, e.shiftKey ? 'side' : undefined);
+              }}
+              title="Clique direito: Deck · Shift + Clique direito: Side"
+              className="group flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-[#0D0E12] p-1.5 hover:border-white/[0.14] hover:bg-[#171921] transition-colors cursor-pointer"
+            >
+              <div className="w-10 shrink-0">
+                <CardArtwork
+                  card={card}
+                  cardId={card.id}
+                  banlist={deckA?.banlist}
+                  showTooltipName={false}
+                />
               </div>
-              <div className="truncate text-[10px] text-zinc-400">
-                {card.attribute ? `${card.attribute} · ` : ''}
-                {card.race}
-                {card.level != null ? ` · ★${card.level}` : ''}
-                {card.linkval != null ? ` · LINK-${card.linkval}` : ''}
-              </div>
-              {card.atk != null && (
-                <div className="font-mono-num text-[10px] text-zinc-500">
-                  ATK/{card.atk} {card.def != null ? `DEF/${card.def}` : ''}
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-semibold text-zinc-100 group-hover:text-amber-300 transition-colors">
+                  {card.name}
                 </div>
-              )}
+                <div className="truncate text-[10px] text-zinc-400">
+                  {card.attribute ? `${card.attribute} · ` : ''}
+                  {card.race}
+                  {card.level != null ? ` · ★${card.level}` : ''}
+                  {card.linkval != null ? ` · LINK-${card.linkval}` : ''}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                  {card.atk != null && (
+                    <span className="font-mono-num text-[10px] text-zinc-500">
+                      ATK/{card.atk} {card.def != null ? `DEF/${card.def}` : ''}
+                    </span>
+                  )}
+                  {counts && (counts.main > 0 || counts.extra > 0) && (
+                    <span className="font-mono-num rounded bg-amber-500/15 border border-amber-500/35 px-1 py-0.2 text-[9px] font-bold text-amber-300">
+                      {counts.main > 0 ? `${counts.main}× Main` : `${counts.extra}× Extra`}
+                    </span>
+                  )}
+                  {counts && counts.side > 0 && (
+                    <span className="font-mono-num rounded bg-sky-400/15 border border-sky-400/35 px-1 py-0.2 text-[9px] font-bold text-sky-300">
+                      {counts.side}× Side
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-col gap-1 shrink-0">
+                <button
+                  type="button"
+                  title="Adicionar ao Main/Extra (segure Shift para Side)"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addCardToDeck(card, e.shiftKey ? 'side' : undefined);
+                  }}
+                  className="flex items-center justify-center rounded bg-amber-500/12 border border-amber-500/35 p-1 text-amber-300 hover:bg-amber-500 hover:text-zinc-950 transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title="Adicionar ao Side Deck"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addCardToDeck(card, 'side');
+                  }}
+                  className="rounded border border-white/[0.10] bg-white/[0.04] px-1 py-0.5 text-[9px] font-bold text-sky-300 hover:bg-sky-400 hover:text-zinc-950 transition-colors"
+                >
+                  S
+                </button>
+              </div>
             </div>
-            <div className="flex flex-col gap-1 shrink-0">
-              <button
-                type="button"
-                title="Adicionar ao Main/Extra (segure Shift para Side)"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  addCardToDeck(card, e.shiftKey ? 'side' : undefined);
-                }}
-                className="flex items-center justify-center rounded bg-amber-500/12 border border-amber-500/35 p-1 text-amber-300 hover:bg-amber-500 hover:text-zinc-950 transition-colors"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title="Adicionar ao Side Deck"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  addCardToDeck(card, 'side');
-                }}
-                className="rounded border border-white/[0.10] bg-white/[0.04] px-1 py-0.5 text-[9px] font-bold text-sky-300 hover:bg-sky-400 hover:text-zinc-950 transition-colors"
-              >
-                S
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </aside>
   );

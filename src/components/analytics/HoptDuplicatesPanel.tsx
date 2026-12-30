@@ -82,10 +82,18 @@ export const HoptDuplicatesPanel: React.FC<HoptDuplicatesPanelProps> = ({ deck }
             {isEn ? 'HOPT / Dead Duplicates' : 'HOPT / Duplicatas Mortas'}
           </h3>
           <HelpTooltipButton
-            message={
+            title={
+              isEn ? 'Risk of opening duplicate cards' : 'Risco de abrir cartas repetidas'
+            }
+            description={
               isEn
-                ? 'Exact probability of opening 2+ copies of the SAME Hard Once Per Turn card (auto-detected from official card text, toggleable per card).'
-                : 'Probabilidade exata de abrir 2+ cópias da MESMA carta Hard Once Per Turn (detectada automaticamente do texto oficial e ativável/desativável por carta).'
+                ? 'Calculates the exact chance of opening 2 or more copies of the same Hard Once Per Turn card (once per turn by name).'
+                : 'Calcula a chance exata de abrir 2 ou mais cópias da mesma carta com efeito Hard Once Per Turn (uma vez por turno pelo nome).'
+            }
+            footer={
+              isEn
+                ? 'HOPT cards are auto-detected from official card text, and you can toggle each card on or off using the switch.'
+                : 'Cartas HOPT são detectadas automaticamente pelo texto oficial, e você pode ativar ou desativar cada uma no switch ao lado.'
             }
           />
         </div>

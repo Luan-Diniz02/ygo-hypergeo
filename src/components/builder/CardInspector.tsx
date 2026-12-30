@@ -120,39 +120,19 @@ export const CardInspector: React.FC = () => {
 
       {/* Multi-tag Category Chips (only if card is in Main/Side Deck) */}
       <div className="rounded-lg surface-recessed p-2.5">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-400">
-            <Tag className="h-3 w-3 text-amber-400" />
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-zinc-400 whitespace-nowrap">
+            <Tag className="h-3 w-3 text-amber-400 shrink-0" />
             {t.multiTagTitle}
           </span>
           {canTag && (
-            <div className="flex items-center gap-1.5">
-              {mainCount >= 2 && (
-                <button
-                  type="button"
-                  onClick={() => setCardHoptOverride(card.id, !hoptState.isHopt)}
-                  title={
-                    locale === 'en'
-                      ? 'Toggle Hard Once Per Turn duplicate risk tracking'
-                      : 'Alternar rastreamento de duplicata morta (Hard Once Per Turn)'
-                  }
-                  className={`rounded border px-1.5 py-0.5 text-[9px] font-bold transition-colors ${
-                    hoptState.isHopt
-                      ? 'border-amber-500/45 bg-amber-500/15 text-amber-300'
-                      : 'border-white/[0.08] bg-white/[0.03] text-zinc-500 hover:text-zinc-300'
-                  }`}
-                >
-                  HOPT {hoptState.isHopt ? 'ON' : 'OFF'}
-                </button>
-              )}
-              <span className="font-mono-num text-[10px] font-semibold text-zinc-400">
-                {mainCount > 0 && sideCount > 0
-                  ? `${mainCount} Main · ${sideCount} Side`
-                  : mainCount > 0
-                    ? `${mainCount} Main`
-                    : `${sideCount} Side`}
-              </span>
-            </div>
+            <span className="font-mono-num text-[10px] font-semibold text-zinc-400 whitespace-nowrap shrink-0">
+              {mainCount > 0 && sideCount > 0
+                ? `${mainCount} Main · ${sideCount} Side`
+                : mainCount > 0
+                  ? `${mainCount} Main`
+                  : `${sideCount} Side`}
+            </span>
           )}
         </div>
 
@@ -213,6 +193,32 @@ export const CardInspector: React.FC = () => {
               })}
             </div>
             <p className="text-[10px] text-zinc-500">{t.turnScopeHint}</p>
+            {mainCount >= 2 && (
+              <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2">
+                <span className="text-[10px] font-semibold text-zinc-400 whitespace-nowrap">
+                  {locale === 'en' ? 'HOPT Duplicate' : 'Duplicata HOPT'}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hoptState.isHopt}
+                  onClick={() => setCardHoptOverride(card.id, !hoptState.isHopt)}
+                  className={`relative inline-flex h-4 w-8 shrink-0 items-center rounded-full border transition-colors ${
+                    hoptState.isHopt
+                      ? 'border-amber-500/50 bg-amber-500/30'
+                      : 'border-white/[0.12] bg-white/[0.06]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-2.5 w-2.5 rounded-full transition-transform ${
+                      hoptState.isHopt
+                        ? 'translate-x-4 bg-amber-300'
+                        : 'translate-x-0.5 bg-zinc-400'
+                    }`}
+                  />
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <p className="text-[11px] text-zinc-500">{t.addMainToTag}</p>

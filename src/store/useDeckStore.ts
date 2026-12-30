@@ -25,6 +25,7 @@ export interface ToastMessage {
   id: string;
   type: 'success' | 'info' | 'warning' | 'error';
   message: string;
+  groupKey?: string;
 }
 
 export type AppLocale = 'pt' | 'en';
@@ -95,7 +96,11 @@ interface DeckStoreState {
   setSearchFilters: (patch: Partial<EdoProSearchFilters>) => void;
   resetSearchFilters: () => void;
 
-  pushToast: (type: ToastMessage['type'], message: string) => void;
+  pushToast: (
+    type: ToastMessage['type'],
+    message: string,
+    options?: { groupKey?: string; durationMs?: number }
+  ) => void;
   dismissToast: (id: string) => void;
 
   createNewDeck: (name?: string) => void;
@@ -319,12 +324,19 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         searchFilters: { ...DEFAULT_FILTERS, banlist: s.searchFilters.banlist },
       })),
 
-    pushToast: (type, message) => {
+    pushToast: (type, message, options) => {
       const id = uid('toast');
-      set((s) => ({ toasts: [...s.toasts.slice(-3), { id, type, message }] }));
+      const groupKey = options?.groupKey;
+      const durationMs = options?.durationMs ?? 3600;
+      set((s) => {
+        const filtered = groupKey
+          ? s.toasts.filter((t) => t.groupKey !== groupKey)
+          : s.toasts;
+        return { toasts: [...filtered.slice(-3), { id, type, message, groupKey }] };
+      });
       setTimeout(() => {
         get().dismissToast(id);
-      }, 3600);
+      }, durationMs);
     },
 
     dismissToast: (id) =>
@@ -595,7 +607,8 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       }
 
       const banLimit = getCardBanLimit(card, deck.banlist);
-      if (totalCopies >= banLimit) {
+      const exceededBanLimit = totalCopies >= banLimit;
+      if (exceededBanLimit) {
         get().pushToast(
           'warning',
           `"${card.name}" está ${banLimit === 0 ? 'Banida' : `limitada a ${banLimit}`} na banlist ${deck.banlist.toUpperCase()}. Adicionada mesmo assim.`
@@ -629,14 +642,39 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         }
         return d;
       });
+
+      if (!exceededBanLimit) {
+        const sectionLabel =
+          targetSection === 'main' ? 'Main' : targetSection === 'extra' ? 'Extra' : 'Side';
+        get().pushToast(
+          'success',
+          `+1 ${card.name} → ${sectionLabel} (${totalCopies + 1}/3)`,
+          { groupKey: 'deck-card-mutation', durationMs: 2000 }
+        );
+      }
     },
 
     removeCardAtIndex: (section, index) => {
+      const state = get();
+      const deck = state.decks.find((d) => d.id === state.activeDeckAId);
+      const removedCardId =
+        deck && index >= 0 && index < deck[section].length ? deck[section][index] : undefined;
+
       mutateActiveDeck((d) => {
         if (index < 0 || index >= d[section].length) return d;
         d[section].splice(index, 1);
         return d;
       });
+
+      if (removedCardId != null) {
+        const cardName = state.cardCache[removedCardId]?.name ?? `#${removedCardId}`;
+        const sectionLabel =
+          section === 'main' ? 'Main' : section === 'extra' ? 'Extra' : 'Side';
+        get().pushToast('info', `-1 ${cardName} (${sectionLabel})`, {
+          groupKey: 'deck-card-mutation',
+          durationMs: 2000,
+        });
+      }
     },
 
     reorderSlotInSection: (section, fromIndex, toIndex) => {

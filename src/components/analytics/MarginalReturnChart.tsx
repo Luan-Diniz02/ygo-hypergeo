@@ -205,14 +205,72 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
                 : `Curva de Consistência — ${category.name}`}
           </h3>
           <HelpTooltipButton
-            message={
+            title={
               isNegative
                 ? isEn
-                  ? 'Fewer Bricks is better. Safe: ≤25% · Caution: 25%–40% · High Risk: >40%.'
-                  : 'Quanto menor o número de Bricks, melhor. Seguro: ≤25% · Atenção: 25%–40% · Alto Risco: >40%.'
+                  ? 'Brick Risk'
+                  : 'Risco de Bricks'
                 : isEn
-                  ? 'Evaluates the gain of each extra copy. Below Ideal: ≥3.5%/card · Ideal: 1.75%–3.5%/card · Redundancy: <1.75%/card.'
-                  : 'Avalia o ganho de cada cópia extra. Abaixo do Ideal: ≥3.5%/carta · Ideal: 1.75%–3.5%/carta (12–15 cópias em 40 cartas) · Redundância: <1.75%/carta.'
+                  ? 'How to read the curve'
+                  : 'Como ler a curva'
+            }
+            description={
+              isNegative
+                ? isEn
+                  ? 'Shows the chance of opening unwanted copies in your starting hand:'
+                  : 'Mostra a chance de abrir cópias indesejadas na mão inicial:'
+                : isEn
+                  ? 'Shows how much each extra copy improves your chance of opening this category:'
+                  : 'Mostra quanto cada cópia extra aumenta sua chance de abrir esta categoria:'
+            }
+            bullets={
+              isNegative
+                ? [
+                    {
+                      label: isEn ? 'Safe' : 'Seguro',
+                      text: isEn
+                        ? 'Low risk (≤25%) of drawing a Brick.'
+                        : 'Baixo risco (≤25%) de comprar um Brick.',
+                      accent: 'emerald',
+                    },
+                    {
+                      label: isEn ? 'Caution' : 'Atenção',
+                      text: isEn
+                        ? 'Moderate risk (25%–40%); worth monitoring.'
+                        : 'Risco moderado (25%–40%); vale ficar atento.',
+                      accent: 'amber',
+                    },
+                    {
+                      label: isEn ? 'High Risk' : 'Alto Risco',
+                      text: isEn
+                        ? 'Above 40% chance of bricking on turn 1.'
+                        : 'Acima de 40% de chance de abrir Brick.',
+                      accent: 'rose',
+                    },
+                  ]
+                : [
+                    {
+                      label: isEn ? 'Below Ideal' : 'Abaixo do Ideal',
+                      text: isEn
+                        ? 'Each new copy brings a large consistency boost.'
+                        : 'Cada cópia nova traz alto ganho de consistência.',
+                      accent: 'indigo',
+                    },
+                    {
+                      label: 'Ideal',
+                      text: isEn
+                        ? 'Best balance between opening the card and avoiding dead extras.'
+                        : 'Melhor equilíbrio entre abrir a carta e evitar cópias sobrando.',
+                      accent: 'emerald',
+                    },
+                    {
+                      label: isEn ? 'Redundancy' : 'Redundância',
+                      text: isEn
+                        ? 'Extra copies add little value and raise excess risk (≥ k+1).'
+                        : 'Novas cópias trazem pouco ganho e aumentam o risco de excesso (≥ k+1).',
+                      accent: 'rose',
+                    },
+                  ]
             }
           />
         </div>

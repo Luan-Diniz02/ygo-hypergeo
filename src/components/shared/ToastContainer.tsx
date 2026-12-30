@@ -11,7 +11,7 @@ export const ToastContainer: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="fixed right-4 bottom-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"
+      className="fixed right-3 left-3 sm:left-auto sm:right-4 bottom-16 lg:bottom-4 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"
     >
       {toasts.map((t) => {
         const styles =
