@@ -79,5 +79,5 @@ npm run build    # tsc --noEmit && vite build
 ## 5. Convenções de Git & Documentação
 
 - Commits graduais seguindo **Conventional Commits** (`feat(...)`, `fix(...)`, `style(...)`, `docs`, `chore`).
-- `README.md` segue a skill `.agents/skills/readme-writer/SKILL.md`: documenta apenas o **estado atual** (sem histórico/changelog, sem árvore de arquivos e sem versões de sub-pacotes), com mídia real versionada em `docs/media/` (`demo.gif` + 4 PNGs em grade 2×2).
+- `README.md` segue a skill global `readme-writer`: documenta apenas o **estado atual** (sem histórico/changelog, sem árvore de arquivos e sem versões de sub-pacotes), com mídia real versionada em `docs/media/` (`demo.gif` + 4 PNGs em grade 2×2).
 - Sempre rodar `npm test` e `npm run build` após alterações.
