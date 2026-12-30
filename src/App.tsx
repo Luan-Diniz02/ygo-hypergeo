@@ -120,7 +120,7 @@ export const App: React.FC = () => {
     <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
       <TopBar onOpenYdkeModal={() => setYdkeModalOpen(true)} />
 
-      <main className="flex-1">
+      <main className="flex-1 pb-14 md:pb-0">
         {activeTab === 'builder' && (
           <DeckBuilderView
             onOpenCategoryManager={() => setCatManagerOpen(true)}
@@ -143,7 +143,7 @@ export const App: React.FC = () => {
       </main>
 
       {activeTab !== 'builder' && (
-        <footer className="border-t border-white/[0.08] bg-[#0D0E12] px-4 py-3 text-center text-[11px] text-zinc-500">
+        <footer className="mb-14 md:mb-0 border-t border-white/[0.08] bg-[#0D0E12] px-4 py-3 text-center text-[11px] text-zinc-500">
           YGO HyperGeo Studio · {t.footerDataVia}{' '}
           <a
             href="https://ygoprodeck.com/api-guide/"

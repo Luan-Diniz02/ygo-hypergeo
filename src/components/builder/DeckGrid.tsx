@@ -20,6 +20,7 @@ import { useT } from '../../i18n/translations';
 interface DeckGridProps {
   onOpenCategoryManager: () => void;
   onOpenSidePlans: () => void;
+  onInspectCardMobile?: () => void;
 }
 
 interface DragPayload {
@@ -34,6 +35,7 @@ const LEFT_RAIL_WIDTH_PX = 50; // w-12 (48px) + border
 export const DeckGrid: React.FC<DeckGridProps> = ({
   onOpenCategoryManager,
   onOpenSidePlans,
+  onInspectCardMobile,
 }) => {
   const {
     decks,
@@ -232,6 +234,8 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
     setSelectedCardId(cardId);
     if ((section === 'main' || section === 'side') && activeBrushCategoryId) {
       toggleCardCategory(cardId, activeBrushCategoryId);
+    } else if (!isDesktop && onInspectCardMobile) {
+      onInspectCardMobile();
     }
   };
 
@@ -303,7 +307,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                   setNameDraft(deckA.name);
                 }
               }}
-              className="w-32 sm:w-40 rounded-md border border-white/[0.09] bg-[#0A0B0E] px-2 py-0.5 text-xs font-bold text-zinc-100 focus:border-amber-500/60 focus:outline-none transition-colors"
+              className="hidden sm:block w-32 sm:w-40 rounded-md border border-white/[0.09] bg-[#0A0B0E] px-2 py-0.5 text-xs font-bold text-zinc-100 focus:border-amber-500/60 focus:outline-none transition-colors"
             />
             <select
               aria-label="Banlist do Deck"
@@ -444,55 +448,57 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
             </div>
           </div>
 
-          {/* Inline Category Brush + Manage Categories */}
-          <div className="flex flex-wrap items-center gap-1">
-            <Paintbrush
-              className="h-3 w-3 text-zinc-400 shrink-0"
-              aria-label="Pincel de categorias"
-            />
-            {deckA.categories.map((cat) => {
-              const active = activeBrushCategoryId === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => setActiveBrushCategoryId(active ? null : cat.id)}
-                  title={`Pincel: ${cat.name}`}
-                  className={`flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-all ${
-                    active
-                      ? 'text-white ring-1 ring-white/25'
-                      : 'border-white/[0.08] bg-[#0A0B0E] text-zinc-400 hover:border-white/[0.16] hover:text-zinc-200'
-                  }`}
-                  style={
-                    active
-                      ? { borderColor: cat.color, backgroundColor: `${cat.color}2e` }
-                      : undefined
-                  }
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full shrink-0"
-                    style={{ backgroundColor: cat.color }}
-                  />
-                  {cat.name}
-                </button>
-              );
-            })}
+          {/* Inline Category Brush (single horizontal scroll row on mobile) + Manage Categories */}
+          <div className="flex w-full sm:w-auto items-center gap-1 min-w-0">
+            <div className="flex flex-1 sm:flex-none flex-nowrap sm:flex-wrap items-center gap-1 overflow-x-auto py-0.5">
+              <Paintbrush
+                className="h-3 w-3 text-zinc-400 shrink-0"
+                aria-label="Pincel de categorias"
+              />
+              {deckA.categories.map((cat) => {
+                const active = activeBrushCategoryId === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setActiveBrushCategoryId(active ? null : cat.id)}
+                    title={`Pincel: ${cat.name}`}
+                    className={`flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-all ${
+                      active
+                        ? 'text-white ring-1 ring-white/25'
+                        : 'border-white/[0.08] bg-[#0A0B0E] text-zinc-400 hover:border-white/[0.16] hover:text-zinc-200'
+                    }`}
+                    style={
+                      active
+                        ? { borderColor: cat.color, backgroundColor: `${cat.color}2e` }
+                        : undefined
+                    }
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: cat.color }}
+                    />
+                    {cat.name}
+                  </button>
+                );
+              })}
 
-            {activeBrushCat && (
-              <button
-                onClick={() => setActiveBrushCategoryId(null)}
-                title="Desativar pincel (Esc)"
-                className="flex items-center gap-0.5 rounded-md border border-white/[0.12] bg-white/[0.06] px-1 py-0.5 text-[10px] font-semibold text-zinc-300 hover:text-white"
-              >
-                <X className="h-2.5 w-2.5" />
-                Esc
-              </button>
-            )}
+              {activeBrushCat && (
+                <button
+                  onClick={() => setActiveBrushCategoryId(null)}
+                  title="Desativar pincel (Esc)"
+                  className="flex shrink-0 items-center gap-0.5 rounded-md border border-white/[0.12] bg-white/[0.06] px-1 py-0.5 text-[10px] font-semibold text-zinc-300 hover:text-white"
+                >
+                  <X className="h-2.5 w-2.5" />
+                  Esc
+                </button>
+              )}
+            </div>
 
             <button
               type="button"
               onClick={onOpenCategoryManager}
               title={t.manageCategories}
-              className="flex items-center gap-1 rounded-md border border-white/[0.10] bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-amber-300 transition-colors"
+              className="flex shrink-0 items-center gap-1 rounded-md border border-white/[0.10] bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-300 hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-amber-300 transition-colors"
             >
               <Settings2 className="h-3 w-3" />
               <span className="hidden xl:inline">{t.categories}</span>
