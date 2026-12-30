@@ -14,6 +14,8 @@ import { CategoryDetailChart } from './CategoryDetailChart';
 import { CombinedScenariosPanel } from './CombinedScenariosPanel';
 import { ImpactVerdictPanel } from './ImpactVerdictPanel';
 import { MarginalReturnChart } from './MarginalReturnChart';
+import { HoptDuplicatesPanel } from './HoptDuplicatesPanel';
+import { DrawCardsPanel } from './DrawCardsPanel';
 
 type MetricTab = 'atLeastTarget' | 'atLeastOne' | 'exactOne' | 'atLeastTwo' | 'zero';
 
@@ -570,6 +572,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           )}
 
           <CombinedScenariosPanel />
+
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <HoptDuplicatesPanel deck={isSidePlanActive && deckB ? deckB : deckA} />
+            <DrawCardsPanel
+              deck={isSidePlanActive && deckB ? deckB : deckA}
+              focusCategoryId={activeCategory?.id ?? null}
+            />
+          </div>
         </div>
       </div>
     </div>
