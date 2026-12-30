@@ -94,4 +94,24 @@ describe('shareLink codec', () => {
     expect(extractShareTokenFromHash('#foo=1&share=j.test99')).toBe('j.test99');
     expect(extractShareTokenFromHash('')).toBeNull();
   });
+
+  it('rejects oversized tokens and sanitizes invalid colors and __proto__ keys', async () => {
+    const oversized = `j.${'a'.repeat(40_000)}`;
+    await expect(decodeSharePayload(oversized)).rejects.toThrow(/tamanho máximo/i);
+
+    const maliciousJson = JSON.stringify({
+      v: 1,
+      n: 'Malicious',
+      b: 'tcg',
+      y: '!!!',
+      c: [['Evil', 'url(javascript:alert(1))', 999, 'invalid']],
+      m: [['__proto__', [0]]],
+    });
+    const b64url = btoa(maliciousJson).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const decoded = await decodeSharePayload(`j.${b64url}`);
+    expect(decoded.categories[0].color).toBe('#10B981');
+    expect(decoded.categories[0].target).toBe(15);
+    expect(decoded.categories[0].polarity).toBeUndefined();
+    expect(Object.keys(decoded.cardCategories)).toEqual([]);
+  });
 });

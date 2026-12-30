@@ -1,6 +1,6 @@
 import { DeckList, SidePlan, applySidePlanToDeck, deckToCardEntries, getCategoryPolarity } from '../types/ygo';
 import { calculateCombinedScenario, calculateSingleCategory } from './hypergeometric';
-import { getCategoryEffectiveCount } from '../components/analytics/CategorySidebar';
+import { getCategoryEffectiveCount } from './deckMetrics';
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeYdke, encodeYdke, exportYdkFile, groupPasscodes, parseYdkFile } from '../ydke';
+import { decodeYdke, encodeYdke, exportYdkFile, parseYdkFile } from '../ydke';
 
 describe('YDKE & .ydk Codec', () => {
   it('round-trips real Yu-Gi-Oh! passcodes through YDKE URL', () => {
@@ -30,17 +30,15 @@ describe('YDKE & .ydk Codec', () => {
     expect(() => decodeYdke('ydke://onlyonepart')).toThrow(/incompleto/i);
   });
 
-  it('round-trips .ydk text files and groups passcodes', () => {
+  it('round-trips .ydk text files and enforces security limits', () => {
     const ydkText = exportYdkFile([71645463, 71645463, 14558127], [44508094], [27204311]);
     const parsed = parseYdkFile(ydkText);
     expect(parsed.main).toEqual([71645463, 71645463, 14558127]);
     expect(parsed.extra).toEqual([44508094]);
     expect(parsed.side).toEqual([27204311]);
 
-    const grouped = groupPasscodes(parsed.main);
-    expect(grouped).toEqual([
-      { cardId: 71645463, count: 2 },
-      { cardId: 14558127, count: 1 },
-    ]);
+    const hugeMain = Array.from({ length: 120 }, () => 14558127);
+    const hugeYdke = encodeYdke(hugeMain, [], []);
+    expect(() => decodeYdke(hugeYdke)).toThrow(/limite de segurança/i);
   });
 });
