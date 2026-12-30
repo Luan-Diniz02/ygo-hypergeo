@@ -158,6 +158,21 @@ function persistDeck(deck: DeckList, onError?: (err: unknown) => void) {
   });
 }
 
+function pickDistinctDeckB(
+  decks: DeckList[],
+  deckAId: string,
+  preferredBId?: string
+): string {
+  if (
+    preferredBId &&
+    preferredBId !== deckAId &&
+    decks.some((d) => d.id === preferredBId)
+  ) {
+    return preferredBId;
+  }
+  return decks.find((d) => d.id !== deckAId)?.id ?? '';
+}
+
 function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -262,13 +277,13 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
       storedDecks.sort((a, b) => b.updatedAt - a.updatedAt);
       const deckA = storedDecks[0];
-      const deckB = storedDecks[1] ?? storedDecks[0];
+      const deckBId = pickDistinctDeckB(storedDecks, deckA.id);
 
       set({
         initialized: true,
         decks: storedDecks,
         activeDeckAId: deckA.id,
-        activeDeckBId: deckB.id,
+        activeDeckBId: deckBId,
         compareMode: false,
         selectedCategoryId: deckA.categories[0]?.id ?? null,
         selectedCardId: deckA.main[0] ?? null,
@@ -324,9 +339,15 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       set({ locale });
     },
     setActiveDeckA: (id) => {
-      const deck = get().decks.find((d) => d.id === id);
+      const state = get();
+      const deck = state.decks.find((d) => d.id === id);
+      const nextDeckBId =
+        state.activeDeckBId === id
+          ? pickDistinctDeckB(state.decks, id, state.activeDeckAId)
+          : pickDistinctDeckB(state.decks, id, state.activeDeckBId);
       set({
         activeDeckAId: id,
+        activeDeckBId: nextDeckBId,
         activeSidePlanId: null,
         past: [],
         future: [],
@@ -336,7 +357,11 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         selectedCardId: deck?.main[0] ?? null,
       });
     },
-    setActiveDeckB: (id) => set({ activeDeckBId: id }),
+    setActiveDeckB: (id) => {
+      const state = get();
+      if (id === state.activeDeckAId) return;
+      set({ activeDeckBId: id });
+    },
     setActiveSidePlanId: (planId) => {
       const state = get();
       const deck = state.decks.find((d) => d.id === state.activeDeckAId);
@@ -360,7 +385,21 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
           : {}),
       });
     },
-    setCompareMode: (enabled) => set({ compareMode: enabled }),
+    setCompareMode: (enabled) => {
+      const state = get();
+      set({
+        compareMode: enabled,
+        ...(enabled
+          ? {
+              activeDeckBId: pickDistinctDeckB(
+                state.decks,
+                state.activeDeckAId,
+                state.activeDeckBId
+              ),
+            }
+          : {}),
+      });
+    },
     setHandSize: (n) => set({ handSize: Math.max(1, Math.min(20, Math.floor(n))) }),
     setTurnPreset: (turn) =>
       set({
@@ -595,11 +634,16 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       const remaining = state.decks.filter((d) => d.id !== deckId);
       db.decks.delete(deckId).catch(() => {});
       const switchedA = state.activeDeckAId === deckId;
+      const nextAId = switchedA ? remaining[0].id : state.activeDeckAId;
+      const nextBId = pickDistinctDeckB(
+        remaining,
+        nextAId,
+        state.activeDeckBId === deckId ? undefined : state.activeDeckBId
+      );
       set({
         decks: remaining,
-        activeDeckAId: switchedA ? remaining[0].id : state.activeDeckAId,
-        activeDeckBId:
-          state.activeDeckBId === deckId ? (remaining[1] ?? remaining[0]).id : state.activeDeckBId,
+        activeDeckAId: nextAId,
+        activeDeckBId: nextBId,
         ...(switchedA
           ? { activeSidePlanId: null, activeBrushCategoryId: null, pinnedCardId: null }
           : {}),

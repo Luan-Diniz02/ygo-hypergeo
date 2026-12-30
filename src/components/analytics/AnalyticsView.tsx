@@ -53,7 +53,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   const [metricTab, setMetricTab] = useState<MetricTab>('atLeastTarget');
 
   const deckA = decks.find((d) => d.id === activeDeckAId);
-  const rawDeckB = decks.find((d) => d.id === activeDeckBId);
+  const comparableDecksB = useMemo(
+    () => (deckA ? decks.filter((d) => d.id !== deckA.id) : []),
+    [decks, deckA]
+  );
+  const rawDeckB =
+    comparableDecksB.find((d) => d.id === activeDeckBId) ?? comparableDecksB[0] ?? undefined;
   const sidePlans = deckA?.sidePlans ?? [];
   const activeSidePlan = activeSidePlanId
     ? sidePlans.find((p) => p.id === activeSidePlanId) ?? null
@@ -301,11 +306,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   <span className="font-mono-num text-[11px] text-amber-300/80">({sizeA})</span>
                 </div>
 
-                {!isSidePlanActive && (
+                {!isSidePlanActive && comparableDecksB.length > 0 && (
                   <button
                     type="button"
                     onClick={swapDecksAB}
-                    title="Inverter Deck A ↔ Deck B"
+                    title={locale === 'en' ? 'Swap Deck A ↔ Deck B' : 'Inverter Deck A ↔ Deck B'}
                     className="rounded-lg border border-white/[0.10] bg-[#15171E] p-1.5 text-zinc-300 hover:border-sky-400/50 hover:text-sky-300 transition-colors"
                   >
                     <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -320,22 +325,32 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     </span>
                     <span className="font-mono-num text-[11px] text-emerald-300/80">({sizeB})</span>
                   </div>
-                ) : (
+                ) : comparableDecksB.length > 0 ? (
                   <div className="flex items-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/[0.08] px-2.5 py-1 text-xs">
                     <span className="h-2 w-2 rounded-full bg-sky-400" />
                     <select
-                      aria-label="Selecionar Deck B para comparação"
-                      value={activeDeckBId}
+                      aria-label={
+                        locale === 'en'
+                          ? 'Select Deck B for comparison'
+                          : 'Selecionar Deck B para comparação'
+                      }
+                      value={rawDeckB?.id ?? ''}
                       onChange={(e) => setActiveDeckB(e.target.value)}
                       className="bg-transparent font-bold text-sky-200 focus:outline-none cursor-pointer"
                     >
-                      {decks.map((d) => (
+                      {comparableDecksB.map((d) => (
                         <option key={d.id} value={d.id} className="bg-[#121318] text-zinc-100">
                           {d.name} ({d.main.length})
                         </option>
                       ))}
                     </select>
                   </div>
+                ) : (
+                  <span className="rounded-lg border border-dashed border-white/[0.12] px-2.5 py-1 text-[11px] text-zinc-400">
+                    {locale === 'en'
+                      ? 'Clone Deck A or create another deck to compare'
+                      : 'Clone o Deck A ou crie outro deck para comparar'}
+                  </span>
                 )}
               </div>
 
