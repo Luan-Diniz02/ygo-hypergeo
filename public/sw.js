@@ -1,5 +1,14 @@
-const CACHE_NAME = 'ygo-hypergeo-shell-v2';
+const CACHE_NAME = 'ygo-hypergeo-shell-v3';
 const APP_SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
+const MAX_CACHED_ASSETS = 60;
+
+async function trimAssetCache(cache) {
+  const keys = await cache.keys();
+  const assetKeys = keys.filter((req) => new URL(req.url).pathname.startsWith('/assets/'));
+  if (assetKeys.length <= MAX_CACHED_ASSETS) return;
+  const excess = assetKeys.slice(0, assetKeys.length - MAX_CACHED_ASSETS);
+  await Promise.all(excess.map((req) => cache.delete(req)));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -48,19 +57,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Hashed static assets: cache-first with background fill
-  if (url.pathname.startsWith('/assets/') || url.pathname === '/favicon.svg') {
+  // Hashed static assets, favicon, and manifest: cache-first with safe offline fallback
+  if (
+    url.pathname.startsWith('/assets/') ||
+    url.pathname === '/favicon.svg' ||
+    url.pathname === '/manifest.webmanifest'
+  ) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
           cached ||
-          fetch(request).then((res) => {
-            if (res.ok && res.status === 200 && res.type === 'basic') {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
-            }
-            return res;
-          })
+          fetch(request)
+            .then((res) => {
+              if (res.ok && res.status === 200 && res.type === 'basic') {
+                const clone = res.clone();
+                caches
+                  .open(CACHE_NAME)
+                  .then((cache) => cache.put(request, clone).then(() => trimAssetCache(cache)))
+                  .catch(() => {});
+              }
+              return res;
+            })
+            .catch(() => new Response('Offline', { status: 503 }))
       )
     );
   }
