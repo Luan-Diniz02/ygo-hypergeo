@@ -162,15 +162,15 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       <div className="rounded-xl surface-panel p-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Segmented Mode Switcher: Individual vs Compare + Side Plan */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
+          <div className="flex w-full sm:w-auto flex-wrap items-center justify-between gap-2">
+            <div className="flex w-full sm:w-auto items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
               <button
                 type="button"
                 onClick={() => {
                   setCompareMode(false);
                   setActiveSidePlanId(null);
                 }}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
                   !effectiveCompareMode
                     ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
                     : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
@@ -185,7 +185,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   setActiveSidePlanId(null);
                   setCompareMode(true);
                 }}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
                   compareMode && !isSidePlanActive
                     ? 'bg-sky-400/15 text-sky-200 ring-1 ring-sky-400/40'
                     : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'
@@ -197,13 +197,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
             </div>
 
             {/* Side Plan Quick Selector */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-1.5">
               {sidePlans.length > 0 && (
                 <select
                   aria-label={t.sidePlansBtn}
                   value={activeSidePlanId ?? ''}
                   onChange={(e) => setActiveSidePlanId(e.target.value || null)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer transition-colors ${
+                  className={`flex-1 sm:flex-none min-w-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer transition-colors ${
                     isSidePlanActive
                       ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-200'
                       : 'border-white/[0.10] bg-[#0A0B0E] text-zinc-300 hover:border-white/[0.18]'
@@ -222,7 +222,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenSidePlans}
-                className="flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-400/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-400/20 hover:border-sky-400/45 transition-colors"
+                className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-400/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-400/20 hover:border-sky-400/45 transition-colors"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" />
                 <span>{t.sidePlansBtn}</span>
@@ -238,13 +238,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 className="flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-white/[0.04] px-2.5 py-1.5 text-xs font-semibold text-zinc-200 hover:border-amber-500/40 hover:text-amber-300 transition-colors"
               >
                 <ImageDown className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">PNG</span>
+                <span>PNG</span>
               </button>
             </div>
           </div>
 
           {/* Hand Size Selector (contextual to probability analysis) */}
-          <div className="flex items-center gap-2">
+          <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-2">
             <span className="text-[11px] font-semibold text-zinc-400">
               {locale === 'en' ? 'Opening Hand:' : 'Mão Inicial:'}
             </span>

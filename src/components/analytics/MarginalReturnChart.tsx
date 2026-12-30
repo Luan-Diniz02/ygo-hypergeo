@@ -261,6 +261,14 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
         </div>
       </div>
 
+      {mode === 'growN' && (
+        <p className="text-[11px] text-sky-300/85">
+          {isEn
+            ? `Simulates adding/removing copies by changing total deck size (e.g. ${deckSize} → ${deckSize + 3}) and measures dilution on other categories.`
+            : `Simula adicionar/remover cópias alterando o tamanho do deck (ex.: ${deckSize} → ${deckSize + 3}) e mede a diluição nas outras categorias.`}
+        </p>
+      )}
+
       {/* 3 Slim Decision Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div className="rounded-lg surface-recessed p-2.5">

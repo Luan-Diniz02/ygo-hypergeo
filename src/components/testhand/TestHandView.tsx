@@ -185,10 +185,10 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
             Adicione cartas ao Main Deck para testar mãos iniciais.
           </div>
         ) : (
-          <div className="rounded-xl surface-recessed p-3.5">
+          <div className="rounded-xl surface-recessed p-2 sm:p-3.5">
             <div
-              className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 ${
-                simState.hand.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'
+              className={`grid gap-1.5 sm:gap-3 ${
+                simState.hand.length >= 6 ? 'grid-cols-6' : 'grid-cols-5'
               }`}
             >
               {simState.hand.map((item, idx) => {
@@ -200,7 +200,7 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
                 return (
                   <div
                     key={item.instanceId}
-                    className="group flex flex-col gap-2 rounded-xl border border-white/[0.08] bg-[#14151B] p-2 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] hover:-translate-y-0.5 hover:border-white/[0.16] transition-all duration-150"
+                    className="group flex flex-col gap-1 sm:gap-2 rounded-lg sm:rounded-xl border border-white/[0.08] bg-[#14151B] p-1 sm:p-2 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.65)] hover:-translate-y-0.5 hover:border-white/[0.16] transition-all duration-150"
                   >
                     <div className="relative">
                       <CardArtwork
@@ -212,17 +212,17 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
                         onClick={() => setSelectedCardId(item.cardId)}
                       />
                       {idx >= handSize && (
-                        <span className="absolute top-1 right-1 rounded bg-sky-400 px-1.5 py-0.5 text-[9px] font-black text-zinc-950 shadow">
+                        <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 rounded bg-sky-400 px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9px] font-black text-zinc-950 shadow">
                           +1
                         </span>
                       )}
                     </div>
 
-                    <div className="truncate text-[11px] font-semibold text-zinc-200 text-center">
+                    <div className="hidden sm:block truncate text-[11px] font-semibold text-zinc-200 text-center">
                       {card?.name ?? `Carta #${item.cardId}`}
                     </div>
 
-                    <div className="flex flex-wrap justify-center gap-1 min-h-[18px]">
+                    <div className="hidden sm:flex flex-wrap justify-center gap-1 min-h-[18px]">
                       {assignedCats.length > 0 ? (
                         assignedCats.map((cat) => (
                           <span

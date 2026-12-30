@@ -21,7 +21,7 @@ import { useT } from '../../i18n/translations';
 interface DeckGridProps {
   onOpenCategoryManager: () => void;
   onOpenSidePlans: () => void;
-  onInspectCardMobile?: () => void;
+  onInspectCard?: () => void;
 }
 
 interface DragPayload {
@@ -36,7 +36,7 @@ const LEFT_RAIL_WIDTH_PX = 50; // w-12 (48px) + border
 export const DeckGrid: React.FC<DeckGridProps> = ({
   onOpenCategoryManager,
   onOpenSidePlans,
-  onInspectCardMobile,
+  onInspectCard,
 }) => {
   const {
     decks,
@@ -236,8 +236,8 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
     setSelectedCardId(cardId);
     if ((section === 'main' || section === 'side') && activeBrushCategoryId) {
       toggleCardCategory(cardId, activeBrushCategoryId);
-    } else if (!isDesktop && onInspectCardMobile) {
-      onInspectCardMobile();
+    } else if (onInspectCard) {
+      onInspectCard();
     }
   };
 
