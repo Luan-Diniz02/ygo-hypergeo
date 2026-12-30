@@ -195,8 +195,8 @@ export function calculateCombinedScenario(
 
   const classes = Array.from(maskCounts.entries()); // [mask, count]
 
-  // Exact DP threshold: keep well within <5ms runtime
-  if (m <= 6 && stateSpacePerDraw * (n + 1) <= 120_000) {
+  // Exact DP threshold: include class count to keep runtime well within <5ms
+  if (m <= 6 && stateSpacePerDraw * (n + 1) * Math.max(1, classes.length) <= 250_000) {
     // Mixed-radix encoding for (c_0, c_1, ..., c_{m-1})
     const strides = new Array<number>(m);
     let totalStates = 1;
@@ -275,7 +275,7 @@ export function calculateCombinedScenario(
   }
 
   // Fallback: Fast Monte Carlo simulation for extreme >6-category scenarios
-  return simulateCombinedScenario(mainDeck, n, scenario, 100_000);
+  return simulateCombinedScenario(mainDeck, n, scenario, 25_000);
 }
 
 function simulateCombinedScenario(

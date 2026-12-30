@@ -1,13 +1,11 @@
 import {
-  Category,
   CategoryPolarity,
   DeckList,
   TurnContext,
-  getCardCategoryScope,
   getCategoryPolarity,
-  isScopeActiveForTurn,
 } from '../types/ygo';
 import { calculateSingleCategory } from './hypergeometric';
+import { getCategoryEffectiveCount } from './deckMetrics';
 
 export type ImpactSentiment = 'positive' | 'negative' | 'neutral';
 
@@ -82,21 +80,6 @@ export interface DeckComparisonVerdict {
   dilutionNotes: DilutionNote[];
 }
 
-function getEffectiveCategoryCount(
-  deck: DeckList,
-  cat: Category,
-  turn: TurnContext
-): number {
-  if (cat.whatIfCount !== undefined && cat.whatIfCount !== null) {
-    return cat.whatIfCount;
-  }
-  return deck.main.filter(
-    (id) =>
-      (deck.cardCategories[id] ?? []).includes(cat.id) &&
-      isScopeActiveForTurn(getCardCategoryScope(deck, id, cat.id), turn)
-  ).length;
-}
-
 /**
  * Evaluates the overall Risk vs. Reward impact of moving from Deck A to Deck B.
  */
@@ -123,8 +106,8 @@ export function analyzeDeckComparisonImpact(
     if (!catB) continue;
 
     const polarity = getCategoryPolarity(catA);
-    const countA = getEffectiveCategoryCount(deckA, catA, turn);
-    const countB = getEffectiveCategoryCount(deckB, catB, turn);
+    const countA = getCategoryEffectiveCount(deckA, catA, turn);
+    const countB = getCategoryEffectiveCount(deckB, catB, turn);
 
     const statsA = calculateSingleCategory(sizeA, countA, handSize, catA.target);
     const statsB = calculateSingleCategory(sizeB, countB, handSize, catA.target);

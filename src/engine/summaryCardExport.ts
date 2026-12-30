@@ -1,6 +1,6 @@
 import { DeckList, SidePlan, applySidePlanToDeck, deckToCardEntries, getCategoryPolarity } from '../types/ygo';
 import { calculateCombinedScenario, calculateSingleCategory } from './hypergeometric';
-import { getCategoryEffectiveCount } from './deckMetrics';
+import { getCategoryEffectiveCount, getEffectiveDeckSize } from './deckMetrics';
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -101,14 +101,16 @@ export function exportDeckSummaryPng(
   ctx.fillStyle = '#38BDF8';
   ctx.fillText(isEn ? 'GOING 2ND' : 'INDO 2º', 780, 224);
 
+  const size1 = getEffectiveDeckSize(deck, 'first');
+  const size2 = getEffectiveDeckSize(deck, 'second');
   // Category rows (up to 6)
   const visibleCats = deck.categories.slice(0, 6);
   let y = 260;
   for (const cat of visibleCats) {
     const k1 = getCategoryEffectiveCount(deck, cat, 'first');
     const k2 = getCategoryEffectiveCount(deck, cat, 'second');
-    const p1 = calculateSingleCategory(deck.main.length, k1, 5, cat.target).atLeastTarget * 100;
-    const p2 = calculateSingleCategory(deck.main.length, k2, 6, cat.target).atLeastTarget * 100;
+    const p1 = calculateSingleCategory(size1, k1, 5, cat.target).atLeastTarget * 100;
+    const p2 = calculateSingleCategory(size2, k2, 6, cat.target).atLeastTarget * 100;
     const isBrick = getCategoryPolarity(cat) === 'negative';
 
     // Dot + Name
@@ -183,15 +185,16 @@ export function exportDeckSummaryPng(
 
       ctx.fillStyle = '#FBBF24';
       ctx.font = '700 14px "JetBrains Mono", monospace';
-      ctx.fillText(`1º ${r1.toFixed(1)}%`, cx + 14, stripY + 48);
+      ctx.fillText(`${isEn ? '1st' : '1º'} ${r1.toFixed(1)}%`, cx + 14, stripY + 48);
 
       ctx.fillStyle = '#38BDF8';
-      ctx.fillText(`2º ${r2.toFixed(1)}%`, cx + 120, stripY + 48);
+      ctx.fillText(`${isEn ? '2nd' : '2º'} ${r2.toFixed(1)}%`, cx + 120, stripY + 48);
     });
   }
 
+  const safeSlug = baseDeck.name.replace(/[^a-z0-9-_]/gi, '_').replace(/^_+|_+$/g, '') || 'deck';
   const link = document.createElement('a');
-  link.download = `${baseDeck.name.replace(/[^a-z0-9-_]/gi, '_')}-hypergeo.png`;
+  link.download = `${safeSlug}-hypergeo.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }

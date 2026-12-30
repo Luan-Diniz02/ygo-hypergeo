@@ -42,6 +42,9 @@ function bytesToBase64Url(bytes: Uint8Array): string {
 }
 
 function base64UrlToBytes(b64url: string): Uint8Array {
+  if (!/^[A-Za-z0-9_-]+$/.test(b64url)) {
+    throw new Error('Token do link compartilhado inválido ou corrompido.');
+  }
   const padded =
     b64url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64url.length % 4)) % 4);
   const binary = atob(padded);
@@ -114,12 +117,16 @@ async function decompressDeflateRaw(data: Uint8Array): Promise<Uint8Array> {
       if (value) {
         totalBytes += value.byteLength;
         if (totalBytes > MAX_DECOMPRESSED_BYTES) {
-          await reader.cancel();
+          await reader.cancel().catch(() => {});
+          await writer.abort().catch(() => {});
           throw new Error('Payload do link compartilhado excede o limite máximo permitido.');
         }
         chunks.push(value);
       }
     }
+  } catch (err) {
+    await writer.abort().catch(() => {});
+    throw err;
   } finally {
     await writePromise;
   }

@@ -110,10 +110,19 @@ export async function fetchCardsByIds(ids: number[]): Promise<Record<number, Ygo
       const res = await throttledFetch(url);
       if (res.status === 429) break;
       if (!res.ok) continue;
-      const json = (await res.json()) as { data?: YgoCard[] };
-      if (json.data?.length) {
-        db.cards.bulkPut(json.data).catch(() => {});
-        for (const card of json.data) {
+      const json = (await res.json()) as { data?: unknown[] };
+      const validCards = (json.data ?? []).filter(
+        (c): c is YgoCard =>
+          typeof c === 'object' &&
+          c !== null &&
+          typeof (c as YgoCard).id === 'number' &&
+          Number.isSafeInteger((c as YgoCard).id) &&
+          typeof (c as YgoCard).name === 'string' &&
+          typeof (c as YgoCard).type === 'string'
+      );
+      if (validCards.length) {
+        db.cards.bulkPut(validCards).catch(() => {});
+        for (const card of validCards) {
           result[card.id] = card;
         }
       }
@@ -321,8 +330,17 @@ export async function searchCardsApi(
     throw new Error(`Erro na API YGOPRODeck (HTTP ${res.status}). Tente novamente em instantes.`);
   }
 
-  const json = (await res.json()) as { data?: YgoCard[] };
-  const rawCards = (json.data ?? []).filter((c) => !c.type.toLowerCase().includes('skill'));
+  const json = (await res.json()) as { data?: unknown[] };
+  const rawCards = (json.data ?? []).filter(
+    (c): c is YgoCard =>
+      typeof c === 'object' &&
+      c !== null &&
+      typeof (c as YgoCard).id === 'number' &&
+      Number.isSafeInteger((c as YgoCard).id) &&
+      typeof (c as YgoCard).name === 'string' &&
+      typeof (c as YgoCard).type === 'string' &&
+      !(c as YgoCard).type.toLowerCase().includes('skill')
+  );
 
   // Cache cards in IndexedDB in the background
   if (rawCards.length > 0) {

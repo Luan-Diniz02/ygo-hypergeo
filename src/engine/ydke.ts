@@ -21,9 +21,9 @@ function uint32ArrayToBase64(ids: number[]): string {
 
 const MAX_YDKE_CHARS = 16_384;
 const MAX_YDK_CHARS = 256 * 1024;
-const MAX_MAIN_CARDS = 100;
-const MAX_EXTRA_CARDS = 30;
-const MAX_SIDE_CARDS = 30;
+const MAX_MAIN_CARDS = 60;
+const MAX_EXTRA_CARDS = 15;
+const MAX_SIDE_CARDS = 15;
 
 function base64ToUint32Array(b64: string, maxCards: number): number[] {
   const cleaned = b64.trim();
@@ -113,6 +113,7 @@ export function parseYdkFile(content: string): DecodedDeckIds {
       continue;
     }
     if (line.startsWith('#')) continue;
+    if (!/^\d{1,10}$/.test(line)) continue;
 
     const id = Number.parseInt(line, 10);
     if (Number.isSafeInteger(id) && id > 0 && id <= 0xffffffff) {
