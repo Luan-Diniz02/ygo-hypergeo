@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   BarChart3,
   Plus,
@@ -11,6 +12,20 @@ import { useDeckStore } from '../../store/useDeckStore';
 import { TurnContext } from '../../types/ygo';
 import { CardArtwork } from '../shared/CardArtwork';
 import { useT } from '../../i18n/translations';
+
+function hydrateSlotsFromIds(slots: number[], ids: number[]): Set<number> {
+  const remaining = new Map<number, number>();
+  for (const id of ids) remaining.set(id, (remaining.get(id) ?? 0) + 1);
+  const marked = new Set<number>();
+  slots.forEach((id, idx) => {
+    const r = remaining.get(id) ?? 0;
+    if (r > 0) {
+      marked.add(idx);
+      remaining.set(id, r - 1);
+    }
+  });
+  return marked;
+}
 
 interface SidePlanModalProps {
   open: boolean;
@@ -38,6 +53,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [newTurn, setNewTurn] = useState<TurnContext>('second');
+  const [showMobileNewForm, setShowMobileNewForm] = useState(false);
 
   useEffect(() => {
     if (!open || !deckA) return;
@@ -52,36 +68,21 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
 
   const activePlan = plans.find((p) => p.id === selectedPlanId) ?? null;
 
-  // Compute which slot indices in Main/Side are currently marked OUT / IN
-  const outSlotSet = useMemo(() => {
-    if (!deckA || !activePlan) return new Set<number>();
-    const remaining = new Map<number, number>();
-    for (const id of activePlan.outIds) remaining.set(id, (remaining.get(id) ?? 0) + 1);
-    const marked = new Set<number>();
-    deckA.main.forEach((id, idx) => {
-      const r = remaining.get(id) ?? 0;
-      if (r > 0) {
-        marked.add(idx);
-        remaining.set(id, r - 1);
-      }
-    });
-    return marked;
-  }, [deckA, activePlan]);
+  // Track exact clicked slot indices so clicking copy #3 toggles copy #3 (not copy #1)
+  const [outSlotSet, setOutSlotSet] = useState<Set<number>>(new Set());
+  const [inSlotSet, setInSlotSet] = useState<Set<number>>(new Set());
 
-  const inSlotSet = useMemo(() => {
-    if (!deckA || !activePlan) return new Set<number>();
-    const remaining = new Map<number, number>();
-    for (const id of activePlan.inIds) remaining.set(id, (remaining.get(id) ?? 0) + 1);
-    const marked = new Set<number>();
-    deckA.side.forEach((id, idx) => {
-      const r = remaining.get(id) ?? 0;
-      if (r > 0) {
-        marked.add(idx);
-        remaining.set(id, r - 1);
-      }
-    });
-    return marked;
-  }, [deckA, activePlan]);
+  useEffect(() => {
+    if (!open || !deckA || !activePlan) {
+      setOutSlotSet(new Set());
+      setInSlotSet(new Set());
+      return;
+    }
+    setOutSlotSet(hydrateSlotsFromIds(deckA.main, activePlan.outIds));
+    setInSlotSet(hydrateSlotsFromIds(deckA.side, activePlan.inIds));
+    // Re-hydrate only when switching plan/deck or opening the modal
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, deckA?.id, activePlan?.id]);
 
   if (!open || !deckA) return null;
 
@@ -97,35 +98,53 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
       inIds: [],
     });
     setSelectedPlanId(id);
+    setOutSlotSet(new Set());
+    setInSlotSet(new Set());
     setNewName('');
+    setShowMobileNewForm(false);
   };
 
-  const toggleMainSlot = (cardId: number, idx: number) => {
+  const toggleMainSlot = (_cardId: number, idx: number) => {
     if (!activePlan) return;
-    if (outSlotSet.has(idx)) {
-      const next = [...activePlan.outIds];
-      const pos = next.indexOf(cardId);
-      if (pos !== -1) next.splice(pos, 1);
-      updateSidePlan(activePlan.id, { outIds: next });
+    const nextSlots = new Set(outSlotSet);
+    if (nextSlots.has(idx)) {
+      nextSlots.delete(idx);
     } else {
-      updateSidePlan(activePlan.id, { outIds: [...activePlan.outIds, cardId] });
+      nextSlots.add(idx);
     }
+    setOutSlotSet(nextSlots);
+    const nextOutIds = Array.from(nextSlots)
+      .sort((a, b) => a - b)
+      .map((i) => deckA.main[i])
+      .filter((id): id is number => id != null);
+    updateSidePlan(activePlan.id, { outIds: nextOutIds });
   };
 
-  const toggleSideSlot = (cardId: number, idx: number) => {
+  const toggleSideSlot = (_cardId: number, idx: number) => {
     if (!activePlan) return;
-    if (inSlotSet.has(idx)) {
-      const next = [...activePlan.inIds];
-      const pos = next.indexOf(cardId);
-      if (pos !== -1) next.splice(pos, 1);
-      updateSidePlan(activePlan.id, { inIds: next });
+    const nextSlots = new Set(inSlotSet);
+    if (nextSlots.has(idx)) {
+      nextSlots.delete(idx);
     } else {
-      updateSidePlan(activePlan.id, { inIds: [...activePlan.inIds, cardId] });
+      nextSlots.add(idx);
     }
+    setInSlotSet(nextSlots);
+    const nextInIds = Array.from(nextSlots)
+      .sort((a, b) => a - b)
+      .map((i) => deckA.side[i])
+      .filter((id): id is number => id != null);
+    updateSidePlan(activePlan.id, { inIds: nextInIds });
+  };
+
+  const handleResetPlan = () => {
+    if (!activePlan) return;
+    setOutSlotSet(new Set());
+    setInSlotSet(new Set());
+    updateSidePlan(activePlan.id, { outIds: [], inIds: [] });
   };
 
   const handleAnalyzePlan = () => {
-    if (!activePlan) return;
+    if (!activePlan || !isBalanced) return;
     setActiveSidePlanId(activePlan.id);
     setActiveTab('analytics');
     onClose();
@@ -134,6 +153,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
   const outCount = outSlotSet.size;
   const inCount = inSlotSet.size;
   const isBalanced = outCount > 0 && outCount === inCount;
+  const isUnbalanced = outCount !== inCount;
 
   return (
     <div
@@ -166,16 +186,127 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
           </button>
         </div>
 
-        {/* Body: Left Plan List + Right Neuron-style Swap Board */}
+        {/* Body: Left Plan List (desktop) / Compact Pills (mobile) + Right Swap Board */}
         <div className="flex flex-1 min-h-0 flex-col md:flex-row overflow-hidden">
-          {/* Left Sidebar: Saved Plans */}
-          <div className="flex md:w-60 shrink-0 flex-col border-b md:border-b-0 md:border-r border-white/[0.08] bg-[#0D0E12] p-3 gap-2.5">
-            <div className="flex-1 space-y-1.5 overflow-y-auto max-h-36 md:max-h-none">
+          {/* Mobile Compact Plan Switcher */}
+          <div className="md:hidden shrink-0 border-b border-white/[0.08] bg-[#0D0E12] px-3 py-2 space-y-2">
+            <div className="flex items-center gap-1.5">
+              <div className="no-scrollbar flex flex-1 min-w-0 items-center gap-1.5 overflow-x-auto">
+                {plans.map((plan) => {
+                  const selected = plan.id === activePlan?.id;
+                  const planUnbalanced = plan.outIds.length !== plan.inIds.length;
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] transition-colors ${
+                        selected
+                          ? 'border-sky-400/45 bg-sky-400/12 text-zinc-100'
+                          : 'border-white/[0.08] bg-[#121318] text-zinc-400'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPlanId(plan.id)}
+                        className="flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <span
+                          className={`font-mono-num text-[10px] font-bold ${
+                            plan.turnOrder === 'first' ? 'text-amber-300' : 'text-sky-300'
+                          }`}
+                        >
+                          {plan.turnOrder === 'first'
+                            ? locale === 'en'
+                              ? '1st'
+                              : '1º'
+                            : locale === 'en'
+                              ? '2nd'
+                              : '2º'}
+                        </span>
+                        <span className="font-semibold max-w-[120px] truncate">{plan.name}</span>
+                        {planUnbalanced && (
+                          <AlertTriangle className="h-3 w-3 text-amber-400 shrink-0" />
+                        )}
+                      </button>
+                      {selected && (
+                        <button
+                          type="button"
+                          onClick={() => deleteSidePlan(plan.id)}
+                          title={t.deleteDeck}
+                          className="ml-0.5 rounded p-0.5 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowMobileNewForm((v) => !v)}
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-sky-400/35 bg-sky-400/10 px-2 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-400/20 whitespace-nowrap"
+              >
+                <Plus className="h-3 w-3" />
+                {locale === 'en' ? 'New' : 'Novo'}
+              </button>
+            </div>
+
+            {(showMobileNewForm || plans.length === 0) && (
+              <form onSubmit={handleCreatePlan} className="space-y-1.5 pt-1 border-t border-white/[0.06]">
+                <input
+                  type="text"
+                  placeholder={t.sidePlanNewPlaceholder}
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="w-full rounded-lg border border-white/[0.10] bg-[#0A0B0E] px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-sky-400/60 focus:outline-none"
+                />
+                <div className="flex items-center gap-1.5">
+                  <div className="flex flex-1 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5 text-[10px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setNewTurn('first')}
+                      className={`flex-1 rounded py-1 transition-colors ${
+                        newTurn === 'first'
+                          ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      {locale === 'en' ? 'Going 1st' : 'Indo 1º'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewTurn('second')}
+                      className={`flex-1 rounded py-1 transition-colors ${
+                        newTurn === 'second'
+                          ? 'bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/40'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
+                    </button>
+                  </div>
+                  <button
+                    type="submit"
+                    className="flex items-center gap-1 rounded-lg border border-sky-400/40 bg-sky-400/15 px-2.5 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-400/25 transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {t.sidePlanCreate}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          {/* Desktop Left Sidebar: Saved Plans */}
+          <div className="hidden md:flex w-60 shrink-0 flex-col border-r border-white/[0.08] bg-[#0D0E12] p-3 gap-2.5">
+            <div className="flex-1 space-y-1.5 overflow-y-auto">
               {plans.length === 0 ? (
                 <p className="py-4 text-center text-[11px] text-zinc-500">{t.sidePlanEmpty}</p>
               ) : (
                 plans.map((plan) => {
                   const selected = plan.id === activePlan?.id;
+                  const planUnbalanced = plan.outIds.length !== plan.inIds.length;
                   return (
                     <div
                       key={plan.id}
@@ -193,7 +324,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                         <div className="truncate text-xs font-bold text-zinc-100">
                           {plan.name}
                         </div>
-                        <div className="font-mono-num mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-400">
+                        <div className="font-mono-num mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-400 whitespace-nowrap">
                           <span
                             className={
                               plan.turnOrder === 'first' ? 'text-amber-300' : 'text-sky-300'
@@ -208,8 +339,15 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                                 : '2º'}
                           </span>
                           <span>·</span>
-                          <span>
-                            -{plan.outIds.length} / +{plan.inIds.length}
+                          <span
+                            className={`inline-flex items-center gap-1 ${
+                              planUnbalanced ? 'text-amber-300 font-semibold' : ''
+                            }`}
+                          >
+                            {plan.outIds.length} OUT · {plan.inIds.length} IN
+                            {planUnbalanced && (
+                              <AlertTriangle className="h-3 w-3 text-amber-400 shrink-0" />
+                            )}
                           </span>
                         </div>
                       </button>
@@ -217,7 +355,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                         type="button"
                         onClick={() => deleteSidePlan(plan.id)}
                         title={t.deleteDeck}
-                        className="rounded p-1 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
+                        className="rounded p-1 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400 transition-colors shrink-0"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -227,7 +365,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
               )}
             </div>
 
-            {/* Create New Plan Form */}
+            {/* Create New Plan Form (Desktop) */}
             <form onSubmit={handleCreatePlan} className="space-y-1.5 border-t border-white/[0.08] pt-2.5">
               <input
                 type="text"
@@ -273,7 +411,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
           </div>
 
           {/* Right Area: Active Plan Editor */}
-          <div className="flex flex-1 flex-col min-h-0 overflow-y-auto p-4 gap-3.5 bg-[#121318]">
+          <div className="flex flex-1 flex-col min-h-0 overflow-y-auto p-3 sm:p-4 gap-3 bg-[#121318]">
             {!activePlan ? (
               <div className="flex flex-1 flex-col items-center justify-center py-12 text-center text-xs text-zinc-500">
                 <ArrowLeftRight className="mb-2 h-8 w-8 opacity-30" />
@@ -281,16 +419,16 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
               </div>
             ) : (
               <>
-                {/* Plan Controls & Balance Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl surface-recessed p-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
+                {/* Sticky Plan Controls & Balance Bar */}
+                <div className="sticky top-0 z-10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#0F1016]/95 p-2.5 shadow-lg backdrop-blur-md">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <input
                       type="text"
                       value={activePlan.name}
                       onChange={(e) => updateSidePlan(activePlan.id, { name: e.target.value })}
-                      className="w-44 rounded-md border border-white/[0.10] bg-[#15171E] px-2 py-1 text-xs font-bold text-white focus:border-sky-400/60 focus:outline-none"
+                      className="min-w-0 flex-1 sm:flex-none sm:w-40 rounded-md border border-white/[0.10] bg-[#15171E] px-2 py-1 text-xs font-bold text-white focus:border-sky-400/60 focus:outline-none"
                     />
-                    <div className="flex rounded-md border border-white/[0.08] bg-[#15171E] p-0.5 text-[10px] font-bold">
+                    <div className="flex rounded-md border border-white/[0.08] bg-[#15171E] p-0.5 text-[10px] font-bold shrink-0">
                       <button
                         type="button"
                         onClick={() => updateSidePlan(activePlan.id, { turnOrder: 'first' })}
@@ -314,39 +452,56 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                         {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
                       </button>
                     </div>
+                  </div>
 
+                  <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
                     <span
-                      className={`font-mono-num rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+                      className={`font-mono-num inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 ${
                         isBalanced
                           ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-300'
-                          : outCount !== inCount
-                            ? 'border-amber-500/35 bg-amber-500/12 text-amber-300'
+                          : isUnbalanced
+                            ? 'border-amber-500/45 bg-amber-500/15 text-amber-300'
                             : 'border-white/[0.08] bg-[#15171E] text-zinc-400'
                       }`}
                     >
-                      -{outCount} {t.sideOutLabel} · +{inCount} {t.sideInLabel}
+                      {isUnbalanced && <AlertTriangle className="h-3 w-3 text-amber-400 shrink-0" />}
+                      {outCount} OUT · {inCount} IN
                     </span>
-                  </div>
 
-                  <div className="flex items-center gap-1.5">
-                    {(outCount > 0 || inCount > 0) && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {(outCount > 0 || inCount > 0) && (
+                        <button
+                          type="button"
+                          onClick={handleResetPlan}
+                          title={t.sidePlanReset}
+                          aria-label={t.sidePlanReset}
+                          className="flex items-center gap-1 rounded-lg border border-white/[0.12] bg-white/[0.04] px-2 sm:px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.08] hover:text-white transition-colors whitespace-nowrap"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+                          <span className="hidden sm:inline">{t.sidePlanReset}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => updateSidePlan(activePlan.id, { outIds: [], inIds: [] })}
-                        className="flex items-center gap-1 rounded-lg border border-white/[0.12] bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:bg-white/[0.08] hover:text-white transition-colors"
+                        disabled={!isBalanced}
+                        onClick={handleAnalyzePlan}
+                        title={
+                          !isBalanced
+                            ? locale === 'en'
+                              ? 'Side Out and Side In must have the exact same card count'
+                              : 'A quantidade de cartas saindo (OUT) e entrando (IN) deve ser igual'
+                            : undefined
+                        }
+                        className={`flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                          isBalanced
+                            ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
+                            : 'border border-white/[0.08] bg-white/[0.05] text-zinc-500 cursor-not-allowed'
+                        }`}
                       >
-                        <RotateCcw className="h-3 w-3" />
-                        {t.sidePlanReset}
+                        <BarChart3 className="h-3.5 w-3.5" />
+                        {t.sidePlanAnalyze}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleAnalyzePlan}
-                      className="flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400 transition-colors"
-                    >
-                      <BarChart3 className="h-3.5 w-3.5" />
-                      {t.sidePlanAnalyze}
-                    </button>
+                    </div>
                   </div>
                 </div>
 

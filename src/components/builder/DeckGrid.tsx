@@ -68,6 +68,26 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
   const [dragging, setDragging] = useState<DragPayload | null>(null);
   const [dropTargetSlot, setDropTargetSlot] = useState<DragPayload | null>(null);
   const [dropTargetZone, setDropTargetZone] = useState<DeckSection | null>(null);
+  const [touchDrag, setTouchDrag] = useState<{
+    section: DeckSection;
+    index: number;
+    cardId: number;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  const longPressTimerRef = useRef<number | null>(null);
+  const touchOriginRef = useRef<{
+    section: DeckSection;
+    index: number;
+    cardId: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const touchDragActiveRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
+  const dropTargetSlotRef = useRef<DragPayload | null>(null);
+  const dropTargetZoneRef = useRef<DeckSection | null>(null);
 
   const zonesRef = useRef<HTMLDivElement | null>(null);
   const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({
@@ -230,9 +250,173 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
     return Math.floor(Math.max(200, target));
   }, [deckA, isDesktop, containerSize]);
 
+  // Long-press (~280ms) + drag-and-drop for touch screens (mobile/tablet)
+  useEffect(() => {
+    const cancelLongPressTimer = () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const origin = touchOriginRef.current;
+      if (!origin || e.touches.length === 0) return;
+      const touch = e.touches[0];
+
+      if (!touchDragActiveRef.current) {
+        const dx = touch.clientX - origin.x;
+        const dy = touch.clientY - origin.y;
+        // User started scrolling before long-press fired -> cancel drag timer
+        if (Math.hypot(dx, dy) > 8) {
+          cancelLongPressTimer();
+          touchOriginRef.current = null;
+        }
+        return;
+      }
+
+      // Active touch drag: prevent page scroll & track destination slot
+      e.preventDefault();
+      const { clientX, clientY } = touch;
+      setTouchDrag({
+        section: origin.section,
+        index: origin.index,
+        cardId: origin.cardId,
+        x: clientX,
+        y: clientY,
+      });
+
+      // Gentle auto-scroll when dragging near top/bottom edges of zones container
+      const scrollEl = zonesRef.current;
+      if (scrollEl) {
+        const rect = scrollEl.getBoundingClientRect();
+        if (clientY < rect.top + 48) {
+          scrollEl.scrollTop -= 10;
+        } else if (clientY > rect.bottom - 48) {
+          scrollEl.scrollTop += 10;
+        }
+      }
+
+      const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+      const slotEl = el?.closest('[data-slot-section]') as HTMLElement | null;
+      if (slotEl) {
+        const sec = slotEl.dataset.slotSection as DeckSection | undefined;
+        const idx = Number(slotEl.dataset.slotIndex);
+        if (sec && Number.isInteger(idx)) {
+          const nextSlot: DragPayload = { section: sec, index: idx };
+          dropTargetSlotRef.current = nextSlot;
+          dropTargetZoneRef.current = sec;
+          setDropTargetSlot(nextSlot);
+          setDropTargetZone(sec);
+          return;
+        }
+      }
+
+      const zoneEl = el?.closest('[data-zone-section]') as HTMLElement | null;
+      if (zoneEl) {
+        const sec = zoneEl.dataset.zoneSection as DeckSection | undefined;
+        if (sec) {
+          dropTargetSlotRef.current = null;
+          dropTargetZoneRef.current = sec;
+          setDropTargetSlot(null);
+          setDropTargetZone(sec);
+          return;
+        }
+      }
+
+      dropTargetSlotRef.current = null;
+      dropTargetZoneRef.current = null;
+      setDropTargetSlot(null);
+      setDropTargetZone(null);
+    };
+
+    const handleTouchEnd = () => {
+      cancelLongPressTimer();
+      const origin = touchOriginRef.current;
+      const wasActive = touchDragActiveRef.current;
+
+      touchOriginRef.current = null;
+      touchDragActiveRef.current = false;
+
+      if (wasActive && origin) {
+        const targetSlot = dropTargetSlotRef.current;
+        const targetZone = dropTargetZoneRef.current;
+
+        if (targetSlot) {
+          if (origin.section === targetSlot.section) {
+            if (origin.index !== targetSlot.index) {
+              reorderSlotInSection(targetSlot.section, origin.index, targetSlot.index);
+            }
+          } else {
+            moveSlotBetweenSections(
+              origin.section,
+              origin.index,
+              targetSlot.section,
+              targetSlot.index
+            );
+          }
+        } else if (targetZone && targetZone !== origin.section) {
+          moveSlotBetweenSections(origin.section, origin.index, targetZone);
+        }
+
+        setTouchDrag(null);
+        setDropTargetSlot(null);
+        setDropTargetZone(null);
+        dropTargetSlotRef.current = null;
+        dropTargetZoneRef.current = null;
+
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 120);
+      }
+    };
+
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', handleTouchEnd);
+    window.addEventListener('touchcancel', handleTouchEnd);
+    return () => {
+      cancelLongPressTimer();
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
+    };
+  }, [reorderSlotInSection, moveSlotBetweenSections]);
+
   if (!deckA) return null;
 
+  const handleSlotTouchStart = (
+    e: React.TouchEvent,
+    section: DeckSection,
+    index: number,
+    cardId: number
+  ) => {
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+    }
+    const origin = { section, index, cardId, x: touch.clientX, y: touch.clientY };
+    touchOriginRef.current = origin;
+    touchDragActiveRef.current = false;
+
+    longPressTimerRef.current = window.setTimeout(() => {
+      if (!touchOriginRef.current) return;
+      touchDragActiveRef.current = true;
+      suppressNextClickRef.current = true;
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(15);
+        } catch {
+          // ignore vibration errors
+        }
+      }
+      setSelectedCardId(cardId);
+      setTouchDrag(origin);
+    }, 280);
+  };
+
   const handleTileClick = (cardId: number, section: DeckSection) => {
+    if (suppressNextClickRef.current) return;
     setSelectedCardId(cardId);
     if ((section === 'main' || section === 'side') && activeBrushCategoryId) {
       toggleCardCategory(cardId, activeBrushCategoryId);
@@ -526,6 +710,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
       >
         {/* MAIN DECK */}
         <div
+          data-zone-section="main"
           onDragOver={(e) => {
             e.preventDefault();
             setDropTargetZone('main');
@@ -541,7 +726,9 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
               : undefined
           }
           className={`flex flex-col sm:flex-row items-stretch rounded-xl border bg-[#0E0F14] overflow-hidden transition-colors shrink-0 ${
-            dropTargetZone === 'main' && dragging?.section !== 'main'
+            dropTargetZone === 'main' &&
+            ((dragging && dragging.section !== 'main') ||
+              (touchDrag && touchDrag.section !== 'main'))
               ? 'border-amber-400 bg-amber-500/5'
               : 'border-white/[0.09]'
           }`}
@@ -606,35 +793,48 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                 }
               >
                 {deckA.main.map((cardId, idx) => (
-                  <CardArtwork
+                  <div
                     key={`m-${idx}-${cardId}`}
-                    card={cardCache[cardId]}
-                    cardId={cardId}
-                    banlist={deckA.banlist}
-                    categories={deckA.categories}
-                    assignedCategoryIds={deckA.cardCategories[cardId] ?? []}
-                    selected={selectedCardId === cardId}
-                    banViolation={validation.violatingCardIds.has(cardId)}
-                    brushActive={Boolean(activeBrushCategoryId)}
-                    draggableCard
-                    isDropTarget={
-                      dropTargetSlot?.section === 'main' && dropTargetSlot.index === idx
-                    }
-                    onMouseEnter={() => setSelectedCardId(cardId)}
-                    onClick={() => handleTileClick(cardId, 'main')}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      removeCardAtIndex('main', idx);
-                    }}
-                    onDragStart={(e) => handleDragStart(e, 'main', idx)}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDropTargetSlot({ section: 'main', index: idx });
-                    }}
-                    onDragLeave={() => setDropTargetSlot(null)}
-                    onDrop={(e) => handleSlotDrop(e, 'main', idx)}
-                    onDragEnd={clearDragState}
-                  />
+                    data-slot-section="main"
+                    data-slot-index={idx}
+                    style={{ WebkitTouchCallout: 'none' }}
+                    onTouchStart={(e) => handleSlotTouchStart(e, 'main', idx, cardId)}
+                    className={`select-none transition-opacity ${
+                      touchDrag?.section === 'main' && touchDrag.index === idx
+                        ? 'opacity-35'
+                        : ''
+                    }`}
+                  >
+                    <CardArtwork
+                      card={cardCache[cardId]}
+                      cardId={cardId}
+                      banlist={deckA.banlist}
+                      categories={deckA.categories}
+                      assignedCategoryIds={deckA.cardCategories[cardId] ?? []}
+                      selected={selectedCardId === cardId}
+                      banViolation={validation.violatingCardIds.has(cardId)}
+                      brushActive={Boolean(activeBrushCategoryId)}
+                      draggableCard
+                      isDropTarget={
+                        dropTargetSlot?.section === 'main' && dropTargetSlot.index === idx
+                      }
+                      onMouseEnter={() => setSelectedCardId(cardId)}
+                      onClick={() => handleTileClick(cardId, 'main')}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        if (touchDragActiveRef.current || suppressNextClickRef.current) return;
+                        removeCardAtIndex('main', idx);
+                      }}
+                      onDragStart={(e) => handleDragStart(e, 'main', idx)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDropTargetSlot({ section: 'main', index: idx });
+                      }}
+                      onDragLeave={() => setDropTargetSlot(null)}
+                      onDrop={(e) => handleSlotDrop(e, 'main', idx)}
+                      onDragEnd={clearDragState}
+                    />
+                  </div>
                 ))}
               </div>
             )}
@@ -643,6 +843,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
 
         {/* EXTRA DECK */}
         <div
+          data-zone-section="extra"
           onDragOver={(e) => {
             e.preventDefault();
             setDropTargetZone('extra');
@@ -650,7 +851,9 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
           onDragLeave={() => setDropTargetZone(null)}
           onDrop={(e) => handleZoneDrop(e, 'extra')}
           className={`flex flex-col sm:flex-row items-stretch rounded-xl border bg-[#0E0F14] overflow-hidden transition-colors shrink-0 ${
-            dropTargetZone === 'extra' && dragging?.section !== 'extra'
+            dropTargetZone === 'extra' &&
+            ((dragging && dragging.section !== 'extra') ||
+              (touchDrag && touchDrag.section !== 'extra'))
               ? 'border-purple-400 bg-purple-500/5'
               : 'border-white/[0.09]'
           }`}
@@ -685,32 +888,45 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                 }
               >
                 {deckA.extra.map((cardId, idx) => (
-                  <CardArtwork
+                  <div
                     key={`e-${idx}-${cardId}`}
-                    card={cardCache[cardId]}
-                    cardId={cardId}
-                    banlist={deckA.banlist}
-                    selected={selectedCardId === cardId}
-                    banViolation={validation.violatingCardIds.has(cardId)}
-                    draggableCard
-                    isDropTarget={
-                      dropTargetSlot?.section === 'extra' && dropTargetSlot.index === idx
-                    }
-                    onMouseEnter={() => setSelectedCardId(cardId)}
-                    onClick={() => handleTileClick(cardId, 'extra')}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      removeCardAtIndex('extra', idx);
-                    }}
-                    onDragStart={(e) => handleDragStart(e, 'extra', idx)}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDropTargetSlot({ section: 'extra', index: idx });
-                    }}
-                    onDragLeave={() => setDropTargetSlot(null)}
-                    onDrop={(e) => handleSlotDrop(e, 'extra', idx)}
-                    onDragEnd={clearDragState}
-                  />
+                    data-slot-section="extra"
+                    data-slot-index={idx}
+                    style={{ WebkitTouchCallout: 'none' }}
+                    onTouchStart={(e) => handleSlotTouchStart(e, 'extra', idx, cardId)}
+                    className={`select-none transition-opacity ${
+                      touchDrag?.section === 'extra' && touchDrag.index === idx
+                        ? 'opacity-35'
+                        : ''
+                    }`}
+                  >
+                    <CardArtwork
+                      card={cardCache[cardId]}
+                      cardId={cardId}
+                      banlist={deckA.banlist}
+                      selected={selectedCardId === cardId}
+                      banViolation={validation.violatingCardIds.has(cardId)}
+                      draggableCard
+                      isDropTarget={
+                        dropTargetSlot?.section === 'extra' && dropTargetSlot.index === idx
+                      }
+                      onMouseEnter={() => setSelectedCardId(cardId)}
+                      onClick={() => handleTileClick(cardId, 'extra')}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        if (touchDragActiveRef.current || suppressNextClickRef.current) return;
+                        removeCardAtIndex('extra', idx);
+                      }}
+                      onDragStart={(e) => handleDragStart(e, 'extra', idx)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDropTargetSlot({ section: 'extra', index: idx });
+                      }}
+                      onDragLeave={() => setDropTargetSlot(null)}
+                      onDrop={(e) => handleSlotDrop(e, 'extra', idx)}
+                      onDragEnd={clearDragState}
+                    />
+                  </div>
                 ))}
               </div>
             )}
@@ -719,6 +935,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
 
         {/* SIDE DECK */}
         <div
+          data-zone-section="side"
           onDragOver={(e) => {
             e.preventDefault();
             setDropTargetZone('side');
@@ -734,7 +951,9 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
               : undefined
           }
           className={`flex flex-col sm:flex-row items-stretch rounded-xl border bg-[#0E0F14] overflow-hidden transition-colors shrink-0 ${
-            dropTargetZone === 'side' && dragging?.section !== 'side'
+            dropTargetZone === 'side' &&
+            ((dragging && dragging.section !== 'side') ||
+              (touchDrag && touchDrag.section !== 'side'))
               ? 'border-sky-400 bg-sky-500/5'
               : 'border-white/[0.09]'
           }`}
@@ -769,41 +988,68 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                 }
               >
                 {deckA.side.map((cardId, idx) => (
-                  <CardArtwork
+                  <div
                     key={`s-${idx}-${cardId}`}
-                    card={cardCache[cardId]}
-                    cardId={cardId}
-                    banlist={deckA.banlist}
-                    categories={deckA.categories}
-                    assignedCategoryIds={deckA.cardCategories[cardId] ?? []}
-                    selected={selectedCardId === cardId}
-                    brushActive={Boolean(activeBrushCategoryId)}
-                    banViolation={validation.violatingCardIds.has(cardId)}
-                    draggableCard
-                    isDropTarget={
-                      dropTargetSlot?.section === 'side' && dropTargetSlot.index === idx
-                    }
-                    onMouseEnter={() => setSelectedCardId(cardId)}
-                    onClick={() => handleTileClick(cardId, 'side')}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      removeCardAtIndex('side', idx);
-                    }}
-                    onDragStart={(e) => handleDragStart(e, 'side', idx)}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDropTargetSlot({ section: 'side', index: idx });
-                    }}
-                    onDragLeave={() => setDropTargetSlot(null)}
-                    onDrop={(e) => handleSlotDrop(e, 'side', idx)}
-                    onDragEnd={clearDragState}
-                  />
+                    data-slot-section="side"
+                    data-slot-index={idx}
+                    style={{ WebkitTouchCallout: 'none' }}
+                    onTouchStart={(e) => handleSlotTouchStart(e, 'side', idx, cardId)}
+                    className={`select-none transition-opacity ${
+                      touchDrag?.section === 'side' && touchDrag.index === idx
+                        ? 'opacity-35'
+                        : ''
+                    }`}
+                  >
+                    <CardArtwork
+                      card={cardCache[cardId]}
+                      cardId={cardId}
+                      banlist={deckA.banlist}
+                      categories={deckA.categories}
+                      assignedCategoryIds={deckA.cardCategories[cardId] ?? []}
+                      selected={selectedCardId === cardId}
+                      brushActive={Boolean(activeBrushCategoryId)}
+                      banViolation={validation.violatingCardIds.has(cardId)}
+                      draggableCard
+                      isDropTarget={
+                        dropTargetSlot?.section === 'side' && dropTargetSlot.index === idx
+                      }
+                      onMouseEnter={() => setSelectedCardId(cardId)}
+                      onClick={() => handleTileClick(cardId, 'side')}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        if (touchDragActiveRef.current || suppressNextClickRef.current) return;
+                        removeCardAtIndex('side', idx);
+                      }}
+                      onDragStart={(e) => handleDragStart(e, 'side', idx)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDropTargetSlot({ section: 'side', index: idx });
+                      }}
+                      onDragLeave={() => setDropTargetSlot(null)}
+                      onDrop={(e) => handleSlotDrop(e, 'side', idx)}
+                      onDragEnd={clearDragState}
+                    />
+                  </div>
                 ))}
               </div>
             )}
           </div>
         </div>
       </div>
+
+      {/* Floating Touch Drag Ghost */}
+      {touchDrag && (
+        <div
+          className="pointer-events-none fixed z-50 w-16 -translate-x-1/2 -translate-y-1/2 scale-105 opacity-95 drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)] ring-2 ring-amber-400 rounded overflow-hidden"
+          style={{ left: touchDrag.x, top: touchDrag.y }}
+        >
+          <CardArtwork
+            card={cardCache[touchDrag.cardId]}
+            cardId={touchDrag.cardId}
+            showTooltipName={false}
+          />
+        </div>
+      )}
     </section>
   );
 };

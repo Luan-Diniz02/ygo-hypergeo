@@ -297,6 +297,15 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       const state = get();
       const deck = state.decks.find((d) => d.id === state.activeDeckAId);
       const plan = planId ? (deck?.sidePlans ?? []).find((p) => p.id === planId) : null;
+      if (plan && (plan.outIds.length === 0 || plan.outIds.length !== plan.inIds.length)) {
+        get().pushToast(
+          'warning',
+          state.locale === 'en'
+            ? `Plan "${plan.name}" must swap the same number of cards (${plan.outIds.length} OUT · ${plan.inIds.length} IN).`
+            : `O plano "${plan.name}" precisa ter a mesma quantidade saindo e entrando (${plan.outIds.length} OUT · ${plan.inIds.length} IN).`
+        );
+        return;
+      }
       set({
         activeSidePlanId: plan ? plan.id : null,
         ...(plan
