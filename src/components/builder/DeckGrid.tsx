@@ -7,6 +7,7 @@ import {
   Redo2,
   Settings2,
   Shuffle,
+  Sparkles,
   Trash2,
   Undo2,
   X,
@@ -56,6 +57,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
     sortActiveDeck,
     shuffleActiveDeck,
     clearActiveDeck,
+    autoTagStaples,
     undo,
     redo,
   } = useDeckStore();
@@ -493,6 +495,16 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                 </button>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={autoTagStaples}
+              title="Auto-tag de staples conhecidas (Handtraps, Boardbreakers, Bricks com escopo 1º/2º)"
+              className="flex shrink-0 items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/20 hover:border-emerald-500/50 transition-colors"
+            >
+              <Sparkles className="h-3 w-3" />
+              <span className="hidden xl:inline">Auto-Tag</span>
+            </button>
 
             <button
               type="button"

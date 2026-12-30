@@ -18,6 +18,7 @@ import {
 import { db } from '../services/db';
 import { fetchCardsByIds } from '../services/ygoprodeck';
 import { CATEGORY_PRESET_COLORS, createSampleDecks } from '../services/sampleDecks';
+import { autoTagDeckStaples } from '../engine/stapleTagger';
 
 export interface ToastMessage {
   id: string;
@@ -128,6 +129,7 @@ interface DeckStoreState {
   ) => void;
   toggleCardCategory: (cardId: number, categoryId: string) => void;
   cycleCardCategoryScope: (cardId: number, categoryId: string) => void;
+  autoTagStaples: () => void;
 
   addCategory: (name: string, color?: string) => void;
   updateCategory: (catId: string, patch: Partial<Category>) => void;
@@ -714,6 +716,37 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         }
         return d;
       });
+    },
+
+    autoTagStaples: () => {
+      const state = get();
+      const current = state.decks.find((d) => d.id === state.activeDeckAId);
+      if (!current) return;
+
+      const { updatedDeck, taggedCardsCount, createdCategories } = autoTagDeckStaples(current);
+      if (taggedCardsCount === 0) {
+        get().pushToast(
+          'info',
+          state.locale === 'en'
+            ? 'All recognized staples in this deck are already tagged.'
+            : 'Todas as staples reconhecidas neste deck já estão tagueadas.'
+        );
+        return;
+      }
+
+      mutateActiveDeck(() => updatedDeck);
+      const extraNote =
+        createdCategories.length > 0
+          ? state.locale === 'en'
+            ? ` (created: ${createdCategories.join(', ')})`
+            : ` (criada: ${createdCategories.join(', ')})`
+          : '';
+      get().pushToast(
+        'success',
+        state.locale === 'en'
+          ? `Auto-tagged ${taggedCardsCount} staple(s) with turn scopes${extraNote}.`
+          : `Auto-tag aplicada em ${taggedCardsCount} staple(s) com escopo de turno${extraNote}.`
+      );
     },
 
     addCategory: (name, color) => {
