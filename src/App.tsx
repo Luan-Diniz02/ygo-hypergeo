@@ -51,6 +51,10 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.lang = locale === 'en' ? 'en' : 'pt-BR';
+    document.title =
+      locale === 'en'
+        ? 'YGO HyperGeo Studio — Deck Builder & Hypergeometric Calculator'
+        : 'YGO HyperGeo Studio — Deck Builder & Calculadora Hipergeométrica';
   }, [locale]);
 
   // Auto-import shared deck link (#share=...) once store is initialized
@@ -162,9 +166,15 @@ export const App: React.FC = () => {
         </footer>
       )}
 
-      <YdkeModal open={ydkeModalOpen} onClose={() => setYdkeModalOpen(false)} />
-      <CategoryManagerModal open={catManagerOpen} onClose={() => setCatManagerOpen(false)} />
-      <SidePlanModal open={sidePlanModalOpen} onClose={() => setSidePlanModalOpen(false)} />
+      {ydkeModalOpen && (
+        <YdkeModal open={ydkeModalOpen} onClose={() => setYdkeModalOpen(false)} />
+      )}
+      {catManagerOpen && (
+        <CategoryManagerModal open={catManagerOpen} onClose={() => setCatManagerOpen(false)} />
+      )}
+      {sidePlanModalOpen && (
+        <SidePlanModal open={sidePlanModalOpen} onClose={() => setSidePlanModalOpen(false)} />
+      )}
       <ToastContainer />
     </div>
   );

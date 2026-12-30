@@ -181,6 +181,8 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     );
   };
 
+  const saveDeck = (deck: DeckList) => persistDeck(deck, handlePersistError);
+
   const mutateActiveDeck = (updater: (deck: DeckList) => DeckList, recordUndo = true) => {
     const state = get();
     const current = state.decks.find((d) => d.id === state.activeDeckAId);
@@ -194,7 +196,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       past: recordUndo ? [...state.past.slice(-24), structuredClone(current)] : state.past,
       future: recordUndo ? [] : state.future,
     });
-    persistDeck(updated, handlePersistError);
+    saveDeck(updated);
   };
 
   return {
@@ -405,9 +407,12 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
     createNewDeck: (name) => {
+      const isEn = get().locale === 'en';
       const newDeck: DeckList = {
         id: uid('deck'),
-        name: name?.trim() || `Novo Deck ${get().decks.length + 1}`,
+        name:
+          (name?.trim().slice(0, 80)) ||
+          (isEn ? `New Deck ${get().decks.length + 1}` : `Novo Deck ${get().decks.length + 1}`),
         banlist: 'tcg',
         main: [],
         extra: [],
@@ -425,36 +430,54 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       set((s) => ({
         decks: [newDeck, ...s.decks],
         activeDeckAId: newDeck.id,
+        activeSidePlanId: null,
+        activeBrushCategoryId: null,
+        pinnedCardId: null,
         selectedCategoryId: newDeck.categories[0].id,
         past: [],
         future: [],
       }));
-      persistDeck(newDeck);
-      get().pushToast('success', `Deck "${newDeck.name}" criado.`);
+      saveDeck(newDeck);
+      get().pushToast(
+        'success',
+        isEn ? `Deck "${newDeck.name}" created.` : `Deck "${newDeck.name}" criado.`
+      );
     },
 
     duplicateDeck: (deckId, setAsCompareB = false) => {
       const state = get();
+      const isEn = state.locale === 'en';
       const source = state.decks.find((d) => d.id === deckId);
       if (!source) return;
       const cloned: DeckList = {
         ...structuredClone(source),
         id: uid('deck'),
-        name: `${source.name} (Variação)`,
+        name: `${source.name} (${isEn ? 'Variant' : 'Variação'})`.slice(0, 80),
         updatedAt: Date.now(),
       };
       set((s) => ({
         decks: [cloned, ...s.decks],
         ...(setAsCompareB
           ? { activeDeckBId: cloned.id, compareMode: true }
-          : { activeDeckAId: cloned.id, past: [], future: [] }),
+          : {
+              activeDeckAId: cloned.id,
+              activeSidePlanId: null,
+              activeBrushCategoryId: null,
+              pinnedCardId: null,
+              past: [],
+              future: [],
+            }),
       }));
-      persistDeck(cloned);
+      saveDeck(cloned);
       get().pushToast(
         'success',
         setAsCompareB
-          ? `Variação "${cloned.name}" criada como Deck B para comparação!`
-          : `Deck "${cloned.name}" duplicado e selecionado.`
+          ? isEn
+            ? `Variant "${cloned.name}" created as Deck B for comparison!`
+            : `Variação "${cloned.name}" criada como Deck B para comparação!`
+          : isEn
+            ? `Deck "${cloned.name}" duplicated and selected.`
+            : `Deck "${cloned.name}" duplicado e selecionado.`
       );
     },
 
@@ -494,12 +517,15 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       set((s) => ({
         decks: [normalized, ...s.decks],
         activeDeckAId: normalized.id,
+        activeSidePlanId: null,
+        activeBrushCategoryId: null,
+        pinnedCardId: null,
         selectedCategoryId: normalized.categories[0]?.id ?? null,
         selectedCardId: normalized.main[0] ?? null,
         past: [],
         future: [],
       }));
-      persistDeck(normalized);
+      saveDeck(normalized);
       await get().ensureCardsLoaded([...normalized.main, ...normalized.extra, ...normalized.side]);
       get().pushToast(
         'success',
@@ -516,6 +542,9 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       set({
         activeDeckAId: activeDeckBId,
         activeDeckBId: activeDeckAId,
+        activeSidePlanId: null,
+        activeBrushCategoryId: null,
+        pinnedCardId: null,
         past: [],
         future: [],
         selectedCategoryId: nextA?.categories[0]?.id ?? null,
@@ -527,13 +556,14 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     },
 
     renameDeck: (deckId, name) => {
-      if (!name.trim()) return;
+      const cleaned = name.trim().slice(0, 80);
+      if (!cleaned) return;
       set((s) => {
         const decks = s.decks.map((d) =>
-          d.id === deckId ? { ...d, name, updatedAt: Date.now() } : d
+          d.id === deckId ? { ...d, name: cleaned, updatedAt: Date.now() } : d
         );
         const updated = decks.find((d) => d.id === deckId);
-        if (updated) persistDeck(updated);
+        if (updated) saveDeck(updated);
         return { decks };
       });
     },
@@ -544,7 +574,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
           d.id === deckId ? { ...d, banlist, updatedAt: Date.now() } : d
         );
         const updated = decks.find((d) => d.id === deckId);
-        if (updated) persistDeck(updated);
+        if (updated) saveDeck(updated);
         return {
           decks,
           searchFilters: { ...s.searchFilters, banlist },
@@ -554,19 +584,27 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
     deleteDeck: (deckId) => {
       const state = get();
+      const isEn = state.locale === 'en';
       if (state.decks.length <= 1) {
-        get().pushToast('warning', 'Você precisa manter pelo menos 1 deck.');
+        get().pushToast(
+          'warning',
+          isEn ? 'You must keep at least 1 deck.' : 'Você precisa manter pelo menos 1 deck.'
+        );
         return;
       }
       const remaining = state.decks.filter((d) => d.id !== deckId);
       db.decks.delete(deckId).catch(() => {});
+      const switchedA = state.activeDeckAId === deckId;
       set({
         decks: remaining,
-        activeDeckAId: state.activeDeckAId === deckId ? remaining[0].id : state.activeDeckAId,
+        activeDeckAId: switchedA ? remaining[0].id : state.activeDeckAId,
         activeDeckBId:
           state.activeDeckBId === deckId ? (remaining[1] ?? remaining[0]).id : state.activeDeckBId,
+        ...(switchedA
+          ? { activeSidePlanId: null, activeBrushCategoryId: null, pinnedCardId: null }
+          : {}),
       });
-      get().pushToast('info', 'Deck removido.');
+      get().pushToast('info', isEn ? 'Deck deleted.' : 'Deck removido.');
     },
 
     clearActiveDeck: () => {
@@ -576,7 +614,11 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         extra: [],
         side: [],
       }));
-      get().pushToast('info', 'Cartas limpas (Ctrl+Z para desfazer).');
+      const isEn = get().locale === 'en';
+      get().pushToast(
+        'info',
+        isEn ? 'Cards cleared (Ctrl+Z to undo).' : 'Cartas limpas (Ctrl+Z para desfazer).'
+      );
     },
 
     sortActiveDeck: () => {
@@ -605,7 +647,12 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         ),
         side: [...deck.side].sort(sortFn),
       }));
-      get().pushToast('info', 'Deck ordenado (Monstros → Magias → Armadilhas).');
+      get().pushToast(
+        'info',
+        get().locale === 'en'
+          ? 'Deck sorted (Monsters → Spells → Traps).'
+          : 'Deck ordenado (Monstros → Magias → Armadilhas).'
+      );
     },
 
     shuffleActiveDeck: () => {
@@ -637,19 +684,23 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
       mutateActiveDeck((deck) => ({
         ...deck,
-        name: newName?.trim() || deck.name,
+        name: newName?.trim().slice(0, 80) || deck.name,
         main: cleanMain,
         extra: cleanExtra,
         side: [...sideIds],
       }));
+      const isEn = get().locale === 'en';
       get().pushToast(
         'success',
-        `Importado (ordem original preservada): ${cleanMain.length} Main / ${cleanExtra.length} Extra / ${sideIds.length} Side.`
+        isEn
+          ? `Imported (original order preserved): ${cleanMain.length} Main / ${cleanExtra.length} Extra / ${sideIds.length} Side.`
+          : `Importado (ordem original preservada): ${cleanMain.length} Main / ${cleanExtra.length} Extra / ${sideIds.length} Side.`
       );
     },
 
     addCardToDeck: (card, preferredSection) => {
       const state = get();
+      const isEn = state.locale === 'en';
       const deck = state.decks.find((d) => d.id === state.activeDeckAId);
       if (!deck) return;
 
@@ -667,7 +718,12 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         deck.side.filter((id) => id === card.id).length;
 
       if (totalCopies >= 3) {
-        get().pushToast('warning', `Limite máximo de 3 cópias de "${card.name}" atingido.`);
+        get().pushToast(
+          'warning',
+          isEn
+            ? `Maximum limit of 3 copies of "${card.name}" reached.`
+            : `Limite máximo de 3 cópias de "${card.name}" atingido.`
+        );
         return;
       }
 
@@ -676,20 +732,37 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       if (exceededBanLimit) {
         get().pushToast(
           'warning',
-          `"${card.name}" está ${banLimit === 0 ? 'Banida' : `limitada a ${banLimit}`} na banlist ${deck.banlist.toUpperCase()}. Adicionada mesmo assim.`
+          isEn
+            ? `"${card.name}" is ${banLimit === 0 ? 'Forbidden' : `limited to ${banLimit}`} on the ${deck.banlist.toUpperCase()} banlist. Added anyway.`
+            : `"${card.name}" está ${banLimit === 0 ? 'Banida' : `limitada a ${banLimit}`} na banlist ${deck.banlist.toUpperCase()}. Adicionada mesmo assim.`
         );
       }
 
       if (targetSection === 'main' && deck.main.length >= 60) {
-        get().pushToast('warning', 'O Main Deck atingiu o limite máximo de 60 cartas.');
+        get().pushToast(
+          'warning',
+          isEn
+            ? 'Main Deck reached the 60-card maximum.'
+            : 'O Main Deck atingiu o limite máximo de 60 cartas.'
+        );
         return;
       }
       if (targetSection === 'extra' && deck.extra.length >= 15) {
-        get().pushToast('warning', 'O Extra Deck atingiu o limite máximo de 15 cartas.');
+        get().pushToast(
+          'warning',
+          isEn
+            ? 'Extra Deck reached the 15-card maximum.'
+            : 'O Extra Deck atingiu o limite máximo de 15 cartas.'
+        );
         return;
       }
       if (targetSection === 'side' && deck.side.length >= 15) {
-        get().pushToast('warning', 'O Side Deck atingiu o limite máximo de 15 cartas.');
+        get().pushToast(
+          'warning',
+          isEn
+            ? 'Side Deck reached the 15-card maximum.'
+            : 'O Side Deck atingiu o limite máximo de 15 cartas.'
+        );
         return;
       }
 
@@ -931,7 +1004,11 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         d.scenarios.push(scenario);
         return d;
       });
-      get().pushToast('success', `Cenário "${scenario.name}" salvo!`);
+      const isEn = get().locale === 'en';
+      get().pushToast(
+        'success',
+        isEn ? `Scenario "${scenario.name}" saved!` : `Cenário "${scenario.name}" salvo!`
+      );
     },
 
     updateScenario: (scenarioId, scenario) => {
@@ -961,8 +1038,11 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         past: state.past.slice(0, -1),
         future: [structuredClone(current), ...state.future.slice(0, 24)],
       });
-      persistDeck(previous);
-      get().pushToast('info', 'Alteração desfeita (Ctrl+Z).');
+      saveDeck(previous);
+      get().pushToast(
+        'info',
+        state.locale === 'en' ? 'Change undone (Ctrl+Z).' : 'Alteração desfeita (Ctrl+Z).'
+      );
     },
 
     redo: () => {
@@ -978,8 +1058,11 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         past: [...state.past.slice(-24), structuredClone(current)],
         future: state.future.slice(1),
       });
-      persistDeck(next);
-      get().pushToast('info', 'Alteração refeita (Ctrl+Y).');
+      saveDeck(next);
+      get().pushToast(
+        'info',
+        state.locale === 'en' ? 'Change redone (Ctrl+Y).' : 'Alteração refeita (Ctrl+Y).'
+      );
     },
   };
 });

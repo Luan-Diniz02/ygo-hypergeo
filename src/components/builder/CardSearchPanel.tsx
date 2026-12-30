@@ -103,7 +103,9 @@ export const CardSearchPanel: React.FC = () => {
     return map;
   }, [deckA]);
   const [results, setResults] = useState<YgoCard[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const locale = useDeckStore((s) => s.locale);
+  const isEn = locale === 'en';
   const [error, setError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showLinkPicker, setShowLinkPicker] = useState(false);
@@ -205,7 +207,7 @@ export const CardSearchPanel: React.FC = () => {
         {/* Primary Filter Row: Category + Contextual Subtype */}
         <div className="grid grid-cols-2 gap-1.5">
           <select
-            aria-label="Categoria da carta"
+            aria-label={isEn ? 'Card category' : 'Categoria da carta'}
             value={searchFilters.category}
             onChange={(e) =>
               setSearchFilters({
@@ -213,7 +215,7 @@ export const CardSearchPanel: React.FC = () => {
                 subtype: '',
               })
             }
-            className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-2 lg:py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+            className="min-w-0 truncate rounded-md border border-white/[0.10] bg-[#0A0B0E] px-1.5 py-2 lg:py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
           >
             <option value="">{t.catAll}</option>
             <option value="Monster">Monster</option>
@@ -222,10 +224,10 @@ export const CardSearchPanel: React.FC = () => {
           </select>
 
           <select
-            aria-label="Subtipo"
+            aria-label={isEn ? 'Subtype' : 'Subtipo'}
             value={searchFilters.subtype}
             onChange={(e) => setSearchFilters({ subtype: e.target.value })}
-            className="rounded-md border border-white/[0.10] bg-[#0A0B0E] px-2 py-2 lg:py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
+            className="min-w-0 truncate rounded-md border border-white/[0.10] bg-[#0A0B0E] px-1.5 py-2 lg:py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
           >
             <option value="">{t.subAll}</option>
             {subtypeOptions.map((st) => (
@@ -370,11 +372,11 @@ export const CardSearchPanel: React.FC = () => {
                   }
                   className="w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-200 focus:border-amber-500/60 focus:outline-none"
                 >
-                  <option value="">Qualquer</option>
-                  <option value="0">Banida (0)</option>
-                  <option value="1">Limitada (1)</option>
-                  <option value="2">Semi-Limitada (2)</option>
-                  <option value="3">Ilimitada (3)</option>
+                  <option value="">{isEn ? 'Any' : 'Qualquer'}</option>
+                  <option value="0">{isEn ? 'Forbidden (0)' : 'Banida (0)'}</option>
+                  <option value="1">{isEn ? 'Limited (1)' : 'Limitada (1)'}</option>
+                  <option value="2">{isEn ? 'Semi-Limited (2)' : 'Semi-Limitada (2)'}</option>
+                  <option value="3">{isEn ? 'Unlimited (3)' : 'Ilimitada (3)'}</option>
                 </select>
               </div>
 
@@ -418,7 +420,7 @@ export const CardSearchPanel: React.FC = () => {
             )}
           </span>
           <select
-            aria-label="Ordenar resultados"
+            aria-label={isEn ? 'Sort results' : 'Ordenar resultados'}
             value={searchFilters.sort}
             onChange={(e) => setSearchFilters({ sort: e.target.value as SearchSortOption })}
             className="rounded border border-white/[0.09] bg-[#0A0B0E] px-1.5 py-0.5 text-[11px] text-zinc-300 focus:border-amber-500/60 focus:outline-none"
@@ -428,8 +430,8 @@ export const CardSearchPanel: React.FC = () => {
             <option value="atk_desc">ATK ↓</option>
             <option value="atk_asc">ATK ↑</option>
             <option value="def_desc">DEF ↓</option>
-            <option value="name_asc">Nome A–Z</option>
-            <option value="name_desc">Nome Z–A</option>
+            <option value="name_asc">{isEn ? 'Name A–Z' : 'Nome A–Z'}</option>
+            <option value="name_desc">{isEn ? 'Name Z–A' : 'Nome Z–A'}</option>
           </select>
         </div>
       </div>

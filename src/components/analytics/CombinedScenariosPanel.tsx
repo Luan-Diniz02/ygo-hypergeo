@@ -86,6 +86,21 @@ export const CombinedScenariosPanel: React.FC = () => {
     return map;
   }, [deckA?.scenarios]);
 
+  const scenarioEvaluations = useMemo(() => {
+    if (!deckA) return [];
+    const entriesA = deckToCardEntries(deckA, turnOrder);
+    const entriesB = compareMode && deckB ? deckToCardEntries(deckB, turnOrder) : null;
+    return deckA.scenarios.map((sc) => {
+      const resA = calculateCombinedScenario(entriesA, handSize, sc);
+      const resB =
+        entriesB && deckB
+          ? calculateCombinedScenario(entriesB, handSize, adaptScenarioForDeckB(sc, deckA, deckB))
+          : null;
+      const delta = resB ? (resB.probability - resA.probability) * 100 : null;
+      return { sc, resA, resB, delta };
+    });
+  }, [deckA, deckB, turnOrder, handSize, compareMode]);
+
   if (!deckA) return null;
 
   const startCreating = () => {
@@ -518,22 +533,7 @@ export const CombinedScenariosPanel: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-2">
-          {deckA.scenarios.map((sc) => {
-            const resA = calculateCombinedScenario(
-              deckToCardEntries(deckA, turnOrder),
-              handSize,
-              sc
-            );
-            const resB =
-              compareMode && deckB
-                ? calculateCombinedScenario(
-                    deckToCardEntries(deckB, turnOrder),
-                    handSize,
-                    adaptScenarioForDeckB(sc, deckA, deckB)
-                  )
-                : null;
-            const delta = resB ? (resB.probability - resA.probability) * 100 : null;
-
+          {scenarioEvaluations.map(({ sc, resA, resB, delta }) => {
             return (
               <div
                 key={sc.id}
@@ -556,8 +556,8 @@ export const CombinedScenariosPanel: React.FC = () => {
                             ? 'Exact'
                             : 'Exato'
                           : isEn
-                            ? 'Simulated 100k'
-                            : 'Simulado 100k'}
+                            ? 'Simulated 25k'
+                            : 'Simulado 25k'}
                       </span>
                     </div>
 

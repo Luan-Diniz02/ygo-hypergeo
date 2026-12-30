@@ -48,7 +48,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
 
   const t = useT();
   const deckA = decks.find((d) => d.id === activeDeckAId);
-  const plans = deckA?.sidePlans ?? [];
+  const plans = React.useMemo(() => deckA?.sidePlans ?? [], [deckA?.sidePlans]);
 
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
@@ -59,12 +59,12 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
     if (!open || !deckA) return;
     if (activeSidePlanId && plans.some((p) => p.id === activeSidePlanId)) {
       setSelectedPlanId(activeSidePlanId);
-    } else if (selectedPlanId && plans.some((p) => p.id === selectedPlanId)) {
-      // keep current selection
     } else {
-      setSelectedPlanId(plans[0]?.id ?? null);
+      setSelectedPlanId((prev) =>
+        prev && plans.some((p) => p.id === prev) ? prev : plans[0]?.id ?? null
+      );
     }
-  }, [open, deckA?.id, activeSidePlanId, plans.length]);
+  }, [open, deckA, activeSidePlanId, plans]);
 
   const activePlan = plans.find((p) => p.id === selectedPlanId) ?? null;
 

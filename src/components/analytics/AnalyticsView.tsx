@@ -453,16 +453,20 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
                 const catB = findMatchingCatB(cat);
                 const valB =
-                  effectiveCompareMode && deckB && catB
-                    ? getMetricValue(
-                        calculateSingleCategory(
-                          sizeB,
-                          getCategoryEffectiveCount(deckB, catB, turnOrder),
-                          handSize,
-                          cat.target
-                        ),
-                        metricTab
-                      ) * 100
+                  effectiveCompareMode && deckB
+                    ? catB
+                      ? getMetricValue(
+                          calculateSingleCategory(
+                            sizeB,
+                            getCategoryEffectiveCount(deckB, catB, turnOrder),
+                            handSize,
+                            cat.target
+                          ),
+                          metricTab
+                        ) * 100
+                      : metricTab === 'zero'
+                        ? 100
+                        : 0
                     : null;
 
                 const delta = valB !== null ? valB - valA : null;

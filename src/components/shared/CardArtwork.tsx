@@ -66,12 +66,15 @@ const CardArtworkInner: React.FC<CardArtworkProps> = ({
           ? 'Limitada (1)'
           : 'Semi-Limitada (2)';
 
+  const cardLabel = card?.name ?? (locale === 'en' ? `Card #${cardId}` : `Carta #${cardId}`);
+
   return (
     <div
       role="button"
       tabIndex={0}
+      aria-label={banLimit < 3 ? `${cardLabel} — ${banTitle}` : cardLabel}
       draggable={draggableCard}
-      title={showTooltipName ? card?.name ?? `Carta #${cardId}` : undefined}
+      title={showTooltipName ? cardLabel : undefined}
       onClick={onClick}
       onContextMenu={onContextMenu}
       onMouseEnter={onMouseEnter}
@@ -120,6 +123,7 @@ const CardArtworkInner: React.FC<CardArtworkProps> = ({
       {/* Banlist Badge (EDOPro style top-left) */}
       {banLimit < 3 && (
         <div
+          aria-hidden="true"
           className={`absolute top-0.5 left-0.5 flex h-4 w-4 items-center justify-center rounded-full border text-[10px] font-extrabold shadow-md ${
             banLimit === 0
               ? 'border-red-400 bg-red-600 text-white'

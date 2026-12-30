@@ -277,10 +277,21 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                     )}
                     {!isWhatIf && otherTurnK !== realK && (
                       <span
-                        title={`Esta categoria tem ${otherTurnK} cópias indo ${otherTurn === 'first' ? '1º' : '2º'}`}
+                        title={
+                          isEn
+                            ? `This category has ${otherTurnK} copies going ${otherTurn === 'first' ? '1st' : '2nd'}`
+                            : `Esta categoria tem ${otherTurnK} cópias indo ${otherTurn === 'first' ? '1º' : '2º'}`
+                        }
                         className="font-mono-num rounded bg-white/[0.06] px-1 py-0.5 text-[9px] font-semibold text-zinc-300 shrink-0"
                       >
-                        {otherTurn === 'first' ? '1º:' : '2º:'} {otherTurnK}
+                        {otherTurn === 'first'
+                          ? isEn
+                            ? '1st:'
+                            : '1º:'
+                          : isEn
+                            ? '2nd:'
+                            : '2º:'}{' '}
+                        {otherTurnK}
                       </span>
                     )}
                   </div>

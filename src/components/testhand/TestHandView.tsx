@@ -60,7 +60,7 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
     if (!deckA) return;
     setSimState(drawNewTestHand(deckToCardEntries(deckA, turnOrder), handSize));
     setHandsDrawnCount(1);
-  }, [deckA?.id, handSize, turnOrder]);
+  }, [deckA, handSize, turnOrder]);
 
   const diagnosis = useMemo(() => {
     if (!deckA) return { categoryCounts: {}, scenarioResults: [] };
@@ -228,14 +228,14 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
                         onClick={() => setSelectedCardId(item.cardId)}
                       />
                       {idx >= handSize && (
-                        <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 rounded bg-sky-400 px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9px] font-black text-zinc-950 shadow">
+                        <span className="absolute bottom-0.5 right-0.5 sm:top-1 sm:bottom-auto sm:right-1 rounded bg-sky-400 px-1 sm:px-1.5 py-0.2 sm:py-0.5 text-[7px] sm:text-[9px] font-black text-zinc-950 shadow">
                           +1
                         </span>
                       )}
                     </div>
 
                     <div className="hidden sm:block truncate text-[11px] font-semibold text-zinc-200 text-center">
-                      {card?.name ?? `Carta #${item.cardId}`}
+                      {card?.name ?? (isEn ? `Card #${item.cardId}` : `Carta #${item.cardId}`)}
                     </div>
 
                     <div className="hidden sm:flex flex-wrap justify-center gap-1 min-h-[18px]">

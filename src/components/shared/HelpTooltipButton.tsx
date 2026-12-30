@@ -52,16 +52,15 @@ export const HelpTooltipButton: React.FC<HelpTooltipButtonProps> = ({
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const updatePosition = () => {
+  const computePosition = () => {
     const isMobile = window.innerWidth < 640;
     if (isMobile || !btnRef.current) {
-      setPos({ top: 0, left: 0, isMobile: true });
-      return;
+      return { top: 0, left: 0, isMobile: true };
     }
 
     const rect = btnRef.current.getBoundingClientRect();
     const cardWidth = 340;
-    const estHeight = 220;
+    const estHeight = 240;
     const margin = 16;
 
     let left = rect.left - 12;
@@ -75,12 +74,12 @@ export const HelpTooltipButton: React.FC<HelpTooltipButtonProps> = ({
       top = rect.top - estHeight - 8;
     }
 
-    setPos({ top, left, isMobile: false });
+    return { top, left, isMobile: false };
   };
 
   useEffect(() => {
     if (!open) return;
-    updatePosition();
+    setPos(computePosition());
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
@@ -96,7 +95,7 @@ export const HelpTooltipButton: React.FC<HelpTooltipButtonProps> = ({
         setOpen(false);
       }
     };
-    const handleResize = () => updatePosition();
+    const handleResize = () => setPos(computePosition());
 
     window.addEventListener('keydown', handleKey);
     window.addEventListener('mousedown', handlePointerDown);
@@ -117,6 +116,7 @@ export const HelpTooltipButton: React.FC<HelpTooltipButtonProps> = ({
         aria-expanded={open}
         onClick={(e) => {
           e.stopPropagation();
+          if (!open) setPos(computePosition());
           setOpen((v) => !v);
         }}
         className={`inline-flex items-center justify-center rounded-full p-0.5 transition-colors cursor-pointer ${

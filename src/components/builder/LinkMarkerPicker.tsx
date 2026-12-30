@@ -1,24 +1,31 @@
 import React from 'react';
 import { LinkMarkerDirection } from '../../types/ygo';
+import { useDeckStore } from '../../store/useDeckStore';
 
 interface LinkMarkerPickerProps {
   selected: LinkMarkerDirection[];
   onChange: (next: LinkMarkerDirection[]) => void;
 }
 
-const GRID_CELLS: Array<{ dir: LinkMarkerDirection | null; arrow: string; label: string }> = [
-  { dir: 'Top-Left', arrow: '↖', label: 'Superior Esquerda' },
-  { dir: 'Top', arrow: '↑', label: 'Superior' },
-  { dir: 'Top-Right', arrow: '↗', label: 'Superior Direita' },
-  { dir: 'Left', arrow: '←', label: 'Esquerda' },
-  { dir: null, arrow: 'LINK', label: 'Centro' },
-  { dir: 'Right', arrow: '→', label: 'Direita' },
-  { dir: 'Bottom-Left', arrow: '↙', label: 'Inferior Esquerda' },
-  { dir: 'Bottom', arrow: '↓', label: 'Inferior' },
-  { dir: 'Bottom-Right', arrow: '↘', label: 'Inferior Direita' },
+const GRID_CELLS: Array<{
+  dir: LinkMarkerDirection | null;
+  arrow: string;
+  labelPt: string;
+  labelEn: string;
+}> = [
+  { dir: 'Top-Left', arrow: '↖', labelPt: 'Superior Esquerda', labelEn: 'Top-Left' },
+  { dir: 'Top', arrow: '↑', labelPt: 'Superior', labelEn: 'Top' },
+  { dir: 'Top-Right', arrow: '↗', labelPt: 'Superior Direita', labelEn: 'Top-Right' },
+  { dir: 'Left', arrow: '←', labelPt: 'Esquerda', labelEn: 'Left' },
+  { dir: null, arrow: 'LINK', labelPt: 'Centro', labelEn: 'Center' },
+  { dir: 'Right', arrow: '→', labelPt: 'Direita', labelEn: 'Right' },
+  { dir: 'Bottom-Left', arrow: '↙', labelPt: 'Inferior Esquerda', labelEn: 'Bottom-Left' },
+  { dir: 'Bottom', arrow: '↓', labelPt: 'Inferior', labelEn: 'Bottom' },
+  { dir: 'Bottom-Right', arrow: '↘', labelPt: 'Inferior Direita', labelEn: 'Bottom-Right' },
 ];
 
 export const LinkMarkerPicker: React.FC<LinkMarkerPickerProps> = ({ selected, onChange }) => {
+  const isEn = useDeckStore((s) => s.locale) === 'en';
   const toggle = (dir: LinkMarkerDirection) => {
     if (selected.includes(dir)) {
       onChange(selected.filter((d) => d !== dir));
@@ -39,7 +46,7 @@ export const LinkMarkerPicker: React.FC<LinkMarkerPickerProps> = ({ selected, on
             onClick={() => onChange([])}
             className="text-[10px] font-semibold text-zinc-400 hover:text-amber-300 transition-colors"
           >
-            Limpar ({selected.length})
+            {isEn ? `Clear (${selected.length})` : `Limpar (${selected.length})`}
           </button>
         )}
       </div>
@@ -60,7 +67,7 @@ export const LinkMarkerPicker: React.FC<LinkMarkerPickerProps> = ({ selected, on
             <button
               key={cell.dir}
               type="button"
-              title={cell.label}
+              title={isEn ? cell.labelEn : cell.labelPt}
               onClick={() => toggle(cell.dir!)}
               className={`flex h-9 w-9 items-center justify-center rounded border text-sm font-bold transition-all ${
                 active

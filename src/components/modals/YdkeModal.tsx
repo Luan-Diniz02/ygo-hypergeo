@@ -141,7 +141,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
     try {
       const text = await file.text();
       const parsed = parseYdkFile(text);
-      const deckNameFromFile = file.name.replace(/\.ydk$/i, '');
+      const deckNameFromFile = file.name.replace(/\.ydk$/i, '').trim().slice(0, 80);
       await importDeckIds(parsed.main, parsed.extra, parsed.side, deckNameFromFile);
       onClose();
     } catch (err) {
@@ -229,7 +229,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
           </div>
           <textarea
             readOnly
-            rows={2}
+            rows={3}
             value={currentYdke}
             onFocus={(e) => e.target.select()}
             className="font-mono-num w-full resize-none rounded-lg border border-white/[0.08] bg-[#121318] p-2 text-[11px] text-zinc-300 focus:border-amber-500/50 focus:outline-none"

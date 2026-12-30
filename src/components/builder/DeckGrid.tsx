@@ -46,6 +46,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
     selectedCardId,
     pinnedCardId,
     activeBrushCategoryId,
+    locale,
     past,
     future,
     setSelectedCardId,
@@ -603,34 +604,64 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
               )}
 
               <HelpTooltipButton
-                title="Atalhos do Deck Builder"
-                description="Use o mouse ou teclado para montar e taguear decks rapidamente:"
-                bullets={[
-                  {
-                    label: 'Clique na carta',
-                    text: 'Fixa (Pin) no Inspetor lateral para editar tags, 1º/2º e HOPT sem perder o foco.',
-                  },
-                  {
-                    label: 'Clique direito / Shift',
-                    text: 'Remove 1 cópia do deck (Shift + Clique direito envia direto ao Side).',
-                  },
-                  {
-                    label: 'Teclado',
-                    text: '/ foca a busca · Ctrl+Z / Ctrl+Y desfaz/refaz · Esc solta pin e pincel.',
-                  },
-                ]}
+                title={locale === 'en' ? 'Deck Builder Shortcuts' : 'Atalhos do Deck Builder'}
+                ariaLabel={locale === 'en' ? 'Help' : 'Ajuda'}
+                description={
+                  locale === 'en'
+                    ? 'Use mouse or keyboard to build and tag decks quickly:'
+                    : 'Use o mouse ou teclado para montar e taguear decks rapidamente:'
+                }
+                bullets={
+                  locale === 'en'
+                    ? [
+                        {
+                          label: 'Click card',
+                          text: 'Pins it in the side Inspector to edit tags, 1st/2nd scope, and HOPT without losing focus.',
+                        },
+                        {
+                          label: 'Right-click / Shift',
+                          text: 'Removes 1 copy from deck (Shift + Right-click sends directly to Side).',
+                        },
+                        {
+                          label: 'Keyboard',
+                          text: '/ focuses search · Ctrl+Z / Ctrl+Y undo/redo · Esc clears pin and brush.',
+                        },
+                      ]
+                    : [
+                        {
+                          label: 'Clique na carta',
+                          text: 'Fixa (Pin) no Inspetor lateral para editar tags, 1º/2º e HOPT sem perder o foco.',
+                        },
+                        {
+                          label: 'Clique direito / Shift',
+                          text: 'Remove 1 cópia do deck (Shift + Clique direito envia direto ao Side).',
+                        },
+                        {
+                          label: 'Teclado',
+                          text: '/ foca a busca · Ctrl+Z / Ctrl+Y desfaz/refaz · Esc solta pin e pincel.',
+                        },
+                      ]
+                }
               />
 
               <button
                 type="button"
                 onClick={onOpenSidePlans}
                 title={t.sidePlansTooltip}
+                aria-label={
+                  (deckA.sidePlans?.length ?? 0) > 0
+                    ? `${t.sidePlansBtn} (${deckA.sidePlans!.length})`
+                    : t.sidePlansBtn
+                }
                 className="ml-1 flex items-center gap-1 rounded-md border border-sky-400/30 bg-sky-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300 hover:bg-sky-400/20 hover:border-sky-400/45 transition-colors"
               >
                 <ArrowLeftRight className="h-3 w-3" />
                 <span className="hidden xl:inline">{t.sidePlansBtn}</span>
                 {(deckA.sidePlans?.length ?? 0) > 0 && (
-                  <span className="font-mono-num rounded bg-sky-400/20 px-1 text-[9px] text-sky-200">
+                  <span
+                    aria-hidden="true"
+                    className="font-mono-num rounded bg-sky-400/20 px-1 text-[9px] text-sky-200"
+                  >
                     {deckA.sidePlans!.length}
                   </span>
                 )}
@@ -640,7 +671,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
 
           {/* Inline Category Brush (single horizontal scroll row on mobile) + Manage Categories */}
           <div className="flex w-full sm:w-auto items-center gap-1 min-w-0">
-            <div className="flex flex-1 sm:flex-none flex-nowrap sm:flex-wrap items-center gap-1 overflow-x-auto py-0.5">
+            <div className="no-scrollbar flex flex-1 sm:flex-none flex-nowrap sm:flex-wrap items-center gap-1 overflow-x-auto py-0.5">
               <Paintbrush
                 className="h-3 w-3 text-zinc-400 shrink-0"
                 aria-label="Pincel de categorias"

@@ -18,7 +18,7 @@ export const MatchupMatrixPanel: React.FC<MatchupMatrixPanelProps> = ({
   const setActiveSidePlanId = useDeckStore((s) => s.setActiveSidePlanId);
   const locale = useDeckStore((s) => s.locale);
   const isEn = locale === 'en';
-  const plans = deck.sidePlans ?? [];
+  const plans = useMemo(() => deck.sidePlans ?? [], [deck.sidePlans]);
   const categories = deck.categories;
 
   const matrixRows = useMemo(() => {
