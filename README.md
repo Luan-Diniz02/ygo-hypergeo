@@ -12,18 +12,18 @@
 
 ## Sobre o Projeto
 
-Plataforma web para jogadores competitivos de Yu-Gi-Oh! que unifica a montagem de decks e a análise probabilística de consistência em um único fluxo. Conecta a decklist diretamente a cálculos hipergeométricos exatos, comparação entre versões e simulação de mãos iniciais, eliminando a alternância entre simuladores e calculadoras externas.
+Plataforma web para jogadores competitivos de Yu-Gi-Oh! que unifica a montagem de decks e a análise probabilística de consistência em um único fluxo. Conecta a decklist diretamente a cálculos hipergeométricos exatos, risco de duplicatas HOPT, comparação entre versões, planos de Side Deck e simulação de mãos iniciais, sem necessidade de conta ou servidor.
 
 ## Funcionalidades
 
-- **Deck Builder adaptativo integrado à base oficial:** busca em tempo real com filtros inspirados no EDOPro (Categoria, Subtipo contextual, Atributo, Raça, Nível/Rank/Link, Pendulum Scale, ATK/DEF, Banlist TCG/OCG/GOAT e seletor visual 3×3 de Link Markers).
-- **Grade proporcional estilo simulador:** Main Deck em 10 colunas e Extra/Side em linhas únicas de 15 colunas que escalam automaticamente à altura e largura da tela, com reorganização por cópia via Drag & Drop, suporte responsivo por abas em telas menores e atalhos rápidos (`/` para busca, `Shift + Clique direito` para o Side, `Ctrl+Z` / `Ctrl+Y` para desfazer/refazer).
-- **Validação de Banlist em tempo real:** verifica limites de tamanho (Main `40–60`, Extra/Side `≤ 15`) e cópias acumuladas entre Main, Extra e Side conforme a banlist ativa, destacando cartas irregulares e listando os alertas na barra do deck.
-- **Compartilhamento completo por link, YDKE e `.ydk`:** gera URLs compartilháveis que preservam cartas, categorias, escopos de turno, cenários combinados e planos de Side, além de importar e exportar YDKE/`.ydk` compatíveis com EDOPro, Dueling Book, YGOPRODeck e YGO Omega.
-- **Categorias multi-tag com escopo de turno:** criação, edição, cores, polaridade (`↑ Desejável`, `↓ Brick`, `• Neutro`), **Modo Pincel** em 1 clique e restrição por turno (`1º/2º`, `Só 1º`, `Só 2º`) para cartas cujo papel muda conforme a ordem do dado.
-- **Análise hipergeométrica, Curva de Consistência e Mãos Combinadas:** abertura por categoria (`≥ Alvo`, `≥ 1`, `= 1`, `≥ 2`, `0`), modo *What-If*, cenários `E`/`OU` exatos e simulação de ganho marginal (`Abaixo do Ideal`, `Ideal`, `Redundância`) com leitura invertida para Bricks (`Seguro`, `Atenção`, `Alto Risco`).
-- **Comparação A vs B e Planos de Side Deck:** comparação lado a lado com Diff de cartas, veredito de Risco × Recompensa e alerta de diluição, além de **Planos de Side** (Side Out ↔ Side In) por matchup aplicados virtualmente sem duplicar o deck.
-- **Testar Mão e interface bilíngue (`PT` / `EN`):** compra de mãos reais (5 ou 6 cartas, Pré-Side ou Pós-Side), compra incremental (`+1`), diagnóstico instantâneo de cenários e alternância de idioma na barra superior.
+- **Deck Builder adaptativo integrado à base oficial:** busca em tempo real com filtros inspirados no EDOPro (Categoria, Subtipo contextual, Atributo, Raça, Nível/Rank/Link, Pendulum Scale, ATK/DEF, Banlist TCG/OCG/GOAT e seletor visual 3×3 de Link Markers) e badges inline de cópias já presentes no deck.
+- **Grade proporcional estilo simulador (desktop e mobile):** Main Deck em 10 colunas e Extra/Side em linhas únicas de 15 colunas escaláveis à viewport, reorganização por cópia via Drag & Drop (mouse) ou *long-press* + arrastar (toque no mobile), modal de inspeção rápida e atalhos (`/` para busca, `Shift + Clique direito` para o Side, `Ctrl+Z` / `Ctrl+Y` para desfazer/refazer).
+- **Validação de Banlist em tempo real:** verifica limites de tamanho (Main `40–60`, Extra/Side `≤ 15`) e cópias acumuladas entre Main, Extra e Side conforme a banlist ativa, destacando irregularidades diretamente na grade.
+- **Categorias multi-tag, Auto-Tag e escopo de turno:** criação, edição, polaridade (`↑ Desejável`, `↓ Brick`, `• Neutro`), **Auto-Tag em 1 clique** para staples conhecidas (Handtraps, Boardbreakers e Bricks), **Modo Pincel** no Main e no Side, e restrição por turno (`1º/2º`, `Só 1º`, `Só 2º`).
+- **Análise hipergeométrica, Curva de Consistência e Mãos Combinadas:** abertura por categoria (`≥ Alvo`, `≥ 1`, `= 1`, `≥ 2`, `0`), *What-If* dinâmico com ajuste automático do tamanho do deck (teto de 60 cartas), cenários editáveis com operadores `E`, `OU` e negação explícita `NÃO (0)` (incluindo presets como `Starter & 2 HT`, `Starter sem Brick` e `Full Combo`) e curva de ganho marginal (`Abaixo do Ideal`, `Ideal`, `Redundância`) com leitura invertida para Bricks (`Seguro`, `Atenção`, `Alto Risco`).
+- **Análise de HOPT / Duplicatas Mortas:** detecta automaticamente cartas *Hard Once Per Turn* pelo texto oficial (PSCT), calcula o risco exato de abrir 2+ cópias da mesma carta e permite ativar ou desativar qualquer carta individualmente por switch.
+- **Comparação A vs B, Planos de Side Deck e Matriz de Matchups:** comparação lado a lado com Diff, veredito de Risco × Recompensa e alerta de diluição; **Planos de Side** 1:1 (Side Out ↔ Side In) com seleção exata por cópia, validação de equilíbrio e **Matriz de Matchups** comparando o deck base contra todos os planos cadastrados.
+- **Testar Mão, exportação PNG, compartilhamento e PWA:** compra de mãos reais (5 ou 6 cartas, Pré-Side ou Pós-Side) com compra incremental (`+1`) e diagnóstico de cenários; exportação de card resumo em PNG; compartilhamento por link comprimido, YDKE e `.ydk`; interface bilíngue (`PT` / `EN`) e suporte offline via Service Worker.
 
 ## Capturas de Tela
 
@@ -55,19 +55,19 @@ Plataforma web para jogadores competitivos de Yu-Gi-Oh! que unifica a montagem d
 ### Stack Principal
 
 - **React + TypeScript + Vite:** SPA estática tipada com *code-splitting* por aba e chunks dedicados de dependências.
-- **Tailwind CSS:** estilização utilitária em tema dark de alto contraste.
-- **Zustand + Dexie.js (IndexedDB):** estado reativo e persistência local de decks e cache de cartas sem backend.
-- **Recharts:** gráficos interativos de distribuição, consistência e risco com tooltips customizados.
-- **Vitest:** suíte automatizada de testes unitários para o motor matemático, validação e codecs.
+- **Tailwind CSS:** design system próprio em tema dark (*Obsidian Tactical Studio*) com tokens semânticos e tipografia tabular.
+- **Zustand + Dexie.js (IndexedDB):** estado reativo, Undo/Redo e persistência local de decks e cache de cartas sem backend.
+- **Recharts:** gráficos interativos de distribuição, consistência e risco com tooltips customizados de alto contraste.
+- **Vitest:** suíte automatizada de testes unitários para motores matemáticos, validação, auto-tag e codecs.
 
 ### Decisões de Engenharia
 
-- **Cálculo multi-tag exato por Programação Dinâmica (Bitmask):** cartas com múltiplas tags são agrupadas por máscara de bits e resolvidas com aritmética `BigInt`, garantindo probabilidade exata sem dupla contagem para expressões `E`/`OU` (com fallback Monte Carlo de 100.000 iterações acima de 6 categorias simultâneas).
-- **Motor de impacto semântico e retorno marginal:** combina polaridade, contexto de turno (`first`/`second`) e derivada discreta da hipergeométrica para classificar ganhos, perdas, diluição e faixa ideal escalável a qualquer tamanho de Main Deck.
-- **Slots ordenados 1:1 com tags desacopladas por passcode:** Main, Extra e Side são armazenados como arrays planos para preservar layouts verticais e Drag & Drop individual, enquanto categorias e escopos de turno ficam indexados por `cardId`.
-- **Links compartilháveis comprimidos no cliente:** serializa YDKE + metadados de tags, escopos de turno e cenários com `CompressionStream('deflate-raw')` em hash de URL (`#share=...`), com fallback Base64URL sem servidor.
-- **Integração controlada com a YGOPRODeck API v7:** fila de *throttling* no cliente (abaixo de 20 req/s), consultas em lote por passcode, cache persistente em IndexedDB e *Error Boundary* global para resiliência.
-- **Verificação automatizada:** suíte Vitest (20 testes) valida a hipergeométrica simples, confronta a DP multi-tag contra força bruta (`erro < 1e-12`), testa validação de banlist, escopo de turno, polaridade/diluição e round-trip completo de YDKE, `.ydk` e links compartilháveis.
+- **Motores probabilísticos exatos em `BigInt`:** Programação Dinâmica por bitmask resolve cenários multi-tag (`E`, `OU`, `NÃO`) sem dupla contagem (fallback Monte Carlo de 100k acima de 6 categorias), enquanto uma segunda DP exata calcula o risco agregado de duplicatas mortas (HOPT) a partir do PSCT das cartas.
+- **Análise de impacto semântico e *What-If* dinâmico:** combina polaridade, contexto de turno (`first`/`second`), derivada discreta da hipergeométrica e ajuste dinâmico do tamanho do deck (respeitando o teto de 60 cartas) para classificar ganhos, diluição e faixa ideal.
+- **Slots ordenados 1:1 com tags desacopladas por passcode:** Main, Extra e Side são armazenados como arrays planos para preservar layouts verticais, Drag & Drop por mouse e *long-press* tátil, enquanto categorias, escopos de turno e overrides HOPT ficam indexados por `cardId`.
+- **Links compartilháveis comprimidos no cliente e modo offline:** serializa YDKE + metadados completos (categorias, turnos, cenários e planos de Side) com `CompressionStream('deflate-raw')` em hash de URL (`#share=...`), acompanhado de Service Worker em produção para cache de assets e uso offline.
+- **Integração controlada com a YGOPRODeck API v7:** fila de *throttling* no cliente (abaixo de 20 req/s), consultas em lote por passcode, cache persistente em IndexedDB e *Error Boundary* global.
+- **Verificação automatizada:** suíte Vitest (27 testes) cobrindo hipergeométrica, DP multi-tag vs força bruta (`erro < 1e-12`), HOPT, impacto/polaridade/turno, auto-tag de staples, validação de banlist e round-trip de YDKE, `.ydk` e links compartilháveis.
 
 ## Como Executar
 
