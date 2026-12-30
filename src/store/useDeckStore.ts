@@ -466,16 +466,21 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         scenarios: [],
         updatedAt: Date.now(),
       };
-      set((s) => ({
-        decks: [newDeck, ...s.decks],
-        activeDeckAId: newDeck.id,
-        activeSidePlanId: null,
-        activeBrushCategoryId: null,
-        pinnedCardId: null,
-        selectedCategoryId: newDeck.categories[0].id,
-        past: [],
-        future: [],
-      }));
+      set((s) => {
+        const nextDecks = [newDeck, ...s.decks];
+        return {
+          decks: nextDecks,
+          activeDeckAId: newDeck.id,
+          activeDeckBId: pickDistinctDeckB(nextDecks, newDeck.id, s.activeDeckBId),
+          activeSidePlanId: null,
+          activeBrushCategoryId: null,
+          pinnedCardId: null,
+          selectedCategoryId: newDeck.categories[0].id,
+          selectedCardId: null,
+          past: [],
+          future: [],
+        };
+      });
       saveDeck(newDeck);
       get().pushToast(
         'success',
@@ -494,19 +499,25 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         name: `${source.name} (${isEn ? 'Variant' : 'Variação'})`.slice(0, 80),
         updatedAt: Date.now(),
       };
-      set((s) => ({
-        decks: [cloned, ...s.decks],
-        ...(setAsCompareB
-          ? { activeDeckBId: cloned.id, compareMode: true }
-          : {
-              activeDeckAId: cloned.id,
-              activeSidePlanId: null,
-              activeBrushCategoryId: null,
-              pinnedCardId: null,
-              past: [],
-              future: [],
-            }),
-      }));
+      set((s) => {
+        const nextDecks = [cloned, ...s.decks];
+        return {
+          decks: nextDecks,
+          ...(setAsCompareB
+            ? { activeDeckBId: cloned.id, compareMode: true }
+            : {
+                activeDeckAId: cloned.id,
+                activeDeckBId: pickDistinctDeckB(nextDecks, cloned.id, s.activeDeckBId),
+                activeSidePlanId: null,
+                activeBrushCategoryId: null,
+                pinnedCardId: null,
+                selectedCategoryId: cloned.categories[0]?.id ?? null,
+                selectedCardId: cloned.main[0] ?? null,
+                past: [],
+                future: [],
+              }),
+        };
+      });
       saveDeck(cloned);
       get().pushToast(
         'success',
@@ -539,6 +550,23 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         ...d,
         sidePlans: (d.sidePlans ?? []).map((p) => (p.id === planId ? { ...p, ...patch } : p)),
       }));
+      const state = get();
+      if (state.activeSidePlanId === planId) {
+        const deck = state.decks.find((d) => d.id === state.activeDeckAId);
+        const updatedPlan = (deck?.sidePlans ?? []).find((p) => p.id === planId);
+        if (
+          !updatedPlan ||
+          updatedPlan.outIds.length === 0 ||
+          updatedPlan.outIds.length !== updatedPlan.inIds.length
+        ) {
+          set({ activeSidePlanId: null });
+        } else if (patch.turnOrder) {
+          set({
+            turnOrder: updatedPlan.turnOrder,
+            handSize: updatedPlan.turnOrder === 'first' ? 5 : 6,
+          });
+        }
+      }
     },
 
     deleteSidePlan: (planId) => {
@@ -553,17 +581,21 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
     importSharedDeck: async (sharedDeck) => {
       const normalized = normalizeDeckList(sharedDeck);
-      set((s) => ({
-        decks: [normalized, ...s.decks],
-        activeDeckAId: normalized.id,
-        activeSidePlanId: null,
-        activeBrushCategoryId: null,
-        pinnedCardId: null,
-        selectedCategoryId: normalized.categories[0]?.id ?? null,
-        selectedCardId: normalized.main[0] ?? null,
-        past: [],
-        future: [],
-      }));
+      set((s) => {
+        const nextDecks = [normalized, ...s.decks];
+        return {
+          decks: nextDecks,
+          activeDeckAId: normalized.id,
+          activeDeckBId: pickDistinctDeckB(nextDecks, normalized.id, s.activeDeckBId),
+          activeSidePlanId: null,
+          activeBrushCategoryId: null,
+          pinnedCardId: null,
+          selectedCategoryId: normalized.categories[0]?.id ?? null,
+          selectedCardId: normalized.main[0] ?? null,
+          past: [],
+          future: [],
+        };
+      });
       saveDeck(normalized);
       await get().ensureCardsLoaded([...normalized.main, ...normalized.extra, ...normalized.side]);
       get().pushToast(
@@ -634,7 +666,8 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       const remaining = state.decks.filter((d) => d.id !== deckId);
       db.decks.delete(deckId).catch(() => {});
       const switchedA = state.activeDeckAId === deckId;
-      const nextAId = switchedA ? remaining[0].id : state.activeDeckAId;
+      const nextA = switchedA ? remaining[0] : state.decks.find((d) => d.id === state.activeDeckAId);
+      const nextAId = nextA?.id ?? remaining[0].id;
       const nextBId = pickDistinctDeckB(
         remaining,
         nextAId,
@@ -644,8 +677,17 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         decks: remaining,
         activeDeckAId: nextAId,
         activeDeckBId: nextBId,
+        compareMode: remaining.length > 1 ? state.compareMode : false,
         ...(switchedA
-          ? { activeSidePlanId: null, activeBrushCategoryId: null, pinnedCardId: null }
+          ? {
+              activeSidePlanId: null,
+              activeBrushCategoryId: null,
+              pinnedCardId: null,
+              past: [],
+              future: [],
+              selectedCategoryId: nextA?.categories[0]?.id ?? null,
+              selectedCardId: nextA?.main[0] ?? null,
+            }
           : {}),
       });
       get().pushToast('info', isEn ? 'Deck deleted.' : 'Deck removido.');
@@ -658,6 +700,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         extra: [],
         side: [],
       }));
+      set({ activeSidePlanId: null });
       const isEn = get().locale === 'en';
       get().pushToast(
         'info',
@@ -733,6 +776,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         extra: cleanExtra,
         side: [...sideIds],
       }));
+      set({ activeSidePlanId: null });
       const isEn = get().locale === 'en';
       get().pushToast(
         'success',
@@ -893,11 +937,36 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       if (resolvedTarget === 'extra' && !isExtra) resolvedTarget = 'main';
       if (fromSection === resolvedTarget) return;
 
-      mutateActiveDeck((d) => {
-        if (resolvedTarget === 'main' && d.main.length >= 60) return d;
-        if (resolvedTarget === 'extra' && d.extra.length >= 15) return d;
-        if (resolvedTarget === 'side' && d.side.length >= 15) return d;
+      const isEn = state.locale === 'en';
+      if (resolvedTarget === 'main' && deck.main.length >= 60) {
+        get().pushToast(
+          'warning',
+          isEn
+            ? 'Main Deck reached the 60-card maximum.'
+            : 'O Main Deck atingiu o limite máximo de 60 cartas.'
+        );
+        return;
+      }
+      if (resolvedTarget === 'extra' && deck.extra.length >= 15) {
+        get().pushToast(
+          'warning',
+          isEn
+            ? 'Extra Deck reached the 15-card maximum.'
+            : 'O Extra Deck atingiu o limite máximo de 15 cartas.'
+        );
+        return;
+      }
+      if (resolvedTarget === 'side' && deck.side.length >= 15) {
+        get().pushToast(
+          'warning',
+          isEn
+            ? 'Side Deck reached the 15-card maximum.'
+            : 'O Side Deck atingiu o limite máximo de 15 cartas.'
+        );
+        return;
+      }
 
+      mutateActiveDeck((d) => {
         const [moved] = d[fromSection].splice(fromIndex, 1);
         if (moved === undefined) return d;
 
@@ -1074,13 +1143,32 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       if (state.past.length === 0) return;
       const previous = state.past[state.past.length - 1];
       const current = state.decks.find((d) => d.id === state.activeDeckAId);
-      if (!current) return;
+      if (!current || previous.id !== current.id) return;
 
       const nextDecks = state.decks.map((d) => (d.id === previous.id ? previous : d));
+      const validBrush = previous.categories.some((c) => c.id === state.activeBrushCategoryId)
+        ? state.activeBrushCategoryId
+        : null;
+      const validCat = previous.categories.some((c) => c.id === state.selectedCategoryId)
+        ? state.selectedCategoryId
+        : previous.categories[0]?.id ?? null;
+      const restoredPlan = state.activeSidePlanId
+        ? (previous.sidePlans ?? []).find((p) => p.id === state.activeSidePlanId)
+        : null;
+      const validSidePlanId =
+        restoredPlan &&
+        restoredPlan.outIds.length > 0 &&
+        restoredPlan.outIds.length === restoredPlan.inIds.length
+          ? restoredPlan.id
+          : null;
+
       set({
         decks: nextDecks,
         past: state.past.slice(0, -1),
         future: [structuredClone(current), ...state.future.slice(0, 24)],
+        activeBrushCategoryId: validBrush,
+        selectedCategoryId: validCat,
+        activeSidePlanId: validSidePlanId,
       });
       saveDeck(previous);
       get().pushToast(
@@ -1094,13 +1182,32 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       if (state.future.length === 0) return;
       const next = state.future[0];
       const current = state.decks.find((d) => d.id === state.activeDeckAId);
-      if (!current) return;
+      if (!current || next.id !== current.id) return;
 
       const nextDecks = state.decks.map((d) => (d.id === next.id ? next : d));
+      const validBrush = next.categories.some((c) => c.id === state.activeBrushCategoryId)
+        ? state.activeBrushCategoryId
+        : null;
+      const validCat = next.categories.some((c) => c.id === state.selectedCategoryId)
+        ? state.selectedCategoryId
+        : next.categories[0]?.id ?? null;
+      const restoredPlan = state.activeSidePlanId
+        ? (next.sidePlans ?? []).find((p) => p.id === state.activeSidePlanId)
+        : null;
+      const validSidePlanId =
+        restoredPlan &&
+        restoredPlan.outIds.length > 0 &&
+        restoredPlan.outIds.length === restoredPlan.inIds.length
+          ? restoredPlan.id
+          : null;
+
       set({
         decks: nextDecks,
         past: [...state.past.slice(-24), structuredClone(current)],
         future: state.future.slice(1),
+        activeBrushCategoryId: validBrush,
+        selectedCategoryId: validCat,
+        activeSidePlanId: validSidePlanId,
       });
       saveDeck(next);
       get().pushToast(
