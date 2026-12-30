@@ -6,7 +6,6 @@ import {
   CombinedScenario,
   DeckList,
   DeckSection,
-  DrawCardConfig,
   EdoProSearchFilters,
   SidePlan,
   TurnContext,
@@ -69,6 +68,7 @@ interface DeckStoreState {
   turnOrder: TurnContext;
   activeTab: ActiveTab;
   selectedCardId: number | null;
+  pinnedCardId: number | null;
   activeBrushCategoryId: string | null;
   selectedCategoryId: string | null;
   cardCache: Record<number, YgoCard>;
@@ -91,6 +91,8 @@ interface DeckStoreState {
   setHandSize: (n: number) => void;
   setTurnPreset: (turn: TurnContext) => void;
   setSelectedCardId: (cardId: number | null) => void;
+  setPinnedCardId: (cardId: number | null) => void;
+  hoverCardId: (cardId: number) => void;
   setActiveBrushCategoryId: (catId: string | null) => void;
   setSelectedCategoryId: (catId: string | null) => void;
   setSearchFilters: (patch: Partial<EdoProSearchFilters>) => void;
@@ -136,7 +138,6 @@ interface DeckStoreState {
   toggleCardCategory: (cardId: number, categoryId: string) => void;
   cycleCardCategoryScope: (cardId: number, categoryId: string) => void;
   setCardHoptOverride: (cardId: number, isHopt: boolean | null) => void;
-  setCustomDrawCard: (cardId: number, config: DrawCardConfig | null) => void;
   autoTagStaples: () => void;
 
   addCategory: (name: string, color?: string) => void;
@@ -151,8 +152,10 @@ interface DeckStoreState {
   redo: () => void;
 }
 
-function persistDeck(deck: DeckList) {
-  db.decks.put(deck).catch(() => {});
+function persistDeck(deck: DeckList, onError?: (err: unknown) => void) {
+  db.decks.put(deck).catch((err) => {
+    onError?.(err);
+  });
 }
 
 function uid(prefix: string): string {
@@ -160,6 +163,24 @@ function uid(prefix: string): string {
 }
 
 export const useDeckStore = create<DeckStoreState>((set, get) => {
+  const handlePersistError = (err: unknown) => {
+    const isQuota =
+      err instanceof DOMException &&
+      (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+    const isEn = get().locale === 'en';
+    get().pushToast(
+      'warning',
+      isQuota
+        ? isEn
+          ? 'Local storage quota exceeded. Export your deck via YDKE/.ydk to avoid data loss.'
+          : 'Espaço de armazenamento local esgotado. Exporte seu deck via YDKE/.ydk para não perder alterações.'
+        : isEn
+          ? 'Could not save changes to local storage.'
+          : 'Não foi possível salvar as alterações no armazenamento local.',
+      { groupKey: 'persist-error' }
+    );
+  };
+
   const mutateActiveDeck = (updater: (deck: DeckList) => DeckList, recordUndo = true) => {
     const state = get();
     const current = state.decks.find((d) => d.id === state.activeDeckAId);
@@ -173,7 +194,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       past: recordUndo ? [...state.past.slice(-24), structuredClone(current)] : state.past,
       future: recordUndo ? [] : state.future,
     });
-    persistDeck(updated);
+    persistDeck(updated, handlePersistError);
   };
 
   return {
@@ -188,6 +209,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
     turnOrder: 'first',
     activeTab: 'builder',
     selectedCardId: null,
+    pinnedCardId: null,
     activeBrushCategoryId: null,
     selectedCategoryId: null,
     cardCache: {},
@@ -198,33 +220,42 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
 
     initStore: async () => {
       if (get().initialized) return;
-      const rawStored = await db.decks.toArray();
       const freshSamples = createSampleDecks();
-
       let storedDecks: DeckList[];
-      if (rawStored.length === 0) {
-        storedDecks = freshSamples;
-        await db.decks.bulkPut(storedDecks);
-      } else {
-        storedDecks = rawStored.map((r) => normalizeDeckList(r));
+      let storageUnavailable = false;
 
-        // Replace legacy Dragunity sample IDs with the new Mathmech Ignister & Firewall sample decks
-        // while preserving any custom decks the user created!
-        const legacyIds = new Set(['deck-dragunity-40', 'deck-dragunity-44']);
-        const hasLegacy = storedDecks.some((d) => legacyIds.has(d.id));
-        const hasNewSamples = storedDecks.some(
-          (d) => d.id === 'deck-mathmech-ignister' || d.id === 'deck-mathmech-firewall'
-        );
+      try {
+        const rawStored = await db.decks.toArray();
 
-        if (hasLegacy && !hasNewSamples) {
-          const customDecks = storedDecks.filter((d) => !legacyIds.has(d.id));
-          await db.decks.bulkDelete(['deck-dragunity-40', 'deck-dragunity-44']);
-          storedDecks = [...freshSamples, ...customDecks];
+        if (rawStored.length === 0) {
+          storedDecks = freshSamples;
           await db.decks.bulkPut(storedDecks);
         } else {
-          // Persist migrated flat-slot structure
-          await db.decks.bulkPut(storedDecks);
+          const needsMigration = rawStored.some((raw) => {
+            const r = raw as unknown as Record<string, unknown>;
+            const arr = r.main as unknown[] | undefined;
+            return Array.isArray(arr) && arr.length > 0 && typeof arr[0] === 'object';
+          });
+          storedDecks = rawStored.map((r) => normalizeDeckList(r));
+
+          const legacyIds = new Set(['deck-dragunity-40', 'deck-dragunity-44']);
+          const hasLegacy = storedDecks.some((d) => legacyIds.has(d.id));
+          const hasNewSamples = storedDecks.some(
+            (d) => d.id === 'deck-mathmech-ignister' || d.id === 'deck-mathmech-firewall'
+          );
+
+          if (hasLegacy && !hasNewSamples) {
+            const customDecks = storedDecks.filter((d) => !legacyIds.has(d.id));
+            await db.decks.bulkDelete(['deck-dragunity-40', 'deck-dragunity-44']);
+            storedDecks = [...freshSamples, ...customDecks];
+            await db.decks.bulkPut(storedDecks);
+          } else if (needsMigration) {
+            await db.decks.bulkPut(storedDecks);
+          }
         }
+      } catch {
+        storageUnavailable = true;
+        storedDecks = freshSamples;
       }
 
       storedDecks.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -240,6 +271,16 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         selectedCategoryId: deckA.categories[0]?.id ?? null,
         selectedCardId: deckA.main[0] ?? null,
       });
+
+      if (storageUnavailable) {
+        const isEn = get().locale === 'en';
+        get().pushToast(
+          'warning',
+          isEn
+            ? 'Local storage (IndexedDB) is unavailable. Running in temporary memory mode.'
+            : 'Armazenamento local (IndexedDB) indisponível. Operando em modo temporário em memória.'
+        );
+      }
 
       const allIds: number[] = [];
       for (const d of storedDecks) {
@@ -288,6 +329,7 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         past: [],
         future: [],
         activeBrushCategoryId: null,
+        pinnedCardId: null,
         selectedCategoryId: deck?.categories[0]?.id ?? null,
         selectedCardId: deck?.main[0] ?? null,
       });
@@ -324,6 +366,17 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         handSize: turn === 'first' ? 5 : 6,
       }),
     setSelectedCardId: (cardId) => set({ selectedCardId: cardId }),
+    setPinnedCardId: (cardId) =>
+      set((s) => ({
+        pinnedCardId: cardId,
+        selectedCardId: cardId !== null ? cardId : s.selectedCardId,
+      })),
+    hoverCardId: (cardId) => {
+      if (get().pinnedCardId !== null) return;
+      if (get().selectedCardId !== cardId) {
+        set({ selectedCardId: cardId });
+      }
+    },
     setActiveBrushCategoryId: (catId) => set({ activeBrushCategoryId: catId }),
     setSelectedCategoryId: (catId) => set({ selectedCategoryId: catId }),
     setSearchFilters: (patch) =>
@@ -467,7 +520,10 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         future: [],
         selectedCategoryId: nextA?.categories[0]?.id ?? null,
       });
-      get().pushToast('info', 'Deck A e Deck B invertidos.');
+      get().pushToast(
+        'info',
+        get().locale === 'en' ? 'Deck A and Deck B swapped.' : 'Deck A e Deck B invertidos.'
+      );
     },
 
     renameDeck: (deckId, name) => {
@@ -780,18 +836,6 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
       });
     },
 
-    setCustomDrawCard: (cardId, config) => {
-      mutateActiveDeck((d) => {
-        const next = { ...(d.customDrawCards ?? {}) };
-        if (config === null) {
-          delete next[cardId];
-        } else {
-          next[cardId] = config;
-        }
-        return { ...d, customDrawCards: next };
-      });
-    },
-
     autoTagStaples: () => {
       const state = get();
       const current = state.decks.find((d) => d.id === state.activeDeckAId);
@@ -851,6 +895,14 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
           d.cardCategories[numKey] = (d.cardCategories[numKey] ?? []).filter(
             (id) => id !== catId
           );
+        }
+        if (d.cardCategoryScopes) {
+          const suffix = `:${catId}`;
+          for (const scopeKey of Object.keys(d.cardCategoryScopes)) {
+            if (scopeKey.endsWith(suffix)) {
+              delete d.cardCategoryScopes[scopeKey];
+            }
+          }
         }
         d.scenarios = d.scenarios
           .map((sc) => ({

@@ -163,7 +163,8 @@ export function calculateCombinedScenario(
     for (const cond of clause.conditions) {
       const idx = catIds.indexOf(cond.categoryId);
       if (idx >= 0) {
-        const needed = cond.operator === '>=' ? cond.count : cond.count + 1;
+        const safeCount = Number.isFinite(cond.count) ? Math.max(0, Math.floor(cond.count)) : 0;
+        const needed = cond.operator === '>=' ? safeCount : safeCount + 1;
         caps[idx] = Math.min(n, Math.max(caps[idx], needed));
       }
     }

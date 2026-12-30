@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ygo-hypergeo-shell-v1';
+const CACHE_NAME = 'ygo-hypergeo-shell-v2';
 const APP_SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -33,11 +33,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', clone)).catch(() => {});
+          if (res.ok && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', clone)).catch(() => {});
+          }
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() =>
+          caches
+            .match('/index.html')
+            .then((cached) => cached || new Response('Offline', { status: 503 }))
+        )
     );
     return;
   }
@@ -49,7 +55,7 @@ self.addEventListener('fetch', (event) => {
         (cached) =>
           cached ||
           fetch(request).then((res) => {
-            if (res.ok) {
+            if (res.ok && res.status === 200 && res.type === 'basic') {
               const clone = res.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
             }

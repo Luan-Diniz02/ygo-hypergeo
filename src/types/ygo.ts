@@ -111,22 +111,6 @@ export interface SidePlan {
   inIds: number[];
 }
 
-export type DrawCardKind = 'draw' | 'excavate';
-
-export interface DrawCardConfig {
-  kind: DrawCardKind;
-  /** Number of cards drawn (for 'draw') or excavated (for 'excavate') */
-  count: number;
-  /** Optional cards banished from top of deck before drawing (e.g. Pot of Desires = 10) */
-  banishFirst?: number;
-  /** Hard Once Per Turn restriction */
-  hopt?: boolean;
-  /** Whether resolving this card prevents other draw effects this turn (e.g. Prosperity/Extravagance) */
-  blocksOtherDraws?: boolean;
-  /** Allow explicitly disabling a built-in draw card */
-  disabled?: boolean;
-}
-
 export interface DeckList {
   id: string;
   name: string;
@@ -147,8 +131,6 @@ export interface DeckList {
   sidePlans?: SidePlan[];
   /** Manual HOPT overrides per card passcode (undefined = auto-detected from card.desc) */
   cardHoptOverrides?: Record<number, boolean>;
-  /** Custom draw/excavate overrides per card passcode */
-  customDrawCards?: Record<number, DrawCardConfig>;
   updatedAt: number;
 }
 
@@ -214,26 +196,32 @@ export function normalizeDeckList(raw: unknown): DeckList {
 
   const cardCategories: Record<number, string[]> = { ...existingCatMap };
 
+  const sanitizeIds = (arr: unknown[]): number[] =>
+    arr.filter(
+      (id): id is number =>
+        typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && id <= 0xffffffff
+    );
+
   const main: number[] = isLegacyMain
     ? (rawMain as DeckCardEntry[]).flatMap((e) => {
         if (e.categoryIds?.length) {
           cardCategories[e.cardId] = [...e.categoryIds];
         }
-        return Array.from({ length: e.count }, () => e.cardId);
+        return Array.from({ length: Math.max(0, Math.min(3, Math.floor(e.count))) }, () => e.cardId);
       })
-    : (rawMain as number[]);
+    : sanitizeIds(rawMain);
 
   const extra: number[] = isLegacyExtra
     ? (rawExtra as Array<{ cardId: number; count: number }>).flatMap((e) =>
-        Array.from({ length: e.count }, () => e.cardId)
+        Array.from({ length: Math.max(0, Math.min(3, Math.floor(e.count))) }, () => e.cardId)
       )
-    : (rawExtra as number[]);
+    : sanitizeIds(rawExtra);
 
   const side: number[] = isLegacySide
     ? (rawSide as Array<{ cardId: number; count: number }>).flatMap((e) =>
-        Array.from({ length: e.count }, () => e.cardId)
+        Array.from({ length: Math.max(0, Math.min(3, Math.floor(e.count))) }, () => e.cardId)
       )
-    : (rawSide as number[]);
+    : sanitizeIds(rawSide);
 
   return {
     id: String(d.id ?? ''),
@@ -248,7 +236,6 @@ export function normalizeDeckList(raw: unknown): DeckList {
     scenarios: (d.scenarios as CombinedScenario[]) ?? [],
     sidePlans: Array.isArray(d.sidePlans) ? (d.sidePlans as SidePlan[]) : [],
     cardHoptOverrides: (d.cardHoptOverrides as Record<number, boolean>) ?? {},
-    customDrawCards: (d.customDrawCards as Record<number, DrawCardConfig>) ?? {},
     updatedAt: Number(d.updatedAt ?? Date.now()),
   };
 }

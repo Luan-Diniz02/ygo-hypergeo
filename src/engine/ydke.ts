@@ -19,7 +19,13 @@ function uint32ArrayToBase64(ids: number[]): string {
   return btoa(binary);
 }
 
-function base64ToUint32Array(b64: string): number[] {
+const MAX_YDKE_CHARS = 16_384;
+const MAX_YDK_CHARS = 256 * 1024;
+const MAX_MAIN_CARDS = 100;
+const MAX_EXTRA_CARDS = 30;
+const MAX_SIDE_CARDS = 30;
+
+function base64ToUint32Array(b64: string, maxCards: number): number[] {
   const cleaned = b64.trim();
   if (!cleaned) return [];
   let binary: string;
@@ -31,6 +37,10 @@ function base64ToUint32Array(b64: string): number[] {
   if (binary.length % 4 !== 0) {
     throw new Error('Tamanho de bytes inválido no link YDKE (deve ser múltiplo de 4).');
   }
+  const count = binary.length / 4;
+  if (count > maxCards) {
+    throw new Error(`Seção YDKE excede o limite de segurança (${maxCards} cartas).`);
+  }
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
@@ -38,7 +48,8 @@ function base64ToUint32Array(b64: string): number[] {
   const view = new DataView(bytes.buffer);
   const ids: number[] = [];
   for (let i = 0; i < bytes.length; i += 4) {
-    ids.push(view.getUint32(i, true));
+    const id = view.getUint32(i, true);
+    if (id > 0) ids.push(id);
   }
   return ids;
 }
@@ -55,6 +66,9 @@ export function encodeYdke(main: number[], extra: number[], side: number[]): str
  */
 export function decodeYdke(rawUrl: string): DecodedDeckIds {
   const trimmed = rawUrl.trim();
+  if (trimmed.length > MAX_YDKE_CHARS) {
+    throw new Error('Link YDKE muito grande para ser processado.');
+  }
   if (!trimmed.toLowerCase().startsWith('ydke://')) {
     throw new Error('O link precisa começar com "ydke://".');
   }
@@ -64,9 +78,9 @@ export function decodeYdke(rawUrl: string): DecodedDeckIds {
     throw new Error('Formato YDKE incompleto. Esperado: ydke://main!extra!side!');
   }
   return {
-    main: base64ToUint32Array(parts[0]),
-    extra: base64ToUint32Array(parts[1]),
-    side: base64ToUint32Array(parts[2]),
+    main: base64ToUint32Array(parts[0], MAX_MAIN_CARDS),
+    extra: base64ToUint32Array(parts[1], MAX_EXTRA_CARDS),
+    side: base64ToUint32Array(parts[2], MAX_SIDE_CARDS),
   };
 }
 
@@ -74,6 +88,9 @@ export function decodeYdke(rawUrl: string): DecodedDeckIds {
  * Parses a standard .ydk text file (#main, #extra, !side).
  */
 export function parseYdkFile(content: string): DecodedDeckIds {
+  if (content.length > MAX_YDK_CHARS) {
+    throw new Error('Arquivo .ydk muito grande (limite de 256 KB).');
+  }
   const main: number[] = [];
   const extra: number[] = [];
   const side: number[] = [];
@@ -98,10 +115,10 @@ export function parseYdkFile(content: string): DecodedDeckIds {
     if (line.startsWith('#')) continue;
 
     const id = Number.parseInt(line, 10);
-    if (!Number.isNaN(id) && id > 0) {
-      if (section === 'main') main.push(id);
-      else if (section === 'extra') extra.push(id);
-      else if (section === 'side') side.push(id);
+    if (Number.isSafeInteger(id) && id > 0 && id <= 0xffffffff) {
+      if (section === 'main' && main.length < MAX_MAIN_CARDS) main.push(id);
+      else if (section === 'extra' && extra.length < MAX_EXTRA_CARDS) extra.push(id);
+      else if (section === 'side' && side.length < MAX_SIDE_CARDS) side.push(id);
     }
   }
 
@@ -123,26 +140,4 @@ export function exportYdkFile(main: number[], extra: number[], side: number[]): 
   lines.push('!side');
   for (const id of side) lines.push(String(id));
   return lines.join('\n') + '\n';
-}
-
-/**
- * Helper to collapse a flat passcode list into deduplicated { cardId, count } entries
- * while preserving insertion order.
- */
-export function groupPasscodes(ids: number[]): Array<{ cardId: number; count: number }> {
-  const map = new Map<number, number>();
-  for (const id of ids) {
-    map.set(id, (map.get(id) ?? 0) + 1);
-  }
-  return Array.from(map.entries()).map(([cardId, count]) => ({ cardId, count }));
-}
-
-export function flattenEntries(entries: Array<{ cardId: number; count: number }>): number[] {
-  const res: number[] = [];
-  for (const e of entries) {
-    for (let i = 0; i < e.count; i++) {
-      res.push(e.cardId);
-    }
-  }
-  return res;
 }

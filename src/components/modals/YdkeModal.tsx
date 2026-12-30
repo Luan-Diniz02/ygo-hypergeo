@@ -16,7 +16,11 @@ interface YdkeModalProps {
 }
 
 export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
-  const { decks, activeDeckAId, locale, importDeckIds, pushToast } = useDeckStore();
+  const decks = useDeckStore((s) => s.decks);
+  const activeDeckAId = useDeckStore((s) => s.activeDeckAId);
+  const locale = useDeckStore((s) => s.locale);
+  const importDeckIds = useDeckStore((s) => s.importDeckIds);
+  const pushToast = useDeckStore((s) => s.pushToast);
   const t = useT();
   const deckA = decks.find((d) => d.id === activeDeckAId);
 
@@ -124,6 +128,15 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setImportError(null);
+    if (file.size > 256 * 1024) {
+      setImportError(
+        locale === 'en'
+          ? 'File too large (256 KB max).'
+          : 'Arquivo muito grande (limite máximo de 256 KB).'
+      );
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
     setImporting(true);
     try {
       const text = await file.text();
@@ -141,6 +154,9 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ydke-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -154,7 +170,7 @@ export const YdkeModal: React.FC<YdkeModalProps> = ({ open, onClose }) => {
               <Link2 className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-zinc-100">{t.modalTitle}</h2>
+              <h2 id="ydke-modal-title" className="text-sm font-bold text-zinc-100">{t.modalTitle}</h2>
               <p className="text-[11px] text-zinc-400">{t.modalSubtitle}</p>
             </div>
           </div>

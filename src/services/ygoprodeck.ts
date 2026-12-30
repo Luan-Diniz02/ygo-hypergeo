@@ -6,34 +6,72 @@ import {
 import { db } from './db';
 
 const API_BASE = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
+const FETCH_TIMEOUT_MS = 10_000;
+const MAX_FETCH_IDS = 180;
+const ALLOWED_IMAGE_HOST = 'images.ygoprodeck.com';
 
 /**
  * Simple client-side rate limiter (max ~8 req/sec, well under YGOPRODeck's 20 req/sec limit).
  */
 let nextAllowedTime = 0;
 async function throttledFetch(url: string, signal?: AbortSignal): Promise<Response> {
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
   const now = Date.now();
   const waitMs = Math.max(0, nextAllowedTime - now);
   nextAllowedTime = Math.max(now, nextAllowedTime) + 125;
   if (waitMs > 0) {
     await new Promise((resolve) => setTimeout(resolve, waitMs));
   }
-  return fetch(url, { signal });
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const onExternalAbort = () => controller.abort();
+  signal?.addEventListener('abort', onExternalAbort, { once: true });
+
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', onExternalAbort);
+  }
 }
 
 // In-memory cache of resolved artwork URLs for the current session
 const objectUrlCache = new Map<number, string>();
 
+function sanitizeArtworkUrl(rawUrl: string | undefined): string {
+  if (!rawUrl) return '';
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === 'https:' && parsed.hostname === ALLOWED_IMAGE_HOST) {
+      return parsed.toString();
+    }
+  } catch {
+    // invalid URL
+  }
+  return '';
+}
+
 /**
- * Returns the card's thumbnail URL.
+ * Synchronous helper returning the validated thumbnail URL.
  * Uses browser HTTP caching via <img> without triggering CORS fetch() errors against images.ygoprodeck.com.
  */
-export async function getCachedCardImageUrl(card: YgoCard): Promise<string> {
+export function getCardImageUrl(card: YgoCard): string {
   const existing = objectUrlCache.get(card.id);
   if (existing) return existing;
 
-  const remoteUrl = card.card_images?.[0]?.image_url_small || card.card_images?.[0]?.image_url || '';
+  const remoteUrl =
+    sanitizeArtworkUrl(card.card_images?.[0]?.image_url_small) ||
+    sanitizeArtworkUrl(card.card_images?.[0]?.image_url);
   if (remoteUrl) {
+    if (objectUrlCache.size >= 2000) {
+      objectUrlCache.clear();
+    }
     objectUrlCache.set(card.id, remoteUrl);
   }
   return remoteUrl;
@@ -44,11 +82,13 @@ export async function getCachedCardImageUrl(card: YgoCard): Promise<string> {
  * in a single YGOPRODeck API v7 request (`?id=id1,id2,...`).
  */
 export async function fetchCardsByIds(ids: number[]): Promise<Record<number, YgoCard>> {
-  const uniqueIds = Array.from(new Set(ids.filter((id) => id > 0)));
+  const uniqueIds = Array.from(
+    new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0 && id <= 0xffffffff))
+  ).slice(0, MAX_FETCH_IDS);
   const result: Record<number, YgoCard> = {};
   if (uniqueIds.length === 0) return result;
 
-  const cached = await db.cards.bulkGet(uniqueIds);
+  const cached = await db.cards.bulkGet(uniqueIds).catch(() => [] as Array<YgoCard | undefined>);
   const missing: number[] = [];
 
   uniqueIds.forEach((id, idx) => {
@@ -66,14 +106,19 @@ export async function fetchCardsByIds(ids: number[]): Promise<Record<number, Ygo
   for (let i = 0; i < missing.length; i += 60) {
     const chunk = missing.slice(i, i + 60);
     const url = `${API_BASE}?id=${chunk.join(',')}&misc=yes`;
-    const res = await throttledFetch(url);
-    if (!res.ok) continue;
-    const json = (await res.json()) as { data?: YgoCard[] };
-    if (json.data?.length) {
-      await db.cards.bulkPut(json.data);
-      for (const card of json.data) {
-        result[card.id] = card;
+    try {
+      const res = await throttledFetch(url);
+      if (res.status === 429) break;
+      if (!res.ok) continue;
+      const json = (await res.json()) as { data?: YgoCard[] };
+      if (json.data?.length) {
+        db.cards.bulkPut(json.data).catch(() => {});
+        for (const card of json.data) {
+          result[card.id] = card;
+        }
       }
+    } catch {
+      continue;
     }
   }
 
