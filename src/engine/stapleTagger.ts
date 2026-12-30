@@ -49,8 +49,12 @@ export const STAPLE_RULES: Record<number, StapleTagRule[]> = {
   34267821: [{ categoryName: 'Handtraps', scope: 'both' }], // Artifact Lancea
   40366667: [{ categoryName: 'Handtraps', scope: 'both' }], // Dominus Impulse
   97045737: [{ categoryName: 'Handtraps', scope: 'both' }], // Dominus Purge
+  42091632: [{ categoryName: 'Handtraps', scope: 'both' }], // Dominus Spiral
   23434538: [{ categoryName: 'Handtraps', scope: 'both' }], // Maxx "C"
   38814750: [{ categoryName: 'Handtraps', scope: 'both' }], // PSY-Framegear Gamma
+  74203495: [{ categoryName: 'Handtraps', scope: 'both' }], // PSY-Framegear Delta
+  60643553: [{ categoryName: 'Handtraps', scope: 'both' }], // Ghost Sister & Spooky Dogwood
+  43534808: [{ categoryName: 'Handtraps', scope: 'both' }], // Token Collector
 
   // Going 2nd Handtraps (Handtrap Going 2nd, Brick Going 1st)
   42141493: [
@@ -67,29 +71,43 @@ export const STAPLE_RULES: Record<number, StapleTagRule[]> = {
   ], // Mulcharmy Meowls
   27204311: [{ categoryName: 'Handtraps', scope: 'second' }], // Nibiru, the Primal Being
   78661338: [{ categoryName: 'Handtraps', scope: 'second' }], // Fantastical Dragon Phantazmay
+  46502744: [{ categoryName: 'Handtraps', scope: 'second' }], // Retaliating "C"
+  87170768: [{ categoryName: 'Handtraps', scope: 'second' }], // Contact "C"
 
   // Going 2nd Boardbreakers
   14532163: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Lightning Storm
   24299458: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Forbidden Droplet
+  25789292: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Forbidden Chalice
   54693926: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Dark Ruler No More
   15693423: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Evenly Matched
   18144506: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Harpie's Feather Duster
   48130397: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Super Polymerization
   25311006: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Triple Tactics Talent
   35269904: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Triple Tactics Thrust
+  64664373: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Metaltronus
   8267140: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Cosmic Cyclone
+  43898403: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Twin Twisters
   12580477: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Raigeki
+  53129443: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Dark Hole
   35480699: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Book of Eclipse
+  14087893: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Book of Moon
   2263869: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Ultimate Slayer
   102380: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Lava Golem
+  10000080: [{ categoryName: 'Boardbreakers', scope: 'second' }], // The Winged Dragon of Ra - Sphere Mode
+  55063751: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Gameciel, the Sea Turtle Kaiju
+  36956512: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Gadarla, the Mystery Dust Kaiju
   35405755: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Kurikara Divincarnate
   4031928: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Change of Heart
   37520316: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Mind Control
   19613556: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Heavy Storm
+  23002292: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Red Reboot
 
   // Classic Garnets / Bricks
   49036338: [{ categoryName: 'Bricks', scope: 'both' }], // PSY-Frame Driver
   94770493: [{ categoryName: 'Bricks', scope: 'both' }], // Double or Nothing!
+  91731841: [{ categoryName: 'Bricks', scope: 'both' }], // Gem-Knight Garnet
+  5611760: [{ categoryName: 'Bricks', scope: 'both' }], // Rainbow Bridge of Salvation
+  21698716: [{ categoryName: 'Bricks', scope: 'both' }], // Crystal Beast Cobalt Eagle
 };
 
 function findCategoryByRole(

@@ -64,4 +64,22 @@ describe('autoTagDeckStaples', () => {
     expect(second.taggedCardsCount).toBe(0);
     expect(second.createdCategories).toEqual([]);
   });
+
+  it('recognizes modern format staples (Dominus Spiral, Metaltronus, Retaliating C, Sphere Mode, Garnets)', () => {
+    const deck = makeDeck({
+      main: [42091632, 64664373, 91731841], // Dominus Spiral, Metaltronus, Gem-Knight Garnet
+      side: [46502744, 10000080], // Retaliating "C", Sphere Mode
+    });
+    const res = autoTagDeckStaples(deck);
+    const bbCat = res.updatedDeck.categories.find((c) => c.name === 'Boardbreakers');
+
+    expect(res.taggedCardsCount).toBe(5);
+    expect(res.updatedDeck.cardCategories[42091632]).toContain('c-ht');
+    expect(res.updatedDeck.cardCategories[64664373]).toContain(bbCat!.id);
+    expect(res.updatedDeck.cardCategories[91731841]).toContain('c-br');
+    expect(res.updatedDeck.cardCategories[46502744]).toContain('c-ht');
+    expect(res.updatedDeck.cardCategoryScopes?.['46502744:c-ht']).toBe('second');
+    expect(res.updatedDeck.cardCategories[10000080]).toContain(bbCat!.id);
+    expect(res.updatedDeck.cardCategoryScopes?.[`10000080:${bbCat!.id}`]).toBe('second');
+  });
 });
