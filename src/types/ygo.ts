@@ -270,6 +270,8 @@ export function applySidePlanToDeck(deck: DeckList, plan: SidePlan): DeckList {
     name: `${deck.name} · ${plan.name}`,
     main: nextMain,
     side: nextSide,
+    // Clear What-If overrides so Post-Side probabilities always reflect real OUT/IN swaps
+    categories: deck.categories.map((c) => ({ ...c, whatIfCount: null })),
   };
 }
 

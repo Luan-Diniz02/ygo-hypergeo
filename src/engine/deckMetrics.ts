@@ -43,5 +43,5 @@ export function getEffectiveDeckSize(
       delta += cat.whatIfCount - getCategoryRealCount(deck, cat.id, turn);
     }
   }
-  return Math.max(1, Math.min(60, deck.main.length + delta));
+  return Math.max(0, Math.min(60, deck.main.length + delta));
 }

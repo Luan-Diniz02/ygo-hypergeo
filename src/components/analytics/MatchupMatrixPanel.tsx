@@ -3,7 +3,7 @@ import { ArrowLeftRight, LayoutGrid } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { DeckList, applySidePlanToDeck, getCategoryPolarity } from '../../types/ygo';
 import { calculateSingleCategory } from '../../engine/hypergeometric';
-import { getCategoryEffectiveCount } from '../../engine/deckMetrics';
+import { getCategoryRealCount } from '../../engine/deckMetrics';
 
 interface MatchupMatrixPanelProps {
   deck: DeckList;
@@ -28,7 +28,7 @@ export const MatchupMatrixPanel: React.FC<MatchupMatrixPanelProps> = ({
       const n = turn === 'first' ? 5 : 6;
       const N = targetDeck.main.length;
       return categories.map((cat) => {
-        const k = getCategoryEffectiveCount(targetDeck, cat, turn);
+        const k = getCategoryRealCount(targetDeck, cat.id, turn);
         const prob = calculateSingleCategory(N, k, n, cat.target).atLeastTarget * 100;
         return { categoryId: cat.id, prob, isNegative: getCategoryPolarity(cat) === 'negative' };
       });

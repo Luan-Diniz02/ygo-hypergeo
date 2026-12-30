@@ -106,7 +106,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   if (!deckA) return null;
 
   const sizeA = getEffectiveDeckSize(deckA, turnOrder);
-  const sizeB = deckB ? deckB.main.length : 0;
+  const sizeB = deckB ? getEffectiveDeckSize(deckB, turnOrder) : 0;
 
   const activeCategory =
     deckA.categories.find((c) => c.id === selectedCategoryId) ?? deckA.categories[0] ?? null;

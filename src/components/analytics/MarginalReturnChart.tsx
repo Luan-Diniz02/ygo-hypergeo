@@ -191,6 +191,27 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
     xLabel: pt.isCurrent ? `${pt.kValue}*` : `${pt.kValue}`,
   }));
 
+  if (deckSize === 0) {
+    return (
+      <div className="rounded-xl surface-panel p-4 space-y-2">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-200">
+          {isNegative
+            ? isEn
+              ? `Brick Risk — ${category.name}`
+              : `Risco de Bricks — ${category.name}`
+            : isEn
+              ? `Consistency Curve — ${category.name}`
+              : `Curva de Consistência — ${category.name}`}
+        </h3>
+        <div className="rounded-lg border border-dashed border-white/[0.10] py-6 text-center text-xs text-zinc-500">
+          {isEn
+            ? 'Add cards to the Main Deck to plot the consistency curve.'
+            : 'Adicione cartas ao Main Deck para visualizar a curva de consistência.'}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-xl surface-panel p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

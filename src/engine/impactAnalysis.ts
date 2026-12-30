@@ -5,7 +5,7 @@ import {
   getCategoryPolarity,
 } from '../types/ygo';
 import { calculateSingleCategory } from './hypergeometric';
-import { getCategoryEffectiveCount } from './deckMetrics';
+import { getCategoryEffectiveCount, getEffectiveDeckSize } from './deckMetrics';
 
 export type ImpactSentiment = 'positive' | 'negative' | 'neutral';
 
@@ -90,8 +90,8 @@ export function analyzeDeckComparisonImpact(
   turn: TurnContext = 'first',
   locale: 'pt' | 'en' = 'pt'
 ): DeckComparisonVerdict {
-  const sizeA = deckA.main.length;
-  const sizeB = deckB.main.length;
+  const sizeA = getEffectiveDeckSize(deckA, turn);
+  const sizeB = getEffectiveDeckSize(deckB, turn);
   const deckSizeDelta = sizeB - sizeA;
 
   const rewards: CategoryImpactItem[] = [];
