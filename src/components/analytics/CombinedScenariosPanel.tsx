@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import {
@@ -6,6 +6,7 @@ import {
   ComparisonOperator,
   DeckList,
   ScenarioClause,
+  applySidePlanToDeck,
   deckToCardEntries,
 } from '../../types/ygo';
 import { calculateCombinedScenario } from '../../engine/hypergeometric';
@@ -58,6 +59,7 @@ export const CombinedScenariosPanel: React.FC = () => {
     decks,
     activeDeckAId,
     activeDeckBId,
+    activeSidePlanId,
     compareMode,
     handSize,
     turnOrder,
@@ -71,12 +73,31 @@ export const CombinedScenariosPanel: React.FC = () => {
   const isEn = locale === 'en';
 
   const deckA = decks.find((d) => d.id === activeDeckAId);
-  const deckB = decks.find((d) => d.id === activeDeckBId);
+  const rawDeckB = decks.find((d) => d.id === activeDeckBId && d.id !== activeDeckAId);
+  const activeSidePlan = activeSidePlanId
+    ? (deckA?.sidePlans ?? []).find((p) => p.id === activeSidePlanId) ?? null
+    : null;
+  const isSidePlanActive = Boolean(deckA && activeSidePlan);
+  const effectiveCompareMode = compareMode || isSidePlanActive;
+  const deckB = useMemo(() => {
+    if (deckA && activeSidePlan) {
+      return applySidePlanToDeck(deckA, activeSidePlan);
+    }
+    return rawDeckB;
+  }, [deckA, activeSidePlan, rawDeckB]);
 
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [clauses, setClauses] = useState<ScenarioClause[]>([]);
+
+  // Reset open scenario editor when switching active deck so stale category IDs never leak
+  useEffect(() => {
+    setCreating(false);
+    setEditingId(null);
+    setName('');
+    setClauses([]);
+  }, [activeDeckAId]);
 
   const existingSignatures = useMemo(() => {
     const map = new Map<string, string>();
@@ -89,7 +110,7 @@ export const CombinedScenariosPanel: React.FC = () => {
   const scenarioEvaluations = useMemo(() => {
     if (!deckA) return [];
     const entriesA = deckToCardEntries(deckA, turnOrder);
-    const entriesB = compareMode && deckB ? deckToCardEntries(deckB, turnOrder) : null;
+    const entriesB = effectiveCompareMode && deckB ? deckToCardEntries(deckB, turnOrder) : null;
     return deckA.scenarios.map((sc) => {
       const resA = calculateCombinedScenario(entriesA, handSize, sc);
       const resB =
@@ -99,7 +120,7 @@ export const CombinedScenariosPanel: React.FC = () => {
       const delta = resB ? (resB.probability - resA.probability) * 100 : null;
       return { sc, resA, resB, delta };
     });
-  }, [deckA, deckB, turnOrder, handSize, compareMode]);
+  }, [deckA, deckB, turnOrder, handSize, effectiveCompareMode]);
 
   if (!deckA) return null;
 
@@ -622,7 +643,8 @@ export const CombinedScenariosPanel: React.FC = () => {
                       </div>
                       {resB && delta !== null && (
                         <div className="font-mono-num mt-1 text-[11px] text-sky-300">
-                          B: {(resB.probability * 100).toFixed(1)}%{' '}
+                          {isSidePlanActive ? (isEn ? 'Post: ' : 'Pós: ') : 'B: '}
+                          {(resB.probability * 100).toFixed(1)}%{' '}
                           <span
                             className={
                               delta >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'

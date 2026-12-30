@@ -55,16 +55,25 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
   const [newTurn, setNewTurn] = useState<TurnContext>('second');
   const [showMobileNewForm, setShowMobileNewForm] = useState(false);
 
+  // Initialize selection only when opening the modal or switching decks
   useEffect(() => {
     if (!open || !deckA) return;
-    if (activeSidePlanId && plans.some((p) => p.id === activeSidePlanId)) {
+    const deckPlans = deckA.sidePlans ?? [];
+    if (activeSidePlanId && deckPlans.some((p) => p.id === activeSidePlanId)) {
       setSelectedPlanId(activeSidePlanId);
     } else {
-      setSelectedPlanId((prev) =>
-        prev && plans.some((p) => p.id === prev) ? prev : plans[0]?.id ?? null
-      );
+      setSelectedPlanId(deckPlans[0]?.id ?? null);
     }
-  }, [open, deckA, activeSidePlanId, plans]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, deckA?.id]);
+
+  // Only fall back if the currently selected plan was deleted
+  useEffect(() => {
+    if (!open) return;
+    setSelectedPlanId((prev) =>
+      prev && plans.some((p) => p.id === prev) ? prev : plans[0]?.id ?? null
+    );
+  }, [open, plans]);
 
   const activePlan = plans.find((p) => p.id === selectedPlanId) ?? null;
 

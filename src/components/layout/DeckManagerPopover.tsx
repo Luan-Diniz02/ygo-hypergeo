@@ -62,7 +62,14 @@ export const DeckManagerPopover: React.FC = () => {
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          if (!next) {
+            setConfirmDeleteId(null);
+            setEditingId(null);
+          }
+        }}
         className="flex items-center gap-2 rounded-lg border border-white/[0.10] bg-[#15171E] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:border-white/[0.18] hover:bg-[#1A1C24] transition-colors"
       >
         <FolderOpen className="h-3.5 w-3.5 text-amber-400 shrink-0" />
