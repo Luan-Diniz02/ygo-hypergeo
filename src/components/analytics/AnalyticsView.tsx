@@ -16,6 +16,7 @@ import { ImpactVerdictPanel } from './ImpactVerdictPanel';
 import { MarginalReturnChart } from './MarginalReturnChart';
 import { HoptDuplicatesPanel } from './HoptDuplicatesPanel';
 import { DrawCardsPanel } from './DrawCardsPanel';
+import { MatchupMatrixPanel } from './MatchupMatrixPanel';
 
 type MetricTab = 'atLeastTarget' | 'atLeastOne' | 'exactOne' | 'atLeastTwo' | 'zero';
 
@@ -580,6 +581,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               focusCategoryId={activeCategory?.id ?? null}
             />
           </div>
+
+          <MatchupMatrixPanel deck={deckA} onOpenSidePlans={onOpenSidePlans} />
         </div>
       </div>
     </div>
