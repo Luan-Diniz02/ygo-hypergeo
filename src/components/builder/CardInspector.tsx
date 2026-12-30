@@ -4,6 +4,7 @@ import { useDeckStore } from '../../store/useDeckStore';
 import { CardArtwork } from '../shared/CardArtwork';
 import { getCardBanLimit, getCardCategoryScope } from '../../types/ygo';
 import { useT } from '../../i18n/translations';
+import { isCardHopt } from '../../engine/hoptAnalysis';
 
 export const CardInspector: React.FC = () => {
   const {
@@ -14,6 +15,7 @@ export const CardInspector: React.FC = () => {
     locale,
     toggleCardCategory,
     cycleCardCategoryScope,
+    setCardHoptOverride,
     addCardToDeck,
     removeCardAtIndex,
   } = useDeckStore();
@@ -47,6 +49,7 @@ export const CardInspector: React.FC = () => {
   }
 
   const banLimit = getCardBanLimit(card, deckA.banlist);
+  const hoptState = isCardHopt(card.id, deckA, cardCache);
   const isMonster =
     !card.type.toLowerCase().includes('spell') && !card.type.toLowerCase().includes('trap');
 
@@ -123,13 +126,33 @@ export const CardInspector: React.FC = () => {
             {t.multiTagTitle}
           </span>
           {canTag && (
-            <span className="font-mono-num text-[10px] font-semibold text-zinc-400">
-              {mainCount > 0 && sideCount > 0
-                ? `${mainCount} Main · ${sideCount} Side`
-                : mainCount > 0
-                  ? `${mainCount} Main`
-                  : `${sideCount} Side`}
-            </span>
+            <div className="flex items-center gap-1.5">
+              {mainCount >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setCardHoptOverride(card.id, !hoptState.isHopt)}
+                  title={
+                    locale === 'en'
+                      ? 'Toggle Hard Once Per Turn duplicate risk tracking'
+                      : 'Alternar rastreamento de duplicata morta (Hard Once Per Turn)'
+                  }
+                  className={`rounded border px-1.5 py-0.5 text-[9px] font-bold transition-colors ${
+                    hoptState.isHopt
+                      ? 'border-amber-500/45 bg-amber-500/15 text-amber-300'
+                      : 'border-white/[0.08] bg-white/[0.03] text-zinc-500 hover:text-zinc-300'
+                  }`}
+                >
+                  HOPT {hoptState.isHopt ? 'ON' : 'OFF'}
+                </button>
+              )}
+              <span className="font-mono-num text-[10px] font-semibold text-zinc-400">
+                {mainCount > 0 && sideCount > 0
+                  ? `${mainCount} Main · ${sideCount} Side`
+                  : mainCount > 0
+                    ? `${mainCount} Main`
+                    : `${sideCount} Side`}
+              </span>
+            </div>
           )}
         </div>
 

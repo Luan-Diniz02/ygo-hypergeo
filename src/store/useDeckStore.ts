@@ -6,6 +6,7 @@ import {
   CombinedScenario,
   DeckList,
   DeckSection,
+  DrawCardConfig,
   EdoProSearchFilters,
   SidePlan,
   TurnContext,
@@ -129,6 +130,8 @@ interface DeckStoreState {
   ) => void;
   toggleCardCategory: (cardId: number, categoryId: string) => void;
   cycleCardCategoryScope: (cardId: number, categoryId: string) => void;
+  setCardHoptOverride: (cardId: number, isHopt: boolean | null) => void;
+  setCustomDrawCard: (cardId: number, config: DrawCardConfig | null) => void;
   autoTagStaples: () => void;
 
   addCategory: (name: string, color?: string) => void;
@@ -715,6 +718,30 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
           d.cardCategoryScopes[key] = next;
         }
         return d;
+      });
+    },
+
+    setCardHoptOverride: (cardId, isHopt) => {
+      mutateActiveDeck((d) => {
+        const next = { ...(d.cardHoptOverrides ?? {}) };
+        if (isHopt === null) {
+          delete next[cardId];
+        } else {
+          next[cardId] = isHopt;
+        }
+        return { ...d, cardHoptOverrides: next };
+      });
+    },
+
+    setCustomDrawCard: (cardId, config) => {
+      mutateActiveDeck((d) => {
+        const next = { ...(d.customDrawCards ?? {}) };
+        if (config === null) {
+          delete next[cardId];
+        } else {
+          next[cardId] = config;
+        }
+        return { ...d, customDrawCards: next };
       });
     },
 

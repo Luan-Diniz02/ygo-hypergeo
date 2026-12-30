@@ -111,6 +111,22 @@ export interface SidePlan {
   inIds: number[];
 }
 
+export type DrawCardKind = 'draw' | 'excavate';
+
+export interface DrawCardConfig {
+  kind: DrawCardKind;
+  /** Number of cards drawn (for 'draw') or excavated (for 'excavate') */
+  count: number;
+  /** Optional cards banished from top of deck before drawing (e.g. Pot of Desires = 10) */
+  banishFirst?: number;
+  /** Hard Once Per Turn restriction */
+  hopt?: boolean;
+  /** Whether resolving this card prevents other draw effects this turn (e.g. Prosperity/Extravagance) */
+  blocksOtherDraws?: boolean;
+  /** Allow explicitly disabling a built-in draw card */
+  disabled?: boolean;
+}
+
 export interface DeckList {
   id: string;
   name: string;
@@ -129,6 +145,10 @@ export interface DeckList {
   scenarios: CombinedScenario[];
   /** Neuron-style Side Deck swap plans per matchup */
   sidePlans?: SidePlan[];
+  /** Manual HOPT overrides per card passcode (undefined = auto-detected from card.desc) */
+  cardHoptOverrides?: Record<number, boolean>;
+  /** Custom draw/excavate overrides per card passcode */
+  customDrawCards?: Record<number, DrawCardConfig>;
   updatedAt: number;
 }
 
@@ -227,6 +247,8 @@ export function normalizeDeckList(raw: unknown): DeckList {
     categories: (d.categories as Category[]) ?? [],
     scenarios: (d.scenarios as CombinedScenario[]) ?? [],
     sidePlans: Array.isArray(d.sidePlans) ? (d.sidePlans as SidePlan[]) : [],
+    cardHoptOverrides: (d.cardHoptOverrides as Record<number, boolean>) ?? {},
+    customDrawCards: (d.customDrawCards as Record<number, DrawCardConfig>) ?? {},
     updatedAt: Number(d.updatedAt ?? Date.now()),
   };
 }
