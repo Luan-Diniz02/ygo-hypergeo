@@ -6,7 +6,7 @@
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 
-> **Demo ao vivo:** https://ygo-hypergeo.vercel.app/ · Espelho: https://ygo-hypergeo.luan-diniz.workers.dev/
+> **Demo ao vivo:** https://ygo-hypergeo.vercel.app/
 
 ![Demo do YGO HyperGeo Studio](docs/media/demo.gif)
 

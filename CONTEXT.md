@@ -8,9 +8,7 @@ Documento de contexto técnico e de produto para iniciar novas conversas com ali
 
 - **Projeto:** YGO HyperGeo Studio
 - **Diretório:** `C:\Users\luand\Documents\Codigos\ygo-hypergeo`
-- **URLs de Produção:**
-  - Principal: `https://ygo-hypergeo.vercel.app/`
-  - Espelho (Cloudflare Workers Static Assets): `https://ygo-hypergeo.luan-diniz.workers.dev/`
+- **URL de Produção Oficial:** `https://ygo-hypergeo.vercel.app/` (Vercel)
 - **Objetivo:** Plataforma web SPA (100% client-side, sem backend, com suporte offline via PWA Service Worker) que unifica montagem de decks de Yu-Gi-Oh! (inspirada em EDOPro e Dueling Book, integrada à YGOPRODeck API v7 e YDKE/`.ydk`) com análise hipergeométrica multi-tag exata, risco de duplicatas HOPT, comparação A vs B (Risco × Recompensa + Diff), planos de Side Deck + Matriz de Matchups, curva de consistência e simulador de Mão Teste.
 - **Idioma da interface:** Bilíngue (`PT-BR` / `EN`) com seletor persistido na `TopBar`.
 - **Sistema Visual:** **Obsidian Tactical Studio** (Dark Mode exclusivo com escala neutra em 5 camadas em `src/index.css`: `#09090B`, `#0D0E12`, `#121318`, `#181A21`, `#0A0B0E`).
@@ -21,9 +19,9 @@ Documento de contexto técnico e de produto para iniciar novas conversas com ali
 
 - **Runtime:** Node.js `>= 20` + npm
 - **Frontend:** React 19 + TypeScript (`strict: true`) + Vite 6 + Tailwind CSS v4 (`@tailwindcss/vite`)
-- **Estado & Persistência:** Zustand + Dexie.js (IndexedDB `YgoHyperGeoStudioDB`, tabelas `cards`, `imageBlobs`, `decks`)
+- **Estado & Persistência:** Zustand + Dexie.js (IndexedDB `YgoHyperGeoStudioDB`, tabelas `cards`, `decks`)
 - **Gráficos & Ícones:** Recharts + Lucide React
-- **PWA / Deploy:** `public/sw.js` (registrado apenas em `import.meta.env.PROD`), `wrangler.jsonc` (Cloudflare Workers Static Assets), Vercel
+- **PWA / Deploy:** `public/sw.js` (registrado apenas em `import.meta.env.PROD`), `vercel.json` (headers de segurança, CSP, cache e SPA rewrite — hospedagem oficial Vercel)
 - **Testes:** Vitest (**27 testes unitários** em 8 arquivos cobrindo hipergeométrica, DP multi-tag, HOPT, impacto/polaridade/turno, auto-tag de staples, validação de banlist, simulador de compras/Pots, YDKE/`.ydk` e links compartilháveis)
 
 ```powershell
@@ -40,12 +38,12 @@ npm run build    # tsc --noEmit && vite build
 | Camada | Arquivos Principais | Responsabilidade |
 | --- | --- | --- |
 | **Domínio** | `src/types/ygo.ts` | Tipos (`DeckList`, `Category`, `CategoryPolarity`, `TurnScope`, `CombinedScenario`, `SidePlan`, `EdoProSearchFilters`) e helpers (`deckToCardEntries`, `normalizeDeckList`, `getCategoryPolarity`, `getCardCategoryScope`, `applySidePlanToDeck`). |
-| **Motor Matemático** | `src/engine/combinatorics.ts`, `hypergeometric.ts`, `impactAnalysis.ts`, `hoptAnalysis.ts`, `stapleTagger.ts`, `summaryCardExport.ts`, `ydke.ts`, `shareLink.ts`, `banlistValidation.ts`, `simulator.ts`, `drawSimulator.ts` | Coeficientes binomiais (`BigInt`/float), hipergeométrica simples, DP exata multi-tag por bitmask (`E`/`OU`/`NÃO`, fallback Monte Carlo 100k se >6 categorias), DP exata de duplicatas HOPT com regex PSCT, análise de impacto A→B + diluição + retorno marginal, auto-tag de staples com escopo 1º/2º, exportador de card PNG via Canvas, codec `ydke://`/`.ydk`, link compartilhável comprimido (`#share=...`), validador de banlist e simuladores. |
+| **Motor Matemático** | `src/engine/combinatorics.ts`, `hypergeometric.ts`, `impactAnalysis.ts`, `hoptAnalysis.ts`, `stapleTagger.ts`, `summaryCardExport.ts`, `ydke.ts`, `shareLink.ts`, `banlistValidation.ts`, `simulator.ts` | Coeficientes binomiais (`BigInt`/float), hipergeométrica simples, DP exata multi-tag por bitmask (`E`/`OU`/`NÃO`, fallback Monte Carlo 100k se >6 categorias), DP exata de duplicatas HOPT com regex PSCT, análise de impacto A→B + diluição + retorno marginal, auto-tag de staples com escopo 1º/2º, exportador de card PNG via Canvas, codec `ydke://`/`.ydk`, link compartilhável comprimido (`#share=...`), validador de banlist e simulador de mão teste. |
 | **Serviços** | `src/services/db.ts`, `ygoprodeck.ts`, `sampleDecks.ts` | Schema Dexie, cliente YGOPRODeck v7 com rate-limiter e filtros estilo EDOPro, decks exemplo (`Mathmech Ignister` e `Mathmech Firewall`). |
 | **Estado Global** | `src/store/useDeckStore.ts` | Store Zustand sincronizado com IndexedDB: CRUD de decks, comparação A vs B, `turnOrder` (`first`/`second`), `handSize`, categorias multi-tag + escopo de turno, overrides HOPT, planos de Side Deck (com validação 1:1), cenários combinados editáveis, Drag & Drop por slot, toasts agrupáveis (`groupKey`) e pilha Undo/Redo (`past`/`future`). |
 | **UI — Layout, Shared & Modais** | `src/components/layout/TopBar.tsx`, `DeckManagerPopover.tsx`, `src/components/shared/HelpTooltipButton.tsx`, `ToastContainer.tsx`, `BrandLogo.tsx`, `src/components/modals/YdkeModal.tsx`, `CategoryManagerModal.tsx`, `SidePlanModal.tsx` | TopBar 1 linha fixa (48px), Bottom Nav no mobile, popovers de ajuda unificados (clique/toque sem `title` nativo), toasts posicionados acima da Bottom Nav, modal YDKE/Link compartilhável, gerenciamento de categorias e modal de Planos de Side Deck estilo Neuron (seleção exata por slot, barra sticky e regra 1:1). |
 | **UI — Deck Builder** | `src/components/builder/DeckBuilderView.tsx`, `DeckGrid.tsx`, `CardInspector.tsx`, `CardSearchPanel.tsx`, `LinkMarkerPicker.tsx` | Layout 3 colunas (desktop) / abas `Deck` + `Buscar` + modal de carta (mobile): Inspetor com chips multi-tag (Main e Side), ciclo `1º/2º → Só 1º → Só 2º` e linha dedicada de toggle HOPT; Grade Main/Extra/Side com Modo Pincel, Drag & Drop (mouse) e *long-press* (~280ms) + arrastar tátil (mobile); Busca live com filtros EDOPro e badges inline de cópias no deck. |
-| **UI — Análise & Testar Mão** | `src/components/analytics/AnalyticsView.tsx`, `CategorySidebar.tsx`, `ImpactVerdictPanel.tsx`, `CategoryDetailChart.tsx`, `MarginalReturnChart.tsx`, `CombinedScenariosPanel.tsx`, `HoptDuplicatesPanel.tsx`, `MatchupMatrixPanel.tsx`, `src/components/testhand/TestHandView.tsx` | Comparação contextual A vs B com Diff e veredito Risco × Recompensa, sliders *What-If* com tamanho de deck dinâmico (teto de 60 cartas), curva de consistência/risco de bricks em Recharts, cenários editáveis sem duplicatas (`Starter & 2 HT`, `Starter sem Brick`, `Full Combo`), painel HOPT com switch 1-clique por carta, Matriz de Matchups e Testar Mão (5/6 cartas em linha única mesmo no mobile). *(Obs.: `DrawCardsPanel.tsx` / `drawSimulator.ts` permanecem preservados no repositório, porém ocultos da UI temporariamente.)* |
+| **UI — Análise & Testar Mão** | `src/components/analytics/AnalyticsView.tsx`, `CategorySidebar.tsx`, `ImpactVerdictPanel.tsx`, `CategoryDetailChart.tsx`, `MarginalReturnChart.tsx`, `CombinedScenariosPanel.tsx`, `HoptDuplicatesPanel.tsx`, `MatchupMatrixPanel.tsx`, `src/components/testhand/TestHandView.tsx` | Comparação contextual A vs B com Diff e veredito Risco × Recompensa, sliders *What-If* com tamanho de deck dinâmico (teto de 60 cartas), curva de consistência/risco de bricks em Recharts, cenários editáveis sem duplicatas (`Starter & 2 HT`, `Starter sem Brick`, `Full Combo`), painel HOPT com switch 1-clique por carta, Matriz de Matchups e Testar Mão (5/6 cartas em linha única mesmo no mobile). |
 
 ---
 
