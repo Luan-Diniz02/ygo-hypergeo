@@ -19,9 +19,12 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
 }) => {
   const [mobilePane, setMobilePane] = useState<MobilePane>('deck');
   const [cardModalOpen, setCardModalOpen] = useState(false);
-  const { selectedCardId, cardCache } = useDeckStore();
+  const selectedCardId = useDeckStore((s) => s.selectedCardId);
+  const locale = useDeckStore((s) => s.locale);
+  const selectedCardName = useDeckStore((s) =>
+    s.selectedCardId ? s.cardCache[s.selectedCardId]?.name : undefined
+  );
   const t = useT();
-  const selectedCardName = selectedCardId ? cardCache[selectedCardId]?.name : undefined;
 
   useEffect(() => {
     if (!cardModalOpen) return;
@@ -39,7 +42,7 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
         <button
           type="button"
           onClick={() => setMobilePane('deck')}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+          className={`flex flex-1 min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
             mobilePane === 'deck'
               ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
               : 'text-zinc-400 hover:text-zinc-200'
@@ -51,7 +54,7 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
         <button
           type="button"
           onClick={() => setMobilePane('search')}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+          className={`flex flex-1 min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
             mobilePane === 'search'
               ? 'bg-[#1D1F27] text-amber-300 ring-1 ring-amber-500/35'
               : 'text-zinc-400 hover:text-zinc-200'
@@ -76,7 +79,11 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
         <DeckGrid
           onOpenCategoryManager={onOpenCategoryManager}
           onOpenSidePlans={onOpenSidePlans}
-          onInspectCard={() => setCardModalOpen(true)}
+          onInspectCard={() => {
+            if (window.innerWidth < 1024) {
+              setCardModalOpen(true);
+            }
+          }}
         />
       </div>
 
@@ -91,25 +98,31 @@ export const DeckBuilderView: React.FC<DeckBuilderViewProps> = ({
         <CardSearchPanel />
       </div>
 
-      {/* Unified Card Detail & Quick-Tag Modal (Bottom Sheet on Mobile, Centered Modal on Desktop) */}
+      {/* Mobile/Tablet Card Detail & Quick-Tag Modal (< 1024px) */}
       {cardModalOpen && selectedCardId && (
         <div
-          className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-black/75 backdrop-blur-xs lg:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="card-inspector-modal-title"
+          className="fixed inset-0 z-50 flex items-end lg:hidden justify-center bg-black/75 backdrop-blur-xs"
           onClick={() => setCardModalOpen(false)}
         >
           <div
-            className="flex max-h-[86vh] w-full lg:max-w-lg flex-col rounded-t-2xl lg:rounded-2xl border-t lg:border border-white/[0.14] bg-[#121318] shadow-2xl overflow-hidden"
+            className="flex max-h-[86vh] w-full flex-col rounded-t-2xl border-t border-white/[0.14] bg-[#121318] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-2.5 shrink-0">
-              <span className="truncate text-xs font-bold text-zinc-100">
+              <span
+                id="card-inspector-modal-title"
+                className="truncate text-xs font-bold text-zinc-100"
+              >
                 {selectedCardName ?? t.mobileInspector}
               </span>
               <button
                 type="button"
                 onClick={() => setCardModalOpen(false)}
-                aria-label="Fechar"
-                className="rounded-lg p-1 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"
+                aria-label={locale === 'en' ? 'Close' : 'Fechar'}
+                className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100"
               >
                 <X className="h-4 w-4" />
               </button>

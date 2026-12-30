@@ -95,8 +95,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   const comparisonVerdict = useMemo(() => {
     if (!effectiveCompareMode || !deckA || !deckB || deckA.id === deckB.id) return null;
-    return analyzeDeckComparisonImpact(deckA, deckB, handSize, turnOrder);
-  }, [effectiveCompareMode, deckA, deckB, handSize, turnOrder]);
+    return analyzeDeckComparisonImpact(deckA, deckB, handSize, turnOrder, locale);
+  }, [effectiveCompareMode, deckA, deckB, handSize, turnOrder, locale]);
 
   if (!deckA) return null;
 
@@ -361,12 +361,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <div className="border-t border-white/[0.08] pt-2">
                 {deckDiff.added.length === 0 && deckDiff.removed.length === 0 ? (
                   <p className="text-[11px] text-zinc-500">
-                    Os Main Decks de A e B possuem exatamente as mesmas cartas.
+                    {locale === 'en'
+                      ? 'Main Decks A and B contain the exact same cards.'
+                      : 'Os Main Decks de A e B possuem exatamente as mesmas cartas.'}
                   </p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span className="font-semibold text-zinc-400 mr-1">
-                      Diferenças (A → B):
+                      {locale === 'en' ? 'Differences (A → B):' : 'Diferenças (A → B):'}
                     </span>
                     {deckDiff.added.map((item) => (
                       <span

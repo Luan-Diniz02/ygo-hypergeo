@@ -29,17 +29,16 @@ const TabFallback: React.FC = () => {
 };
 
 export const App: React.FC = () => {
-  const {
-    initialized,
-    activeTab,
-    locale,
-    initStore,
-    importSharedDeck,
-    pushToast,
-    undo,
-    redo,
-    setActiveBrushCategoryId,
-  } = useDeckStore();
+  const initialized = useDeckStore((s) => s.initialized);
+  const activeTab = useDeckStore((s) => s.activeTab);
+  const locale = useDeckStore((s) => s.locale);
+  const initStore = useDeckStore((s) => s.initStore);
+  const importSharedDeck = useDeckStore((s) => s.importSharedDeck);
+  const pushToast = useDeckStore((s) => s.pushToast);
+  const undo = useDeckStore((s) => s.undo);
+  const redo = useDeckStore((s) => s.redo);
+  const setActiveBrushCategoryId = useDeckStore((s) => s.setActiveBrushCategoryId);
+  const setPinnedCardId = useDeckStore((s) => s.setPinnedCardId);
 
   const t = useT();
   const [ydkeModalOpen, setYdkeModalOpen] = useState(false);
@@ -49,6 +48,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     initStore();
   }, [initStore]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale === 'en' ? 'en' : 'pt-BR';
+  }, [locale]);
 
   // Auto-import shared deck link (#share=...) once store is initialized
   useEffect(() => {
@@ -62,14 +65,15 @@ export const App: React.FC = () => {
     decodeSharePayload(token)
       .then((deck) => importSharedDeck(deck))
       .catch((err) => {
+        const isEn = useDeckStore.getState().locale === 'en';
         pushToast(
           'error',
-          locale === 'en'
+          isEn
             ? `Invalid shared deck link: ${(err as Error).message}`
             : `Link compartilhado inválido: ${(err as Error).message}`
         );
       });
-  }, [initialized, importSharedDeck, pushToast, locale]);
+  }, [initialized, importSharedDeck, pushToast]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -86,6 +90,7 @@ export const App: React.FC = () => {
         setCatManagerOpen(false);
         setSidePlanModalOpen(false);
         setActiveBrushCategoryId(null);
+        setPinnedCardId(null);
         return;
       }
 
@@ -105,7 +110,7 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [undo, redo, setActiveBrushCategoryId]);
+  }, [undo, redo, setActiveBrushCategoryId, setPinnedCardId]);
 
   if (!initialized) {
     return (
@@ -143,12 +148,12 @@ export const App: React.FC = () => {
       </main>
 
       {activeTab !== 'builder' && (
-        <footer className="mb-14 md:mb-0 border-t border-white/[0.08] bg-[#0D0E12] px-4 py-3 text-center text-[11px] text-zinc-500">
+        <footer className="mb-16 md:mb-0 border-t border-white/[0.08] bg-[#0D0E12] px-4 py-3.5 text-center text-[11px] text-zinc-500">
           YGO HyperGeo Studio · {t.footerDataVia}{' '}
           <a
             href="https://ygoprodeck.com/api-guide/"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="text-zinc-400 underline decoration-zinc-700 hover:text-amber-300 transition-colors"
           >
             YGOPRODeck API

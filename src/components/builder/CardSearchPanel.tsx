@@ -73,7 +73,8 @@ export const CardSearchPanel: React.FC = () => {
     searchFilters,
     setSearchFilters,
     resetSearchFilters,
-    setSelectedCardId,
+    hoverCardId,
+    setPinnedCardId,
     addCardToDeck,
     cacheCards,
   } = useDeckStore();
@@ -139,7 +140,9 @@ export const CardSearchPanel: React.FC = () => {
           setError((err as Error).message || 'Erro ao buscar cartas.');
         }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }, 320);
 
@@ -193,7 +196,7 @@ export const CardSearchPanel: React.FC = () => {
               <X className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <kbd className="kbd-chip pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+            <kbd className="kbd-chip hidden lg:inline-flex pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
               /
             </kbd>
           )}
@@ -458,8 +461,8 @@ export const CardSearchPanel: React.FC = () => {
           return (
             <div
               key={card.id}
-              onMouseEnter={() => setSelectedCardId(card.id)}
-              onClick={() => setSelectedCardId(card.id)}
+              onMouseEnter={() => hoverCardId(card.id)}
+              onClick={() => setPinnedCardId(card.id)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 addCardToDeck(card, e.shiftKey ? 'side' : undefined);

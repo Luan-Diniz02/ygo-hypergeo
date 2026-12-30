@@ -1,5 +1,5 @@
 import React from 'react';
-import { Minus, Plus, Tag } from 'lucide-react';
+import { Minus, Pin, Plus, Tag, X } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { CardArtwork } from '../shared/CardArtwork';
 import { getCardBanLimit, getCardCategoryScope } from '../../types/ygo';
@@ -7,18 +7,20 @@ import { useT } from '../../i18n/translations';
 import { isCardHopt } from '../../engine/hoptAnalysis';
 
 export const CardInspector: React.FC = () => {
-  const {
-    decks,
-    activeDeckAId,
-    selectedCardId,
-    cardCache,
-    locale,
-    toggleCardCategory,
-    cycleCardCategoryScope,
-    setCardHoptOverride,
-    addCardToDeck,
-    removeCardAtIndex,
-  } = useDeckStore();
+  const decks = useDeckStore((s) => s.decks);
+  const activeDeckAId = useDeckStore((s) => s.activeDeckAId);
+  const selectedCardId = useDeckStore((s) => s.selectedCardId);
+  const pinnedCardId = useDeckStore((s) => s.pinnedCardId);
+  const cardCache = useDeckStore((s) => s.cardCache);
+  const locale = useDeckStore((s) => s.locale);
+  const setPinnedCardId = useDeckStore((s) => s.setPinnedCardId);
+  const toggleCardCategory = useDeckStore((s) => s.toggleCardCategory);
+  const cycleCardCategoryScope = useDeckStore((s) => s.cycleCardCategoryScope);
+  const setCardHoptOverride = useDeckStore((s) => s.setCardHoptOverride);
+  const addCardToDeck = useDeckStore((s) => s.addCardToDeck);
+  const removeCardAtIndex = useDeckStore((s) => s.removeCardAtIndex);
+
+  const isPinned = pinnedCardId !== null && pinnedCardId === selectedCardId;
 
   const t = useT();
   const deckA = decks.find((d) => d.id === activeDeckAId);
@@ -73,6 +75,24 @@ export const CardInspector: React.FC = () => {
 
   return (
     <aside className="flex h-full flex-col gap-2.5 overflow-y-auto rounded-xl surface-panel p-2.5">
+      {isPinned && (
+        <div className="hidden lg:flex items-center justify-between gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/12 px-2 py-1 text-[10px] font-semibold text-amber-200 shrink-0">
+          <span className="flex items-center gap-1 truncate">
+            <Pin className="h-3 w-3 text-amber-400 shrink-0" />
+            {locale === 'en' ? 'Pinned · Esc to unpin' : 'Fixada · Esc para soltar'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPinnedCardId(null)}
+            aria-label={locale === 'en' ? 'Unpin card' : 'Soltar carta'}
+            title={locale === 'en' ? 'Unpin card (Esc)' : 'Soltar carta (Esc)'}
+            className="rounded p-0.5 text-amber-300/80 hover:bg-amber-500/20 hover:text-amber-100 transition-colors"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
       {/* Card Art + Quick Add / Remove */}
       <div className="mx-auto w-full max-w-[175px] xl:max-w-[210px] drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)]">
         <CardArtwork

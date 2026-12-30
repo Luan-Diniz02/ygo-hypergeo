@@ -104,7 +104,8 @@ export function analyzeDeckComparisonImpact(
   deckA: DeckList,
   deckB: DeckList,
   handSize: number,
-  turn: TurnContext = 'first'
+  turn: TurnContext = 'first',
+  locale: 'pt' | 'en' = 'pt'
 ): DeckComparisonVerdict {
   const sizeA = deckA.main.length;
   const sizeB = deckB.main.length;
@@ -173,32 +174,44 @@ export function analyzeDeckComparisonImpact(
   const totalReward = rewards.reduce((s, i) => s + i.effectiveDelta, 0);
   const totalRisk = risks.reduce((s, i) => s + Math.abs(i.effectiveDelta), 0);
 
+  const isEn = locale === 'en';
   let verdict: DeckComparisonVerdict['verdict'] = 'neutral';
-  let headline = 'Impacto Neutro / Marginal';
-  let summary =
-    'As alterações entre o Deck A e o Deck B produzem variações abaixo de 1% nas categorias principais.';
+  let headline = isEn ? 'Neutral / Marginal Impact' : 'Impacto Neutro / Marginal';
+  let summary = isEn
+    ? 'Changes between Deck A and Deck B produce shifts below 1% across primary categories.'
+    : 'As alterações entre o Deck A e o Deck B produzem variações abaixo de 1% nas categorias principais.';
 
   if (rewards.length > 0 && risks.length === 0) {
     verdict = 'positive';
-    headline = 'Impacto Positivo';
-    summary = `O Deck B traz ganhos líquidos consistentes (${rewards.length} melhoria${rewards.length > 1 ? 's' : ''}) sem perdas relevantes nas demais categorias.`;
+    headline = isEn ? 'Positive Impact' : 'Impacto Positivo';
+    summary = isEn
+      ? `Deck B delivers consistent net gains (${rewards.length} improvement${rewards.length > 1 ? 's' : ''}) without notable losses in other categories.`
+      : `O Deck B traz ganhos líquidos consistentes (${rewards.length} melhoria${rewards.length > 1 ? 's' : ''}) sem perdas relevantes nas demais categorias.`;
   } else if (risks.length > 0 && rewards.length === 0) {
     verdict = 'negative';
-    headline = 'Alto Risco / Impacto Negativo';
-    summary = `O Deck B reduz a consistência (${risks.length} perda${risks.length > 1 ? 's' : ''}) sem compensar com ganhos equivalentes.`;
+    headline = isEn ? 'High Risk / Negative Impact' : 'Alto Risco / Impacto Negativo';
+    summary = isEn
+      ? `Deck B reduces consistency (${risks.length} loss${risks.length > 1 ? 'es' : ''}) without offsetting gains.`
+      : `O Deck B reduz a consistência (${risks.length} perda${risks.length > 1 ? 's' : ''}) sem compensar com ganhos equivalentes.`;
   } else if (rewards.length > 0 && risks.length > 0) {
     if (totalReward >= totalRisk * 1.6) {
       verdict = 'positive';
-      headline = 'Recompensa Supera o Risco';
-      summary = `Há trade-off, mas os ganhos (+${totalReward.toFixed(1)} pts) compensam bem o custo (-${totalRisk.toFixed(1)} pts).`;
+      headline = isEn ? 'Reward Outweighs Risk' : 'Recompensa Supera o Risco';
+      summary = isEn
+        ? `There is a trade-off, but gains (+${totalReward.toFixed(1)} pts) comfortably outweigh costs (-${totalRisk.toFixed(1)} pts).`
+        : `Há trade-off, mas os ganhos (+${totalReward.toFixed(1)} pts) compensam bem o custo (-${totalRisk.toFixed(1)} pts).`;
     } else if (totalRisk >= totalReward * 1.6) {
       verdict = 'negative';
-      headline = 'Risco Supera a Recompensa';
-      summary = `As perdas (-${totalRisk.toFixed(1)} pts) superam os ganhos (+${totalReward.toFixed(1)} pts). Avalie cortar cartas em vez de diluir o deck.`;
+      headline = isEn ? 'Risk Outweighs Reward' : 'Risco Supera a Recompensa';
+      summary = isEn
+        ? `Losses (-${totalRisk.toFixed(1)} pts) outweigh gains (+${totalReward.toFixed(1)} pts). Consider cutting cards instead of diluting the deck.`
+        : `As perdas (-${totalRisk.toFixed(1)} pts) superam os ganhos (+${totalReward.toFixed(1)} pts). Avalie cortar cartas em vez de diluir o deck.`;
     } else {
       verdict = 'tradeoff';
-      headline = 'Trade-off Equilibrado';
-      summary = `A edição troca consistência entre categorias (+${totalReward.toFixed(1)} pts de ganho vs -${totalRisk.toFixed(1)} pts de risco).`;
+      headline = isEn ? 'Balanced Trade-off' : 'Trade-off Equilibrado';
+      summary = isEn
+        ? `This change trades consistency across categories (+${totalReward.toFixed(1)} pts gain vs -${totalRisk.toFixed(1)} pts risk).`
+        : `A edição troca consistência entre categorias (+${totalReward.toFixed(1)} pts de ganho vs -${totalRisk.toFixed(1)} pts de risco).`;
     }
   }
 

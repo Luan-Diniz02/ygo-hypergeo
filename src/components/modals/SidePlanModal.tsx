@@ -157,6 +157,9 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sideplan-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -171,7 +174,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
               <ArrowLeftRight className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-zinc-100">
+              <h2 id="sideplan-modal-title" className="text-sm font-bold text-zinc-100">
                 {t.sidePlanModalTitle} — {deckA.name}
               </h2>
               <p className="text-[11px] text-zinc-400">{t.sidePlanModalSub}</p>

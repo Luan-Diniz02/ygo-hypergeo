@@ -43,10 +43,13 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
     activeDeckAId,
     cardCache,
     selectedCardId,
+    pinnedCardId,
     activeBrushCategoryId,
     past,
     future,
     setSelectedCardId,
+    setPinnedCardId,
+    hoverCardId,
     setActiveBrushCategoryId,
     toggleCardCategory,
     removeCardAtIndex,
@@ -420,6 +423,8 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
     setSelectedCardId(cardId);
     if ((section === 'main' || section === 'side') && activeBrushCategoryId) {
       toggleCardCategory(cardId, activeBrushCategoryId);
+    } else if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      setPinnedCardId(pinnedCardId === cardId ? null : cardId);
     } else if (onInspectCard) {
       onInspectCard();
     }
@@ -818,7 +823,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                       isDropTarget={
                         dropTargetSlot?.section === 'main' && dropTargetSlot.index === idx
                       }
-                      onMouseEnter={() => setSelectedCardId(cardId)}
+                      onMouseEnter={() => hoverCardId(cardId)}
                       onClick={() => handleTileClick(cardId, 'main')}
                       onContextMenu={(e) => {
                         e.preventDefault();
@@ -910,7 +915,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                       isDropTarget={
                         dropTargetSlot?.section === 'extra' && dropTargetSlot.index === idx
                       }
-                      onMouseEnter={() => setSelectedCardId(cardId)}
+                      onMouseEnter={() => hoverCardId(cardId)}
                       onClick={() => handleTileClick(cardId, 'extra')}
                       onContextMenu={(e) => {
                         e.preventDefault();
@@ -1013,7 +1018,7 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
                       isDropTarget={
                         dropTargetSlot?.section === 'side' && dropTargetSlot.index === idx
                       }
-                      onMouseEnter={() => setSelectedCardId(cardId)}
+                      onMouseEnter={() => hoverCardId(cardId)}
                       onClick={() => handleTileClick(cardId, 'side')}
                       onContextMenu={(e) => {
                         e.preventDefault();

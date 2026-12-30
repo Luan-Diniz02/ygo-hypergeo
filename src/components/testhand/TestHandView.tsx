@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   CheckCircle2,
   Layers,
@@ -8,7 +9,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
-import { applySidePlanToDeck, deckToCardEntries } from '../../types/ygo';
+import {
+  CombinedScenario,
+  applySidePlanToDeck,
+  deckToCardEntries,
+  getCategoryPolarity,
+} from '../../types/ygo';
 import { useT } from '../../i18n/translations';
 import {
   TestHandState,
@@ -23,18 +29,17 @@ interface TestHandViewProps {
 }
 
 export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) => {
-  const {
-    decks,
-    activeDeckAId,
-    activeSidePlanId,
-    handSize,
-    turnOrder,
-    locale,
-    cardCache,
-    setTurnPreset,
-    setActiveSidePlanId,
-    setSelectedCardId,
-  } = useDeckStore();
+  const decks = useDeckStore((s) => s.decks);
+  const activeDeckAId = useDeckStore((s) => s.activeDeckAId);
+  const activeSidePlanId = useDeckStore((s) => s.activeSidePlanId);
+  const handSize = useDeckStore((s) => s.handSize);
+  const turnOrder = useDeckStore((s) => s.turnOrder);
+  const locale = useDeckStore((s) => s.locale);
+  const cardCache = useDeckStore((s) => s.cardCache);
+  const setTurnPreset = useDeckStore((s) => s.setTurnPreset);
+  const setActiveSidePlanId = useDeckStore((s) => s.setActiveSidePlanId);
+  const setSelectedCardId = useDeckStore((s) => s.setSelectedCardId);
+  const isEn = locale === 'en';
 
   const t = useT();
   const baseDeckA = decks.find((d) => d.id === activeDeckAId);
@@ -127,42 +132,42 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
           <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#0A0B0E] p-0.5">
             <button
               onClick={() => setTurnPreset('first')}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`min-h-[34px] sm:min-h-0 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                 turnOrder === 'first'
                   ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              {locale === 'en' ? 'Going 1st' : 'Indo 1º'}
+              {isEn ? 'Going 1st' : 'Indo 1º'}
             </button>
             <button
               onClick={() => setTurnPreset('second')}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`min-h-[34px] sm:min-h-0 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                 turnOrder === 'second'
                   ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/40'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
+              {isEn ? 'Going 2nd' : 'Indo 2º'}
             </button>
           </div>
 
           <button
             onClick={handleNewHand}
             disabled={mainTotal === 0}
-            className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-40 transition-colors"
+            className="flex min-h-[36px] sm:min-h-0 items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-40 transition-colors"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            {locale === 'en' ? 'New Hand' : 'Nova Mão'}
+            {isEn ? 'New Hand' : 'Nova Mão'}
           </button>
 
           <button
             onClick={handleDrawOne}
             disabled={simState.remainingDeck.length === 0}
-            className="flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:border-sky-400/40 hover:bg-sky-400/10 hover:text-sky-200 disabled:opacity-40 transition-colors"
+            className="flex min-h-[36px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:border-sky-400/40 hover:bg-sky-400/10 hover:text-sky-200 disabled:opacity-40 transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
-            {locale === 'en' ? 'Draw +1' : 'Comprar +1'}
+            {isEn ? 'Draw +1' : 'Comprar +1'}
           </button>
         </div>
       </div>
@@ -171,18 +176,27 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
       <div className="rounded-xl surface-panel p-3 sm:p-5">
         <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between text-xs text-zinc-400">
           <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300">
-            Mão Atual ({simState.hand.length} cartas)
+            {isEn
+              ? `Current Hand (${simState.hand.length} cards)`
+              : `Mão Atual (${simState.hand.length} cartas)`}
           </span>
           <span className="font-mono-num flex items-center gap-3 text-[11px]">
-            <span>Restantes no Deck: <strong className="text-zinc-200">{simState.remainingDeck.length}</strong></span>
-            <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-zinc-300">Mão #{handsDrawnCount}</span>
+            <span>
+              {isEn ? 'Remaining in Deck:' : 'Restantes no Deck:'}{' '}
+              <strong className="text-zinc-200">{simState.remainingDeck.length}</strong>
+            </span>
+            <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-zinc-300">
+              {isEn ? `Hand #${handsDrawnCount}` : `Mão #${handsDrawnCount}`}
+            </span>
           </span>
         </div>
 
         {simState.hand.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl surface-recessed py-12 text-center text-xs text-zinc-500">
             <Layers className="h-8 w-8 mb-2 opacity-35" />
-            Adicione cartas ao Main Deck para testar mãos iniciais.
+            {isEn
+              ? 'Add cards to the Main Deck to test opening hands.'
+              : 'Adicione cartas ao Main Deck para testar mãos iniciais.'}
           </div>
         ) : (
           <div className="rounded-xl surface-recessed p-1.5 sm:p-3.5">
@@ -237,7 +251,9 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
                           </span>
                         ))
                       ) : (
-                        <span className="text-[9px] text-zinc-600">Sem categoria</span>
+                        <span className="text-[9px] text-zinc-600">
+                          {isEn ? 'Untagged' : 'Sem categoria'}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -253,12 +269,14 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
         {/* Category Counts in Hand */}
         <div className="rounded-xl surface-panel p-4">
           <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300">
-            Categorias na Mão
+            {isEn ? 'Categories in Hand' : 'Categorias na Mão'}
           </h3>
           <div className="space-y-2">
             {deckA.categories.map((cat) => {
               const count = diagnosis.categoryCounts[cat.id] ?? 0;
-              const hitTarget = count >= cat.target;
+              const polarity = getCategoryPolarity(cat);
+              const isBrick = polarity === 'negative';
+              const hitTarget = isBrick ? count === 0 : count >= cat.target;
               return (
                 <div
                   key={cat.id}
@@ -274,19 +292,33 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
                   <div className="font-mono-num flex items-center gap-2">
                     <span
                       className={`font-bold ${
-                        count > 0 ? 'text-zinc-100' : 'text-zinc-600'
+                        count > 0
+                          ? isBrick
+                            ? 'text-rose-300'
+                            : 'text-zinc-100'
+                          : 'text-zinc-600'
                       }`}
                     >
                       {count}x
                     </span>
                     <span
                       className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                        hitTarget
-                          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                          : 'bg-white/[0.05] text-zinc-500 border border-white/[0.06]'
+                        isBrick
+                          ? hitTarget
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                          : hitTarget
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            : 'bg-white/[0.05] text-zinc-500 border border-white/[0.06]'
                       }`}
                     >
-                      Alvo ≥{cat.target}
+                      {isBrick
+                        ? isEn
+                          ? 'Target 0'
+                          : 'Alvo 0'
+                        : isEn
+                          ? `Target ≥${cat.target}`
+                          : `Alvo ≥${cat.target}`}
                     </span>
                   </div>
                 </div>
@@ -298,38 +330,59 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
         {/* Combined Scenarios Evaluation */}
         <div className="rounded-xl surface-panel p-4">
           <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300">
-            Diagnóstico dos Cenários Combinados
+            {isEn ? 'Combined Scenarios Diagnosis' : 'Diagnóstico dos Cenários Combinados'}
           </h3>
           {diagnosis.scenarioResults.length === 0 ? (
             <p className="text-xs text-zinc-500">
-              Crie cenários na aba <strong>Análise</strong> para validá-los
-              automaticamente em cada mão comprada.
+              {isEn ? (
+                <>
+                  Create scenarios in the <strong>Analytics</strong> tab to validate them
+                  automatically on every drawn hand.
+                </>
+              ) : (
+                <>
+                  Crie cenários na aba <strong>Análise</strong> para validá-los
+                  automaticamente em cada mão comprada.
+                </>
+              )}
             </p>
           ) : (
             <div className="space-y-2">
-              {diagnosis.scenarioResults.map(({ scenario, passed }) => (
-                <div
-                  key={scenario.id}
-                  className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-xs transition-colors ${
-                    passed
-                      ? 'border-emerald-500/35 border-l-2 border-l-emerald-400 bg-emerald-500/[0.08] text-emerald-200'
-                      : 'border-white/[0.08] bg-[#0D0E12] text-zinc-400'
-                  }`}
-                >
-                  <span className="font-semibold">{scenario.name}</span>
-                  {passed ? (
-                    <span className="flex items-center gap-1 font-bold text-emerald-300">
-                      <CheckCircle2 className="h-4 w-4" />
-                      Atingido
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1 font-medium text-zinc-500">
-                      <XCircle className="h-4 w-4" />
-                      Não atingido
-                    </span>
-                  )}
-                </div>
-              ))}
+              {diagnosis.scenarioResults.map(({ scenario, passed }) => {
+                const isNegativeScenario = isBrickOrDeadScenario(scenario, deckA.categories);
+                return (
+                  <div
+                    key={scenario.id}
+                    className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs transition-colors ${
+                      passed
+                        ? isNegativeScenario
+                          ? 'border-rose-500/40 border-l-2 border-l-rose-400 bg-rose-500/[0.10] text-rose-200'
+                          : 'border-emerald-500/35 border-l-2 border-l-emerald-400 bg-emerald-500/[0.08] text-emerald-200'
+                        : 'border-white/[0.08] bg-[#0D0E12] text-zinc-400'
+                    }`}
+                  >
+                    <span className="font-semibold">{scenario.name}</span>
+                    {passed ? (
+                      isNegativeScenario ? (
+                        <span className="flex shrink-0 items-center gap-1 font-bold text-rose-300">
+                          <AlertTriangle className="h-4 w-4" />
+                          {isEn ? 'Triggered' : 'Ocorreu'}
+                        </span>
+                      ) : (
+                        <span className="flex shrink-0 items-center gap-1 font-bold text-emerald-300">
+                          <CheckCircle2 className="h-4 w-4" />
+                          {isEn ? 'Hit' : 'Atingido'}
+                        </span>
+                      )
+                    ) : (
+                      <span className="flex shrink-0 items-center gap-1 font-medium text-zinc-500">
+                        <XCircle className="h-4 w-4" />
+                        {isEn ? (isNegativeScenario ? 'Avoided' : 'Missed') : isNegativeScenario ? 'Evitado' : 'Não atingido'}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -337,3 +390,30 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
     </div>
   );
 };
+
+function isBrickOrDeadScenario(
+  scenario: CombinedScenario,
+  categories: Array<{ id: string; name: string; polarity?: 'positive' | 'negative' | 'neutral' }>
+): boolean {
+  const lower = scenario.name.toLowerCase();
+  if (lower.includes('travad') || lower.includes('dead') || lower.includes('bricked')) {
+    return true;
+  }
+  const catMap = new Map(categories.map((c) => [c.id, c]));
+  return (
+    scenario.clauses.length > 0 &&
+    scenario.clauses.every(
+      (cl) =>
+        cl.conditions.length > 0 &&
+        cl.conditions.every((cond) => {
+          const cat = catMap.get(cond.categoryId);
+          if (!cat) return false;
+          const pol = getCategoryPolarity(cat);
+          return (
+            (pol === 'negative' && cond.operator === '>=' && cond.count >= 1) ||
+            (pol === 'positive' && cond.operator === '=' && cond.count === 0)
+          );
+        })
+    )
+  );
+}

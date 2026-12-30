@@ -91,7 +91,9 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
                       />
                       {item.categoryName}
                       {item.polarity === 'negative' && (
-                        <span className="text-[10px] text-emerald-300/90">(menos bricks)</span>
+                        <span className="text-[10px] text-emerald-300/90">
+                          {isEn ? '(fewer bricks)' : '(menos bricks)'}
+                        </span>
                       )}
                     </span>
                     <span className="font-mono-num font-bold text-emerald-300 shrink-0 ml-2">
@@ -128,7 +130,9 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
                       />
                       {item.categoryName}
                       {item.polarity === 'negative' && (
-                        <span className="text-[10px] text-rose-300/90">(mais bricks)</span>
+                        <span className="text-[10px] text-rose-300/90">
+                          {isEn ? '(more bricks)' : '(mais bricks)'}
+                        </span>
                       )}
                     </span>
                     <span className="font-mono-num font-bold text-rose-300 shrink-0 ml-2">
@@ -148,11 +152,16 @@ export const ImpactVerdictPanel: React.FC<ImpactVerdictPanelProps> = ({
         <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.08] px-3 py-2 text-xs text-amber-100">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
           <div>
-            <strong>Alerta de Diluição (+{verdict.deckSizeDelta} cartas no Main Deck):</strong>{' '}
+            <strong>
+              {isEn
+                ? `Dilution Alert (+${verdict.deckSizeDelta} cards in Main Deck):`
+                : `Alerta de Diluição (+${verdict.deckSizeDelta} cartas no Main Deck):`}
+            </strong>{' '}
             {verdict.dilutionNotes
-              .map(
-                (n) =>
-                  `${n.categoryName} (${n.countUnchanged} inalteradas) caiu ${n.deltaPct.toFixed(1)}%`
+              .map((n) =>
+                isEn
+                  ? `${n.categoryName} (${n.countUnchanged} unchanged) dropped ${n.deltaPct.toFixed(1)}%`
+                  : `${n.categoryName} (${n.countUnchanged} inalteradas) caiu ${n.deltaPct.toFixed(1)}%`
               )
               .join(' · ')}
             .

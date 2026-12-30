@@ -407,7 +407,7 @@ export const CombinedScenariosPanel: React.FC = () => {
                     <div key={cond.id} className="flex flex-wrap items-center gap-1.5">
                       {idx > 0 && (
                         <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">
-                          E
+                          {isEn ? 'AND' : 'E'}
                         </span>
                       )}
                       <select
@@ -476,7 +476,7 @@ export const CombinedScenariosPanel: React.FC = () => {
                     onClick={() => addConditionToClause(clause.id)}
                     className="text-[11px] font-semibold text-amber-400 hover:text-amber-300"
                   >
-                    + Adicionar condição (E)
+                    {isEn ? '+ Add condition (AND)' : '+ Adicionar condição (E)'}
                   </button>
                 </div>
               </div>
@@ -489,13 +489,13 @@ export const CombinedScenariosPanel: React.FC = () => {
               onClick={addOrClause}
               className="rounded-lg border border-sky-400/30 bg-sky-400/10 px-2.5 py-1 text-xs font-semibold text-sky-300 hover:bg-sky-400/20"
             >
-              + Alternativa (OU)
+              {isEn ? '+ Alternative (OR)' : '+ Alternativa (OU)'}
             </button>
             <button
               type="submit"
               className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400 transition-colors"
             >
-              Salvar Cenário
+              {isEn ? 'Save Scenario' : 'Salvar Cenário'}
             </button>
           </div>
         </form>
@@ -504,8 +504,17 @@ export const CombinedScenariosPanel: React.FC = () => {
       {/* Saved Scenarios List */}
       {deckA.scenarios.length === 0 ? (
         <div className="rounded-lg border border-dashed border-white/[0.10] py-6 text-center text-xs text-zinc-500">
-          Nenhum cenário combinado criado ainda. Clique em <strong>+ Novo Cenário</strong> para
-          calcular combinações como <em>Starter ≥ 1 E Extender ≥ 1 E Brick = 0</em>.
+          {isEn ? (
+            <>
+              No combined scenarios created yet. Click <strong>+ New Scenario</strong> to calculate
+              combinations like <em>Starter ≥ 1 AND Extender ≥ 1 AND Brick = 0</em>.
+            </>
+          ) : (
+            <>
+              Nenhum cenário combinado criado ainda. Clique em <strong>+ Novo Cenário</strong> para
+              calcular combinações como <em>Starter ≥ 1 E Extender ≥ 1 E Brick = 0</em>.
+            </>
+          )}
         </div>
       ) : (
         <div className="space-y-2">
@@ -530,19 +539,25 @@ export const CombinedScenariosPanel: React.FC = () => {
                 key={sc.id}
                 className="rounded-xl border border-white/[0.08] bg-[#0D0E12] p-3 transition-colors hover:border-white/[0.15]"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="text-xs font-bold text-zinc-100">{sc.name}</span>
                       <span
-                        className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                        className={`inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                           resA.method === 'exact'
                             ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/25'
                             : 'bg-purple-500/12 text-purple-300 border border-purple-500/25'
                         }`}
                       >
                         <Sparkles className="h-2.5 w-2.5" />
-                        {resA.method === 'exact' ? 'Exato' : 'Simulado 100k'}
+                        {resA.method === 'exact'
+                          ? isEn
+                            ? 'Exact'
+                            : 'Exato'
+                          : isEn
+                            ? 'Simulated 100k'
+                            : 'Simulado 100k'}
                       </span>
                     </div>
 
@@ -551,7 +566,9 @@ export const CombinedScenariosPanel: React.FC = () => {
                       {sc.clauses.map((cl, cIdx) => (
                         <React.Fragment key={cl.id}>
                           {cIdx > 0 && (
-                            <span className="mx-1 font-extrabold text-sky-400">OU</span>
+                            <span className="mx-1 font-extrabold text-sky-400">
+                              {isEn ? 'OR' : 'OU'}
+                            </span>
                           )}
                           <span className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#14151B] px-2 py-0.5">
                             {cl.conditions.map((cond, idx) => {
@@ -559,7 +576,9 @@ export const CombinedScenariosPanel: React.FC = () => {
                               return (
                                 <React.Fragment key={cond.id}>
                                   {idx > 0 && (
-                                    <span className="text-[10px] font-bold text-amber-400">E</span>
+                                    <span className="text-[10px] font-bold text-amber-400">
+                                      {isEn ? 'AND' : 'E'}
+                                    </span>
                                   )}
                                   <span className="inline-flex items-center gap-1 text-zinc-200">
                                     <span

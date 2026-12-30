@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { BanlistFormat, Category, YgoCard, getCardBanLimit } from '../../types/ygo';
-import { getCachedCardImageUrl } from '../../services/ygoprodeck';
+import { getCardImageUrl } from '../../services/ygoprodeck';
+import { useDeckStore } from '../../store/useDeckStore';
 
 interface CardArtworkProps {
   card?: YgoCard;
@@ -25,7 +26,7 @@ interface CardArtworkProps {
   showTooltipName?: boolean;
 }
 
-export const CardArtwork: React.FC<CardArtworkProps> = ({
+const CardArtworkInner: React.FC<CardArtworkProps> = ({
   card,
   cardId,
   banlist = 'tcg',
@@ -47,21 +48,23 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
   onDragEnd,
   showTooltipName = true,
 }) => {
-  const [imgUrl, setImgUrl] = useState<string>('');
-
-  useEffect(() => {
-    let mounted = true;
-    if (!card) return;
-    getCachedCardImageUrl(card).then((url) => {
-      if (mounted && url) setImgUrl(url);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [card]);
+  const locale = useDeckStore((s) => s.locale);
+  const imgUrl = card ? getCardImageUrl(card) : '';
 
   const banLimit = getCardBanLimit(card, banlist);
   const assignedCats = categories.filter((c) => assignedCategoryIds.includes(c.id));
+  const banTitle =
+    locale === 'en'
+      ? banLimit === 0
+        ? 'Forbidden'
+        : banLimit === 1
+          ? 'Limited (1)'
+          : 'Semi-Limited (2)'
+      : banLimit === 0
+        ? 'Banida'
+        : banLimit === 1
+          ? 'Limitada (1)'
+          : 'Semi-Limitada (2)';
 
   return (
     <div
@@ -124,7 +127,7 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
                 ? 'border-amber-300 bg-red-600 text-amber-200'
                 : 'border-amber-300 bg-amber-600 text-white'
           }`}
-          title={banLimit === 0 ? 'Banida' : banLimit === 1 ? 'Limitada (1)' : 'Semi-Limitada (2)'}
+          title={banTitle}
         >
           {banLimit === 0 ? '✕' : banLimit}
         </div>
@@ -149,3 +152,5 @@ export const CardArtwork: React.FC<CardArtworkProps> = ({
     </div>
   );
 };
+
+export const CardArtwork = React.memo(CardArtworkInner);

@@ -11,7 +11,10 @@ interface TopBarProps {
 }
 
 export const TopBar: React.FC<TopBarProps> = ({ onOpenYdkeModal }) => {
-  const { activeTab, setActiveTab, locale, setLocale } = useDeckStore();
+  const activeTab = useDeckStore((s) => s.activeTab);
+  const setActiveTab = useDeckStore((s) => s.setActiveTab);
+  const locale = useDeckStore((s) => s.locale);
+  const setLocale = useDeckStore((s) => s.setLocale);
   const t = useT();
 
   const tabs: Array<{ id: ActiveTab; label: string; shortLabel: string; icon: React.ReactNode }> = [
@@ -68,7 +71,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenYdkeModal }) => {
               <button
                 type="button"
                 onClick={() => setLocale('pt')}
-                className={`rounded px-1.5 py-0.5 transition-colors ${
+                className={`min-h-[30px] sm:min-h-0 rounded px-2 sm:px-1.5 py-0.5 transition-colors ${
                   locale === 'pt'
                     ? 'bg-[#22252E] text-zinc-100'
                     : 'text-zinc-500 hover:text-zinc-300'
@@ -79,7 +82,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenYdkeModal }) => {
               <button
                 type="button"
                 onClick={() => setLocale('en')}
-                className={`rounded px-1.5 py-0.5 transition-colors ${
+                className={`min-h-[30px] sm:min-h-0 rounded px-2 sm:px-1.5 py-0.5 transition-colors ${
                   locale === 'en'
                     ? 'bg-[#22252E] text-zinc-100'
                     : 'text-zinc-500 hover:text-zinc-300'
@@ -94,7 +97,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenYdkeModal }) => {
             <button
               onClick={onOpenYdkeModal}
               title={t.shareExportBtn}
-              className="flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 sm:px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 transition-colors"
+              aria-label={t.shareExportBtn}
+              className="flex min-h-[34px] min-w-[34px] sm:min-h-0 sm:min-w-0 items-center justify-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2 sm:px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 hover:border-amber-500/50 transition-colors"
             >
               <Share2 className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t.shareExportBtn}</span>

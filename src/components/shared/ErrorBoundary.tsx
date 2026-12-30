@@ -33,6 +33,13 @@ export class ErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
+      let isEn = false;
+      try {
+        isEn = localStorage.getItem('ygo-hypergeo-locale') === 'en';
+      } catch {
+        isEn = false;
+      }
+
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090B] p-6 text-zinc-100">
           <div className="w-full max-w-md rounded-2xl surface-elevated p-6 text-center space-y-4">
@@ -48,10 +55,13 @@ export class ErrorBoundary extends React.Component<
             </div>
 
             <div className="space-y-1.5">
-              <h1 className="text-sm font-bold text-white">Algo deu errado ao renderizar</h1>
+              <h1 className="text-sm font-bold text-white">
+                {isEn ? 'Something went wrong while rendering' : 'Algo deu errado ao renderizar'}
+              </h1>
               <p className="text-xs text-zinc-400">
-                Seus decks salvos no navegador permanecem intactos no IndexedDB. Recarregue a
-                página para continuar.
+                {isEn
+                  ? 'Your saved decks remain safe in browser IndexedDB. Reload the page to continue.'
+                  : 'Seus decks salvos no navegador permanecem intactos no IndexedDB. Recarregue a página para continuar.'}
               </p>
             </div>
 
@@ -65,7 +75,7 @@ export class ErrorBoundary extends React.Component<
               className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Recarregar Aplicação
+              {isEn ? 'Reload Application' : 'Recarregar Aplicação'}
             </button>
           </div>
         </div>

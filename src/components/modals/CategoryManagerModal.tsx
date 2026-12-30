@@ -10,8 +10,12 @@ interface CategoryManagerModalProps {
 }
 
 export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open, onClose }) => {
-  const { decks, activeDeckAId, locale, addCategory, updateCategory, deleteCategory } =
-    useDeckStore();
+  const decks = useDeckStore((s) => s.decks);
+  const activeDeckAId = useDeckStore((s) => s.activeDeckAId);
+  const locale = useDeckStore((s) => s.locale);
+  const addCategory = useDeckStore((s) => s.addCategory);
+  const updateCategory = useDeckStore((s) => s.updateCategory);
+  const deleteCategory = useDeckStore((s) => s.deleteCategory);
   const isEn = locale === 'en';
   const deckA = decks.find((d) => d.id === activeDeckAId);
 
@@ -31,6 +35,9 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cat-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
@@ -44,7 +51,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
               <Tag className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-zinc-100">
+              <h2 id="cat-modal-title" className="text-sm font-bold text-zinc-100">
                 {isEn ? 'Manage Categories' : 'Gerenciar Categorias'} — {deckA.name}
               </h2>
               <p className="text-[11px] text-zinc-400">
@@ -83,8 +90,8 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
             type="text"
             placeholder={
               isEn
-                ? 'New category (e.g. Boardbreakers, Fusions...)'
-                : 'Nova categoria (ex: Boardbreakers, Fusões...)'
+                ? 'e.g. Boardbreakers, Fusions...'
+                : 'Ex: Boardbreakers, Fusões...'
             }
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
@@ -104,7 +111,9 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
         <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
           {deckA.categories.length === 0 ? (
             <p className="py-6 text-center text-xs text-zinc-500">
-              Nenhuma categoria criada neste deck ainda.
+              {isEn
+                ? 'No categories created in this deck yet.'
+                : 'Nenhuma categoria criada neste deck ainda.'}
             </p>
           ) : (
             deckA.categories.map((cat) => {
