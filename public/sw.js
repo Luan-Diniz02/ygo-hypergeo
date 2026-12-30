@@ -1,5 +1,5 @@
 const CACHE_NAME = 'ygo-hypergeo-shell-v3';
-const APP_SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
+const APP_SHELL = ['/', '/index.html', '/favicon.svg', '/icon-192.png', '/manifest.webmanifest'];
 const MAX_CACHED_ASSETS = 60;
 
 async function trimAssetCache(cache) {

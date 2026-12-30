@@ -162,7 +162,15 @@ export const App: React.FC = () => {
           >
             YGOPRODeck API
           </a>{' '}
-          · {t.footerDisclaimer}
+          · {t.footerDisclaimer} ·{' '}
+          <a
+            href="https://github.com/Luan-Diniz02/ygo-hypergeo/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-zinc-400 underline decoration-zinc-700 hover:text-amber-300 transition-colors"
+          >
+            {locale === 'en' ? 'Feedback / Report bug' : 'Feedback / Reportar bug'}
+          </a>
         </footer>
       )}
 
