@@ -5,6 +5,7 @@
 ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+[![Licença MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square)](LICENSE)
 
 > **Demo ao vivo:** https://ygo-hypergeo.vercel.app/
 
@@ -94,3 +95,9 @@ A aplicação ficará disponível em `http://localhost:5173`.
 | `npm run build` | Executa a checagem de tipos TypeScript e gera o bundle de produção |
 | `npm run preview` | Serve localmente o build de produção gerado em `dist/` |
 | `npm test` | Executa a suíte de testes unitários com Vitest |
+
+## Licença
+
+Distribuído sob a licença **MIT**. Veja [LICENSE](LICENSE) para mais detalhes.
+
+> Yu-Gi-Oh! e todas as marcas, imagens e dados de cartas associados pertencem aos seus respectivos detentores de direitos (Konami / Studio Dice / Shueisha / TV Tokyo) e são consumidos via [YGOPRODeck API](https://ygoprodeck.com/api-guide/).
