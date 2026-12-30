@@ -7,11 +7,36 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'zustand'],
-          'vendor-charts': ['recharts'],
-          'vendor-db': ['dexie'],
-          'vendor-icons': ['lucide-react'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('/scheduler/') ||
+            id.includes('/zustand/') ||
+            id.includes('\\react\\') ||
+            id.includes('\\react-dom\\') ||
+            id.includes('\\scheduler\\') ||
+            id.includes('\\zustand\\')
+          ) {
+            return 'vendor-react';
+          }
+          if (
+            id.includes('/recharts/') ||
+            id.includes('/d3-') ||
+            id.includes('/victory-vendor/') ||
+            id.includes('\\recharts\\') ||
+            id.includes('\\d3-') ||
+            id.includes('\\victory-vendor\\')
+          ) {
+            return 'vendor-charts';
+          }
+          if (id.includes('/dexie/') || id.includes('\\dexie\\')) {
+            return 'vendor-db';
+          }
+          if (id.includes('/lucide-react/') || id.includes('\\lucide-react\\')) {
+            return 'vendor-icons';
+          }
         },
       },
     },
