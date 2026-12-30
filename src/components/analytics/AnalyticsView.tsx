@@ -224,10 +224,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenSidePlans}
-                className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-400/10 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-400/20 hover:border-sky-400/45 transition-colors"
+                title={t.sidePlansBtn}
+                aria-label={t.sidePlansBtn}
+                className={`flex items-center justify-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-400/10 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-400/20 hover:border-sky-400/45 transition-colors ${
+                  sidePlans.length > 0 ? 'px-2' : 'flex-1 sm:flex-none px-2.5'
+                }`}
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" />
-                <span>{t.sidePlansBtn}</span>
+                {sidePlans.length === 0 && <span>{t.sidePlansBtn}</span>}
               </button>
               <button
                 type="button"
@@ -408,10 +412,16 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
       {/* Main 2-Column Analytics Workspace (full-width on tablets, sticky sidebar on desktop) */}
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] items-start gap-4">
-        <CategorySidebar onOpenCategoryManager={onOpenCategoryManager} />
+        <CategorySidebar
+          onOpenCategoryManager={onOpenCategoryManager}
+          metricTab={metricTab}
+          onMetricTabChange={setMetricTab}
+          showProgressBars={!effectiveCompareMode}
+        />
 
         <div className="space-y-4">
-          {/* Opening Probability Panel */}
+          {/* Opening Probability Comparison Panel (shown only when Comparing A vs B or Post-Side) */}
+          {effectiveCompareMode && (
           <div className="rounded-xl surface-panel p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-300">
@@ -552,6 +562,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               })}
             </div>
           </div>
+          )}
 
           {activeCategory && activeStatsA && (
             <>

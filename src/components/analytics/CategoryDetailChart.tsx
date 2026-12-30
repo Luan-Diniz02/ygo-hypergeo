@@ -144,42 +144,42 @@ export const CategoryDetailChart: React.FC<CategoryDetailChartProps> = ({
         </div>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="rounded-lg surface-recessed p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 mb-1">
-            {isEn ? `At least ${statsA.target}+` : `Pelo menos ${statsA.target}+`}
-          </div>
-          <div className="font-mono-num text-2xl font-extrabold text-emerald-400 leading-tight">
+      {/* Compact Single-Row KPI Strip */}
+      <div className="mb-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="flex items-center justify-between gap-2 rounded-lg surface-recessed px-2.5 py-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 whitespace-nowrap">
+            {isEn ? `≥${statsA.target} copies` : `≥${statsA.target} cópias`}
+          </span>
+          <span className="font-mono-num text-sm font-extrabold text-emerald-400">
             {(statsA.atLeastTarget * 100).toFixed(1)}%
-          </div>
+          </span>
         </div>
 
-        <div className="rounded-lg surface-recessed p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 mb-1">
-            {isEn ? `Exactly ${statsA.target}` : `Exatamente ${statsA.target}`}
-          </div>
-          <div className="font-mono-num text-2xl font-extrabold text-amber-400 leading-tight">
+        <div className="flex items-center justify-between gap-2 rounded-lg surface-recessed px-2.5 py-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 whitespace-nowrap">
+            {isEn ? `=${statsA.target} exact` : `=${statsA.target} exato`}
+          </span>
+          <span className="font-mono-num text-sm font-extrabold text-amber-400">
             {(statsA.exactTarget * 100).toFixed(1)}%
-          </div>
+          </span>
         </div>
 
-        <div className="rounded-lg surface-recessed p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 mb-1">
-            {isEn ? `At most ≤${statsA.target}` : `No máximo ≤${statsA.target}`}
-          </div>
-          <div className="font-mono-num text-2xl font-extrabold text-sky-400 leading-tight">
+        <div className="flex items-center justify-between gap-2 rounded-lg surface-recessed px-2.5 py-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 whitespace-nowrap">
+            {isEn ? `≤${statsA.target} max` : `≤${statsA.target} máx.`}
+          </span>
+          <span className="font-mono-num text-sm font-extrabold text-sky-400">
             {(statsA.atMostTarget * 100).toFixed(1)}%
-          </div>
+          </span>
         </div>
 
-        <div className="rounded-lg surface-recessed p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 mb-1">
-            {isEn ? 'Zero (0 copies)' : 'Zero (0 cópias)'}
-          </div>
-          <div className="font-mono-num text-2xl font-extrabold text-rose-400 leading-tight">
+        <div className="flex items-center justify-between gap-2 rounded-lg surface-recessed px-2.5 py-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400 whitespace-nowrap">
+            {isEn ? '0 copies' : '0 cópias'}
+          </span>
+          <span className="font-mono-num text-sm font-extrabold text-rose-400">
             {(statsA.zero * 100).toFixed(1)}%
-          </div>
+          </span>
         </div>
       </div>
 

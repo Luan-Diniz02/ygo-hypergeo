@@ -82,19 +82,8 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
 
   return (
     <div className="mx-auto max-w-6xl p-2.5 sm:p-4 space-y-3 sm:space-y-4">
-      {/* Controls Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl surface-panel p-3 sm:p-4">
-        <div>
-          <h2 className="text-base font-bold text-zinc-100">
-            {locale === 'en' ? 'Test Hand' : 'Testar Mão'} — {deckA.name}
-          </h2>
-          <p className="text-xs text-zinc-400">
-            {locale === 'en'
-              ? `Draw real hands from your Main Deck (${mainTotal} cards) and check which categories and scenarios hit.`
-              : `Compre mãos do Main Deck (${mainTotal} cartas) e veja quais categorias e cenários abriram.`}
-          </p>
-        </div>
-
+      {/* Compact Single-Row Controls Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl surface-panel px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           {sidePlans.length > 0 && (
             <select
@@ -151,7 +140,9 @@ export const TestHandView: React.FC<TestHandViewProps> = ({ onOpenSidePlans }) =
               {isEn ? 'Going 2nd' : 'Indo 2º'}
             </button>
           </div>
+        </div>
 
+        <div className="flex items-center gap-2">
           <button
             onClick={handleNewHand}
             disabled={mainTotal === 0}

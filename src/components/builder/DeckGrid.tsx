@@ -56,7 +56,6 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
     removeCardAtIndex,
     reorderSlotInSection,
     moveSlotBetweenSections,
-    renameDeck,
     setDeckBanlist,
     sortActiveDeck,
     shuffleActiveDeck,
@@ -128,11 +127,6 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
   }, []);
 
   const deckA = decks.find((d) => d.id === activeDeckAId);
-  const [nameDraft, setNameDraft] = useState(deckA?.name ?? '');
-
-  useEffect(() => {
-    setNameDraft(deckA?.name ?? '');
-  }, [deckA?.id, deckA?.name]);
 
   const validation = useMemo(
     () => (deckA ? validateDeckBanlist(deckA, cardCache) : { valid: true, issues: [], violatingCardIds: new Set<number>() }),
@@ -479,28 +473,8 @@ export const DeckGrid: React.FC<DeckGridProps> = ({
       {/* Ultra-Compact Unified Toolbar (1 line on wide desktop, wraps gracefully on smaller screens) */}
       <div className="rounded-xl surface-panel px-2 py-1.5 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-          {/* Deck Name + Banlist + Quick Actions */}
+          {/* Banlist + Quick Actions */}
           <div className="flex items-center gap-1.5 min-w-0">
-            <input
-              type="text"
-              aria-label="Nome do Deck"
-              value={nameDraft}
-              onChange={(e) => {
-                const v = e.target.value;
-                setNameDraft(v);
-                if (v.trim()) renameDeck(deckA.id, v);
-              }}
-              onBlur={() => {
-                const cleaned = nameDraft.trim();
-                if (cleaned) {
-                  setNameDraft(cleaned);
-                  renameDeck(deckA.id, cleaned);
-                } else {
-                  setNameDraft(deckA.name);
-                }
-              }}
-              className="hidden sm:block w-32 sm:w-40 rounded-md border border-white/[0.09] bg-[#0A0B0E] px-2 py-0.5 text-xs font-bold text-zinc-100 focus:border-amber-500/60 focus:outline-none transition-colors"
-            />
             <select
               aria-label="Banlist do Deck"
               value={deckA.banlist}
