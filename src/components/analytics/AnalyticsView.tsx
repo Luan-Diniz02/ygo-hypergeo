@@ -16,6 +16,7 @@ import { ImpactVerdictPanel } from './ImpactVerdictPanel';
 import { MarginalReturnChart } from './MarginalReturnChart';
 import { HoptDuplicatesPanel } from './HoptDuplicatesPanel';
 import { MatchupMatrixPanel } from './MatchupMatrixPanel';
+import { NumericInput } from '../shared/NumericInput';
 
 type MetricTab = 'atLeastTarget' | 'atLeastOne' | 'exactOne' | 'atLeastTwo' | 'zero';
 
@@ -280,13 +281,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               >
                 {locale === 'en' ? 'Going 2nd' : 'Indo 2º'}
               </button>
-              <input
-                type="number"
+              <NumericInput
                 min={1}
                 max={20}
-                aria-label="Tamanho customizado da mão"
+                fallback={5}
+                ariaLabel="Tamanho customizado da mão"
                 value={handSize}
-                onChange={(e) => setHandSize(Number(e.target.value) || 5)}
+                onChange={setHandSize}
                 className="font-mono-num w-11 border-l border-white/[0.08] bg-transparent px-1.5 py-1 text-center text-xs font-bold text-zinc-100 focus:outline-none"
               />
             </div>

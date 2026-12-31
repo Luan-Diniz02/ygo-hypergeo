@@ -11,6 +11,7 @@ import {
 } from '../../types/ygo';
 import { calculateCombinedScenario } from '../../engine/hypergeometric';
 import { HelpTooltipButton } from '../shared/HelpTooltipButton';
+import { NumericInput } from '../shared/NumericInput';
 
 function makeUid(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -483,20 +484,14 @@ export const CombinedScenariosPanel: React.FC = () => {
                       </select>
 
                       {!(cond.operator === '=' && cond.count === 0) && (
-                        <input
-                          type="number"
+                        <NumericInput
                           min={0}
                           max={handSize}
+                          fallback={1}
+                          ariaLabel={isEn ? 'Target count' : 'Quantidade alvo'}
                           value={cond.count}
-                          onChange={(e) =>
-                            updateCond(clause.id, cond.id, {
-                              count: Math.min(
-                                handSize,
-                                Math.max(0, Math.floor(Number(e.target.value) || 0))
-                              ),
-                            })
-                          }
-                          className="font-mono-num w-14 rounded border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
+                          onChange={(count) => updateCond(clause.id, cond.id, { count })}
+                          className="font-mono-num w-12 rounded border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
                         />
                       )}
 

@@ -9,6 +9,7 @@ import {
   getEffectiveDeckSize,
 } from '../../engine/deckMetrics';
 import { CATEGORY_PRESET_COLORS } from '../../services/sampleDecks';
+import { CompactStepper, NumericInput } from '../shared/NumericInput';
 
 export { getCategoryEffectiveCount, getCategoryRealCount, getEffectiveDeckSize };
 
@@ -327,7 +328,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
 
                   return (
                     <div
-                      className="flex items-center gap-2"
+                      className="flex items-center gap-1.5 min-w-0"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <input
@@ -341,44 +342,34 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
                             whatIfCount: val === realK ? null : val,
                           });
                         }}
-                        className="flex-1 h-2 cursor-pointer"
+                        className="min-w-0 flex-1 h-2 cursor-pointer"
                       />
 
-                      <div className="flex items-center gap-1 text-[11px] text-zinc-400">
+                      <div className="flex items-center gap-1 text-[11px] text-zinc-400 shrink-0">
                         <span>K:</span>
-                        <input
-                          type="number"
+                        <NumericInput
                           min={0}
                           max={maxAllowedK}
-                          aria-label={`Cópias em ${cat.name}`}
+                          fallback={0}
+                          ariaLabel={`Cópias em ${cat.name}`}
                           value={effectiveK}
-                          onChange={(e) => {
-                            const val = Math.min(
-                              maxAllowedK,
-                              Math.max(0, Number(e.target.value) || 0)
-                            );
+                          onChange={(val) =>
                             updateCategory(cat.id, {
                               whatIfCount: val === realK ? null : val,
-                            });
-                          }}
-                          className="font-mono-num w-11 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
+                            })
+                          }
+                          className="font-mono-num w-9 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"
                         />
                       </div>
 
-                      <div className="flex items-center gap-1 text-[11px] text-zinc-400">
+                      <div className="flex items-center gap-1 text-[11px] text-zinc-400 shrink-0">
                         <span>k≥</span>
-                        <input
-                          type="number"
+                        <CompactStepper
                           min={1}
                           max={handSize}
-                          aria-label={`Alvo mínimo de ${cat.name}`}
+                          ariaLabel={`Alvo mínimo de ${cat.name}`}
                           value={cat.target}
-                          onChange={(e) =>
-                            updateCategory(cat.id, {
-                              target: Math.max(1, Math.min(handSize, Number(e.target.value) || 1)),
-                            })
-                          }
-                          className="font-mono-num w-10 rounded border border-white/[0.10] bg-[#0A0B0E] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500/60 focus:outline-none"
+                          onChange={(target) => updateCategory(cat.id, { target })}
                         />
                       </div>
                     </div>
