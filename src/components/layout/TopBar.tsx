@@ -1,5 +1,5 @@
 import React from 'react';
-import { BarChart3, Layers, Share2, Shuffle } from 'lucide-react';
+import { BarChart3, HelpCircle, Layers, Share2, Shuffle } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { ActiveTab } from '../../types/ygo';
 import { DeckManagerPopover } from './DeckManagerPopover';
@@ -8,9 +8,10 @@ import { useT } from '../../i18n/translations';
 
 interface TopBarProps {
   onOpenYdkeModal: () => void;
+  onOpenQuickGuide: () => void;
 }
 
-export const TopBar: React.FC<TopBarProps> = ({ onOpenYdkeModal }) => {
+export const TopBar: React.FC<TopBarProps> = ({ onOpenYdkeModal, onOpenQuickGuide }) => {
   const activeTab = useDeckStore((s) => s.activeTab);
   const setActiveTab = useDeckStore((s) => s.setActiveTab);
   const locale = useDeckStore((s) => s.locale);
@@ -61,8 +62,18 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenYdkeModal }) => {
             </nav>
           </div>
 
-          {/* Right: Locale Toggle + Deck Manager + Share */}
+          {/* Right: Quick Guide + Locale Toggle + Deck Manager + Share */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenQuickGuide}
+              title={locale === 'en' ? 'Quick Guide' : 'Guia Rápido'}
+              aria-label={locale === 'en' ? 'Quick Guide' : 'Guia Rápido'}
+              className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-md border border-white/[0.08] bg-[#0A0B0E] text-zinc-400 hover:border-amber-500/40 hover:text-amber-300 transition-colors"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+            </button>
+
             <div
               role="group"
               aria-label="Idioma / Language"

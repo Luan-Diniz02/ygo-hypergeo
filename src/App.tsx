@@ -6,6 +6,7 @@ import { DeckBuilderView } from './components/builder/DeckBuilderView';
 import { YdkeModal } from './components/modals/YdkeModal';
 import { CategoryManagerModal } from './components/modals/CategoryManagerModal';
 import { SidePlanModal } from './components/modals/SidePlanModal';
+import { QuickGuideModal } from './components/modals/QuickGuideModal';
 import { ToastContainer } from './components/shared/ToastContainer';
 import { decodeSharePayload, extractShareTokenFromHash } from './engine/shareLink';
 import { useT } from './i18n/translations';
@@ -44,6 +45,7 @@ export const App: React.FC = () => {
   const [ydkeModalOpen, setYdkeModalOpen] = useState(false);
   const [catManagerOpen, setCatManagerOpen] = useState(false);
   const [sidePlanModalOpen, setSidePlanModalOpen] = useState(false);
+  const [quickGuideOpen, setQuickGuideOpen] = useState(false);
 
   useEffect(() => {
     initStore();
@@ -93,6 +95,7 @@ export const App: React.FC = () => {
         setYdkeModalOpen(false);
         setCatManagerOpen(false);
         setSidePlanModalOpen(false);
+        setQuickGuideOpen(false);
         setActiveBrushCategoryId(null);
         setPinnedCardId(null);
         return;
@@ -127,7 +130,10 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
-      <TopBar onOpenYdkeModal={() => setYdkeModalOpen(true)} />
+      <TopBar
+        onOpenYdkeModal={() => setYdkeModalOpen(true)}
+        onOpenQuickGuide={() => setQuickGuideOpen(true)}
+      />
 
       <main className="flex-1 pb-14 md:pb-0">
         {activeTab === 'builder' && (
@@ -182,6 +188,9 @@ export const App: React.FC = () => {
       )}
       {sidePlanModalOpen && (
         <SidePlanModal open={sidePlanModalOpen} onClose={() => setSidePlanModalOpen(false)} />
+      )}
+      {quickGuideOpen && (
+        <QuickGuideModal open={quickGuideOpen} onClose={() => setQuickGuideOpen(false)} />
       )}
       <ToastContainer />
     </div>
