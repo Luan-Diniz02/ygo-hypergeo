@@ -40,7 +40,7 @@ export const STAPLE_RULES: Record<number, StapleTagRule[]> = {
   73642296: [{ categoryName: 'Handtraps', scope: 'both' }], // Ghost Belle & Haunted Mansion
   52038441: [{ categoryName: 'Handtraps', scope: 'both' }], // Ghost Mourner & Moonlit Chill
   24508238: [{ categoryName: 'Handtraps', scope: 'both' }], // D.D. Crow
-  97077563: [{ categoryName: 'Handtraps', scope: 'both' }], // Skull Meister
+  67750322: [{ categoryName: 'Handtraps', scope: 'both' }], // Skull Meister
   33854624: [{ categoryName: 'Handtraps', scope: 'both' }], // Bystial Magnamhut
   6637331: [{ categoryName: 'Handtraps', scope: 'both' }], // Bystial Druiswurm
   60242223: [{ categoryName: 'Handtraps', scope: 'both' }], // Bystial Saronir
@@ -50,6 +50,7 @@ export const STAPLE_RULES: Record<number, StapleTagRule[]> = {
   40366667: [{ categoryName: 'Handtraps', scope: 'both' }], // Dominus Impulse
   97045737: [{ categoryName: 'Handtraps', scope: 'both' }], // Dominus Purge
   42091632: [{ categoryName: 'Handtraps', scope: 'both' }], // Dominus Spiral
+  6325660: [{ categoryName: 'Handtraps', scope: 'both' }], // Dominus Spark
   23434538: [{ categoryName: 'Handtraps', scope: 'both' }], // Maxx "C"
   38814750: [{ categoryName: 'Handtraps', scope: 'both' }], // PSY-Framegear Gamma
   74203495: [{ categoryName: 'Handtraps', scope: 'both' }], // PSY-Framegear Delta
@@ -87,6 +88,11 @@ export const STAPLE_RULES: Record<number, StapleTagRule[]> = {
   64664373: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Metaltronus
   8267140: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Cosmic Cyclone
   43898403: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Twin Twisters
+  14883228: [
+    { categoryName: 'Handtraps', scope: 'both' },
+    { categoryName: 'Boardbreakers', scope: 'second' },
+  ], // Typhoon
+  2729965: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Hey, Space Trunade!
   12580477: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Raigeki
   53129443: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Dark Hole
   35480699: [{ categoryName: 'Boardbreakers', scope: 'both' }], // Book of Eclipse

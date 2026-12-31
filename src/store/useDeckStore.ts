@@ -255,15 +255,20 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
           });
           storedDecks = rawStored.map((r) => normalizeDeckList(r));
 
-          const legacyIds = new Set(['deck-dragunity-40', 'deck-dragunity-44']);
+          const legacyIds = new Set([
+            'deck-dragunity-40',
+            'deck-dragunity-44',
+            'deck-mathmech-ignister',
+            'deck-mathmech-firewall',
+          ]);
           const hasLegacy = storedDecks.some((d) => legacyIds.has(d.id));
           const hasNewSamples = storedDecks.some(
-            (d) => d.id === 'deck-mathmech-ignister' || d.id === 'deck-mathmech-firewall'
+            (d) => d.id === 'deck-angelechy-40' || d.id === 'deck-angelechy-toon-44'
           );
 
           if (hasLegacy && !hasNewSamples) {
             const customDecks = storedDecks.filter((d) => !legacyIds.has(d.id));
-            await db.decks.bulkDelete(['deck-dragunity-40', 'deck-dragunity-44']);
+            await db.decks.bulkDelete(Array.from(legacyIds));
             storedDecks = [...freshSamples, ...customDecks];
             await db.decks.bulkPut(storedDecks);
           } else if (needsMigration) {
