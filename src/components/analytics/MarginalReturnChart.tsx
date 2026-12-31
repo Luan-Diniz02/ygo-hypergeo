@@ -82,7 +82,6 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0].payload;
   const dotColor = getZoneColor(pt.zone, isNegative);
-  const textColor = getZoneTextColor(pt.zone, isNegative);
 
   return (
     <div className="rounded-lg border border-white/15 bg-[#0B0C10]/95 px-3 py-2.5 shadow-2xl backdrop-blur-md text-xs space-y-1.5 min-w-[205px]">
@@ -123,13 +122,13 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
             <span className="text-slate-300">
               {isEn ? 'Gain from this copy' : 'Ganho desta cópia'}
             </span>
-            <span className="font-mono-num font-bold" style={{ color: textColor }}>
+            <span className="font-mono-num font-bold text-emerald-300">
               +{pt.marginalGainPct.toFixed(2)}%
             </span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-slate-300">
-              {isEn ? `Excess (≥${target + 1})` : `Excesso (≥${target + 1})`}
+              {isEn ? `Multiples (≥${target + 1})` : `Múltiplas (≥${target + 1})`}
             </span>
             <span className="font-mono-num font-bold text-slate-200">
               {pt.excessRiskPct.toFixed(1)}%
@@ -138,15 +137,17 @@ const MarginalTooltip: React.FC<CustomTooltipProps> = ({
         </>
       )}
 
-      <div className="border-t border-white/[0.10] pt-1 flex items-center gap-1.5">
-        <span
-          className="h-2 w-2 rounded-full shrink-0"
-          style={{ backgroundColor: dotColor }}
-        />
-        <span className="font-semibold text-zinc-100">
-          {getZoneLabel(pt.zone, isNegative, isEn)}
-        </span>
-      </div>
+      {isNegative && (
+        <div className="border-t border-white/[0.10] pt-1 flex items-center gap-1.5">
+          <span
+            className="h-2 w-2 rounded-full shrink-0"
+            style={{ backgroundColor: dotColor }}
+          />
+          <span className="font-semibold text-zinc-100">
+            {getZoneLabel(pt.zone, isNegative, isEn)}
+          </span>
+        </div>
+      )}
     </div>
   );
 };
@@ -190,6 +191,15 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
     ...pt,
     xLabel: pt.isCurrent ? `${pt.kValue}*` : `${pt.kValue}`,
   }));
+
+  const prevPoint = analysis.points.find((pt) => pt.deltaK === -1) ?? null;
+  const nextPoint = analysis.points.find((pt) => pt.deltaK === 1) ?? null;
+  const gainNextPct = nextPoint
+    ? nextPoint.probTargetPct - analysis.currentPoint.probTargetPct
+    : null;
+  const dropPrevPct = prevPoint
+    ? prevPoint.probTargetPct - analysis.currentPoint.probTargetPct
+    : null;
 
   if (deckSize === 0) {
     return (
@@ -271,25 +281,25 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
                   ]
                 : [
                     {
-                      label: isEn ? 'Below Ideal' : 'Abaixo do Ideal',
+                      label: isEn ? 'Bars (≥ k)' : 'Barras (≥ k)',
                       text: isEn
-                        ? 'Each new copy brings a large consistency boost.'
-                        : 'Cada cópia nova traz alto ganho de consistência.',
-                      accent: 'indigo',
-                    },
-                    {
-                      label: 'Ideal',
-                      text: isEn
-                        ? 'Best balance between opening the card and avoiding dead extras.'
-                        : 'Melhor equilíbrio entre abrir a carta e evitar cópias sobrando.',
+                        ? 'Probability of opening your target for each copy count (current count highlighted with *).'
+                        : 'Probabilidade de abrir seu alvo para cada quantidade de cópias (atual destacado com *).',
                       accent: 'emerald',
                     },
                     {
-                      label: isEn ? 'Redundancy' : 'Redundância',
+                      label: isEn ? '+1 / -1 Copy' : '+1 / -1 Cópia',
                       text: isEn
-                        ? 'Extra copies add little value and raise excess risk (≥ k+1).'
-                        : 'Novas cópias trazem pouco ganho e aumentam o risco de excesso (≥ k+1).',
-                      accent: 'rose',
+                        ? 'Shows the exact consistency gain or drop of adding or cutting 1 copy.'
+                        : 'Mostra o ganho ou queda exata de consistência ao adicionar ou cortar 1 cópia.',
+                      accent: 'amber',
+                    },
+                    {
+                      label: isEn ? 'Multiples (≥ k+1)' : 'Múltiplas (≥ k+1)',
+                      text: isEn
+                        ? 'Dashed line showing the chance of opening extra copies beyond your target.'
+                        : 'Linha tracejada indicando a chance de abrir cópias extras além do alvo.',
+                      accent: 'sky',
                     },
                   ]
             }
@@ -298,93 +308,109 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
       </div>
 
       {/* 3 Slim Decision Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div className="rounded-lg surface-recessed p-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
-            {isNegative
-              ? isEn
-                ? `Current Risk (${analysis.currentK})`
-                : `Risco Atual (${analysis.currentK})`
-              : isEn
-                ? `Current (${analysis.currentK})`
-                : `Atual (${analysis.currentK})`}
-          </div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span
-              className="font-mono-num text-sm font-extrabold"
-              style={{ color: getZoneTextColor(analysis.currentPoint.zone, isNegative) }}
-            >
-              {getZoneLabel(analysis.currentPoint.zone, isNegative, isEn)}
-            </span>
-            <span className="font-mono-num text-xs text-zinc-200">
-              {isNegative
-                ? `${analysis.currentPoint.probTargetPct.toFixed(1)}%`
-                : `+${analysis.currentPoint.marginalGainPct.toFixed(1)}%/${isEn ? 'card' : 'carta'}`}
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-lg surface-recessed p-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
-            {isNegative
-              ? isEn
-                ? 'Safe Limit'
-                : 'Limite Seguro'
-              : isEn
-                ? 'Ideal Range'
-                : 'Faixa Ideal'}
-          </div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span className="font-mono-num text-sm font-extrabold text-emerald-400">
-              {isNegative
-                ? isEn
-                  ? `up to ${analysis.sweetSpotK} copies`
-                  : `até ${analysis.sweetSpotK} cópias`
-                : analysis.idealRange
-                  ? isEn
-                    ? `${analysis.idealRange[0]} to ${analysis.idealRange[1]} copies`
-                    : `${analysis.idealRange[0]} a ${analysis.idealRange[1]} cópias`
-                  : isEn
-                    ? `up to ${analysis.sweetSpotK} copies`
-                    : `até ${analysis.sweetSpotK} cópias`}
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-lg surface-recessed p-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
-            {isNegative
-              ? isEn
-                ? 'Clean Hands (0 Bricks)'
-                : 'Mãos Limpas (0 Bricks)'
-              : isEn
-                ? `Excess (≥${analysis.target + 1})`
-                : `Excesso (≥${analysis.target + 1})`}
-          </div>
-          <div className="mt-1 flex items-baseline justify-between">
-            <span
-              className={`font-mono-num text-sm font-extrabold ${
-                isNegative ? 'text-emerald-400' : 'text-zinc-100'
-              }`}
-            >
-              {isNegative
-                ? `${(100 - analysis.currentPoint.probTargetPct).toFixed(1)}%`
-                : `${analysis.currentPoint.excessRiskPct.toFixed(1)}%`}
-            </span>
-            {analysis.redundancyStartK !== null && (
-              <span className="text-[11px] text-zinc-400">
-                {isNegative
-                  ? isEn
-                    ? `High risk at ${analysis.redundancyStartK}+`
-                    : `Alto risco em ${analysis.redundancyStartK}+`
-                  : isEn
-                    ? `Redundant at ${analysis.redundancyStartK}+`
-                    : `Redundante em ${analysis.redundancyStartK}+`}
+      {isNegative ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="rounded-lg surface-recessed p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
+              {isEn ? `Current Risk (${analysis.currentK})` : `Risco Atual (${analysis.currentK})`}
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span
+                className="font-mono-num text-sm font-extrabold"
+                style={{ color: getZoneTextColor(analysis.currentPoint.zone, true) }}
+              >
+                {getZoneLabel(analysis.currentPoint.zone, true, isEn)}
               </span>
-            )}
+              <span className="font-mono-num text-xs text-zinc-200">
+                {analysis.currentPoint.probTargetPct.toFixed(1)}%
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-lg surface-recessed p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
+              {isEn ? 'Safe Limit' : 'Limite Seguro'}
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="font-mono-num text-sm font-extrabold text-emerald-400">
+                {isEn ? `up to ${analysis.sweetSpotK} copies` : `até ${analysis.sweetSpotK} cópias`}
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-lg surface-recessed p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
+              {isEn ? 'Clean Hands (0 Bricks)' : 'Mãos Limpas (0 Bricks)'}
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="font-mono-num text-sm font-extrabold text-emerald-400">
+                {(100 - analysis.currentPoint.probTargetPct).toFixed(1)}%
+              </span>
+              {analysis.redundancyStartK !== null && (
+                <span className="text-[11px] text-zinc-400">
+                  {isEn
+                    ? `High risk at ${analysis.redundancyStartK}+`
+                    : `Alto risco em ${analysis.redundancyStartK}+`}
+                </span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="rounded-lg surface-recessed p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
+              {isEn
+                ? `Add +1 copy (${analysis.currentK} → ${analysis.currentK + 1})`
+                : `+1 cópia (${analysis.currentK} → ${analysis.currentK + 1})`}
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="font-mono-num text-sm font-extrabold text-emerald-400">
+                {gainNextPct !== null ? `+${gainNextPct.toFixed(1)}%` : '—'}
+              </span>
+              {nextPoint && (
+                <span className="font-mono-num text-xs text-zinc-300">
+                  → {nextPoint.probTargetPct.toFixed(1)}%
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-lg surface-recessed p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
+              {isEn
+                ? `Cut -1 copy (${analysis.currentK} → ${Math.max(0, analysis.currentK - 1)})`
+                : `-1 cópia (${analysis.currentK} → ${Math.max(0, analysis.currentK - 1)})`}
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="font-mono-num text-sm font-extrabold text-amber-300">
+                {dropPrevPct !== null ? `${dropPrevPct.toFixed(1)}%` : '—'}
+              </span>
+              {prevPoint && (
+                <span className="font-mono-num text-xs text-zinc-300">
+                  → {prevPoint.probTargetPct.toFixed(1)}%
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-lg surface-recessed p-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-400">
+              {isEn ? `Multiples (≥${analysis.target + 1})` : `Múltiplas (≥${analysis.target + 1})`}
+            </div>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="font-mono-num text-sm font-extrabold text-zinc-100">
+                {analysis.currentPoint.excessRiskPct.toFixed(1)}%
+              </span>
+              <span className="font-mono-num text-[11px] text-zinc-400">
+                {isEn
+                  ? `Current (${analysis.currentK}): ${analysis.currentPoint.probTargetPct.toFixed(1)}%`
+                  : `Atual (${analysis.currentK}): ${analysis.currentPoint.probTargetPct.toFixed(1)}%`}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Slim Legend */}
       <div className="flex flex-wrap items-center gap-4 text-[11px] text-zinc-400">
@@ -406,20 +432,17 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
         ) : (
           <>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-indigo-500" />
-              {isEn ? 'Below Ideal' : 'Abaixo do Ideal'}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Ideal
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-rose-500" />
-              {isEn ? 'Redundancy' : 'Redundância'}
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: category.color }}
+              />
+              {isEn
+                ? `Open ≥${analysis.target} (* = current)`
+                : `Abrir ≥${analysis.target} (* = atual)`}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-0 w-4 border-t-2 border-dashed border-slate-300 inline-block" />
-              {isEn ? `Excess (≥${analysis.target + 1})` : `Excesso (≥${analysis.target + 1})`}
+              {isEn ? `Multiples (≥${analysis.target + 1})` : `Múltiplas (≥${analysis.target + 1})`}
             </span>
           </>
         )}
@@ -457,8 +480,8 @@ export const MarginalReturnChart: React.FC<MarginalReturnChartProps> = ({
               {chartData.map((pt) => (
                 <Cell
                   key={`m-${pt.kValue}`}
-                  fill={getZoneColor(pt.zone, isNegative)}
-                  fillOpacity={pt.isCurrent ? 1 : 0.55}
+                  fill={isNegative ? getZoneColor(pt.zone, true) : category.color}
+                  fillOpacity={pt.isCurrent ? 1 : 0.45}
                   stroke={pt.isCurrent ? '#F8FAFC' : 'none'}
                   strokeWidth={pt.isCurrent ? 1.5 : 0}
                 />
