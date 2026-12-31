@@ -29,7 +29,7 @@ npm run build     # tsc --noEmit && vite build
 | **Motor Matemático** | `src/engine/combinatorics.ts`, `hypergeometric.ts`, `deckMetrics.ts`, `impactAnalysis.ts`, `hoptAnalysis.ts`, `stapleTagger.ts`, `ydke.ts`, `shareLink.ts`, `banlistValidation.ts`, `simulator.ts` | Hipergeométrica simples, DP exata multi-tag por bitmask (`BigInt`, fallback Monte Carlo se >6 categorias), DP exata de duplicatas HOPT via PSCT, retorno marginal e impacto A→B, auto-tag de staples, codecs `ydke://`/`.ydk` e `#share=` comprimido, validação de banlist e simulador de mãos. |
 | **Serviços** | `src/services/db.ts`, `ygoprodeck.ts`, `sampleDecks.ts`, `src/engine/summaryCardExport.ts` | Persistência IndexedDB (Dexie), cliente YGOPRODeck v7 com throttle e allowlist de imagens, decks exemplo e exportação de resumo PNG. |
 | **Estado Global** | `src/store/useDeckStore.ts` | Store Zustand sincronizado com IndexedDB: CRUD de decks, comparação A vs B, `turnOrder`, `handSize`, categorias + escopos de turno, overrides HOPT, planos de Side (validação 1:1), cenários combinados, Drag & Drop por slot, toasts e Undo/Redo. |
-| **UI** | `src/components/{layout,shared,modals,builder,analytics,testhand}/` | TopBar 1 linha (`48px`), Bottom Nav mobile, Deck Builder 3 colunas (desktop) / abas (mobile), Análise (Individual + Comparar A vs B + What-If dinâmico + HOPT + Matriz de Matchups) e Testar Mão. |
+| **UI** | `src/components/{layout,shared,modals,builder,analytics,testhand}/` | TopBar 1 linha (`48px`) com `QuickGuideModal` sob demanda, Bottom Nav mobile, Deck Builder 3 colunas (desktop) / abas (mobile), Análise (Individual + Comparar A vs B + What-If dinâmico + HOPT + Matriz de Matchups) e Testar Mão. |
 
 ---
 
