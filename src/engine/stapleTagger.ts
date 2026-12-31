@@ -67,7 +67,7 @@ export const STAPLE_RULES: Record<number, StapleTagRule[]> = {
     { categoryName: 'Handtraps', scope: 'second' },
     { categoryName: 'Bricks', scope: 'first' },
   ], // Mulcharmy Fuwalos
-  84121193: [
+  84192580: [
     { categoryName: 'Handtraps', scope: 'second' },
     { categoryName: 'Bricks', scope: 'first' },
   ], // Mulcharmy Purulia

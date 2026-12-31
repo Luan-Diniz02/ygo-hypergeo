@@ -83,6 +83,23 @@ describe('autoTagDeckStaples', () => {
     expect(res.updatedDeck.cardCategoryScopes?.[`10000080:${bbCat!.id}`]).toBe('second');
   });
 
+  it('recognizes all three Mulcharmys (Fuwalos, Purulia, Meowls) as Handtrap 2nd / Brick 1st', () => {
+    const deck = makeDeck({
+      main: [42141493, 84192580, 87126721], // Fuwalos, Purulia, Meowls
+      side: [],
+    });
+    const res = autoTagDeckStaples(deck);
+
+    expect(res.taggedCardsCount).toBe(3);
+    for (const id of [42141493, 84192580, 87126721]) {
+      expect(res.updatedDeck.cardCategories[id]).toEqual(
+        expect.arrayContaining(['c-ht', 'c-br'])
+      );
+      expect(res.updatedDeck.cardCategoryScopes?.[`${id}:c-ht`]).toBe('second');
+      expect(res.updatedDeck.cardCategoryScopes?.[`${id}:c-br`]).toBe('first');
+    }
+  });
+
   it('auto-creates Going 1st category with first-turn scope for Solemns, Iron Thunder, and Mistaken Arrest', () => {
     const deck = makeDeck({
       main: [14558127],
