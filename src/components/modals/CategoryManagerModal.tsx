@@ -3,6 +3,7 @@ import { Plus, Tag, Trash2, X } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { CategoryPolarity, getCategoryPolarity } from '../../types/ygo';
 import { CATEGORY_PRESET_COLORS } from '../../services/sampleDecks';
+import { CompactStepper } from '../shared/NumericInput';
 
 interface CategoryManagerModalProps {
   open: boolean;
@@ -71,8 +72,8 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
         </div>
 
         {/* Create new category */}
-        <form onSubmit={handleAdd} className="mb-4 flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0A0B0E] px-2 py-1.5">
+        <form onSubmit={handleAdd} className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
+          <div className="flex items-center gap-1.5 self-start sm:self-auto shrink-0 rounded-lg border border-white/[0.08] bg-[#0A0B0E] px-2 py-1.5">
             {CATEGORY_PRESET_COLORS.slice(0, 6).map((c) => (
               <button
                 key={c}
@@ -86,26 +87,28 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
               />
             ))}
           </div>
-          <input
-            type="text"
-            maxLength={40}
-            placeholder={
-              isEn
-                ? 'e.g. Boardbreakers, Fusions...'
-                : 'Ex: Boardbreakers, Fusões...'
-            }
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            className="flex-1 rounded-lg border border-white/[0.10] bg-[#0A0B0E] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={!newName.trim()}
-            className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-40 transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {isEn ? 'Create' : 'Criar'}
-          </button>
+          <div className="flex flex-1 min-w-0 items-center gap-2">
+            <input
+              type="text"
+              maxLength={40}
+              placeholder={
+                isEn
+                  ? 'e.g. Boardbreakers, Fusions...'
+                  : 'Ex: Boardbreakers, Fusões...'
+              }
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="flex-1 min-w-0 rounded-lg border border-white/[0.10] bg-[#0A0B0E] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!newName.trim()}
+              className="flex shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-40 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {isEn ? 'Create' : 'Criar'}
+            </button>
+          </div>
         </form>
 
         {/* Editable Category List */}
@@ -124,76 +127,77 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
               return (
                 <div
                   key={cat.id}
-                  className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0D0E12] px-2.5 py-2"
+                  className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0D0E12] px-2.5 py-2"
                 >
-                  {/* Color cycle dot */}
-                  <button
-                    type="button"
-                    title="Clique para trocar a cor"
-                    onClick={() => {
-                      const idx = CATEGORY_PRESET_COLORS.indexOf(cat.color);
-                      const nextColor =
-                        CATEGORY_PRESET_COLORS[(idx + 1) % CATEGORY_PRESET_COLORS.length];
-                      updateCategory(cat.id, { color: nextColor });
-                    }}
-                    className="h-4 w-4 shrink-0 rounded-full ring-2 ring-white/15 hover:scale-110 transition-transform"
-                    style={{ backgroundColor: cat.color }}
-                  />
+                  <div className="flex flex-1 min-w-0 items-center gap-2">
+                    {/* Color cycle dot */}
+                    <button
+                      type="button"
+                      title="Clique para trocar a cor"
+                      onClick={() => {
+                        const idx = CATEGORY_PRESET_COLORS.indexOf(cat.color);
+                        const nextColor =
+                          CATEGORY_PRESET_COLORS[(idx + 1) % CATEGORY_PRESET_COLORS.length];
+                        updateCategory(cat.id, { color: nextColor });
+                      }}
+                      className="h-4 w-4 shrink-0 rounded-full ring-2 ring-white/15 hover:scale-110 transition-transform"
+                      style={{ backgroundColor: cat.color }}
+                    />
 
-                  {/* Inline editable name */}
-                  <input
-                    type="text"
-                    maxLength={40}
-                    aria-label="Nome da categoria"
-                    value={cat.name}
-                    onChange={(e) => updateCategory(cat.id, { name: e.target.value })}
-                    className="flex-1 min-w-[110px] rounded border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-zinc-100 hover:border-white/[0.12] focus:border-amber-500/60 focus:bg-[#121318] focus:outline-none"
-                  />
-
-                  {/* Semantic Polarity selector */}
-                  <select
-                    aria-label={`Polaridade de ${cat.name}`}
-                    value={getCategoryPolarity(cat)}
-                    onChange={(e) =>
-                      updateCategory(cat.id, {
-                        polarity: e.target.value as CategoryPolarity,
-                      })
-                    }
-                    className="rounded border border-white/[0.10] bg-[#15171E] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 focus:border-amber-500/60 focus:outline-none shrink-0"
-                  >
-                    <option value="positive">{isEn ? '↑ Desirable' : '↑ Desejável'}</option>
-                    <option value="negative">↓ Brick</option>
-                    <option value="neutral">{isEn ? '• Neutral' : '• Neutro'}</option>
-                  </select>
-
-                  <span className="font-mono-num text-[11px] text-zinc-300 shrink-0">
-                    {countInMain}
-                  </span>
-
-                  <div className="flex items-center gap-1 text-[11px] text-zinc-400 shrink-0">
-                    <span>k≥</span>
+                    {/* Inline editable name */}
                     <input
-                      type="number"
-                      min={1}
-                      max={10}
-                      value={cat.target}
-                      onChange={(e) =>
-                        updateCategory(cat.id, {
-                          target: Math.min(10, Math.max(1, Math.floor(Number(e.target.value) || 1))),
-                        })
-                      }
-                      className="font-mono-num w-10 rounded border border-white/[0.10] bg-[#15171E] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500/60 focus:outline-none"
+                      type="text"
+                      maxLength={40}
+                      aria-label="Nome da categoria"
+                      value={cat.name}
+                      onChange={(e) => updateCategory(cat.id, { name: e.target.value })}
+                      className="flex-1 min-w-0 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-semibold text-zinc-100 hover:border-white/[0.12] focus:border-amber-500/60 focus:bg-[#121318] focus:outline-none"
                     />
                   </div>
 
-                  <button
-                    type="button"
-                    title="Excluir categoria"
-                    onClick={() => deleteCategory(cat.id)}
-                    className="rounded p-1 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                    {/* Semantic Polarity selector */}
+                    <select
+                      aria-label={`Polaridade de ${cat.name}`}
+                      value={getCategoryPolarity(cat)}
+                      onChange={(e) =>
+                        updateCategory(cat.id, {
+                          polarity: e.target.value as CategoryPolarity,
+                        })
+                      }
+                      className="rounded border border-white/[0.10] bg-[#15171E] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 focus:border-amber-500/60 focus:outline-none shrink-0"
+                    >
+                      <option value="positive">{isEn ? '↑ Desirable' : '↑ Desejável'}</option>
+                      <option value="negative">↓ Brick</option>
+                      <option value="neutral">{isEn ? '• Neutral' : '• Neutro'}</option>
+                    </select>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono-num text-[11px] text-zinc-300 shrink-0">
+                        {countInMain}
+                      </span>
+
+                      <div className="flex items-center gap-1 text-[11px] text-zinc-400 shrink-0">
+                        <span>k≥</span>
+                        <CompactStepper
+                          min={1}
+                          max={10}
+                          ariaLabel={`Alvo mínimo de ${cat.name}`}
+                          value={cat.target}
+                          onChange={(target) => updateCategory(cat.id, { target })}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        title="Excluir categoria"
+                        onClick={() => deleteCategory(cat.id)}
+                        className="rounded p-1 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               );
             })

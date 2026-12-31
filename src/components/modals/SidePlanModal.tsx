@@ -202,70 +202,75 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
         <div className="flex flex-1 min-h-0 flex-col md:flex-row overflow-hidden">
           {/* Mobile Compact Plan Switcher */}
           <div className="md:hidden shrink-0 border-b border-white/[0.08] bg-[#0D0E12] px-3 py-2 space-y-2">
-            <div className="flex items-center gap-1.5">
-              <div className="no-scrollbar flex flex-1 min-w-0 items-center gap-1.5 overflow-x-auto">
-                {plans.map((plan) => {
-                  const selected = plan.id === activePlan?.id;
-                  const planUnbalanced = plan.outIds.length !== plan.inIds.length;
-                  return (
-                    <div
-                      key={plan.id}
-                      className={`flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] transition-colors ${
-                        selected
-                          ? 'border-sky-400/45 bg-sky-400/12 text-zinc-100'
-                          : 'border-white/[0.08] bg-[#121318] text-zinc-400'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedPlanId(plan.id)}
-                        className="flex items-center gap-1.5 whitespace-nowrap"
+            {plans.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <div className="no-scrollbar flex flex-1 min-w-0 items-center gap-1.5 overflow-x-auto">
+                  {plans.map((plan) => {
+                    const selected = plan.id === activePlan?.id;
+                    const planUnbalanced = plan.outIds.length !== plan.inIds.length;
+                    return (
+                      <div
+                        key={plan.id}
+                        className={`flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] transition-colors ${
+                          selected
+                            ? 'border-sky-400/45 bg-sky-400/12 text-zinc-100'
+                            : 'border-white/[0.08] bg-[#121318] text-zinc-400'
+                        }`}
                       >
-                        <span
-                          className={`font-mono-num text-[10px] font-bold ${
-                            plan.turnOrder === 'first' ? 'text-amber-300' : 'text-sky-300'
-                          }`}
-                        >
-                          {plan.turnOrder === 'first'
-                            ? locale === 'en'
-                              ? '1st'
-                              : '1º'
-                            : locale === 'en'
-                              ? '2nd'
-                              : '2º'}
-                        </span>
-                        <span className="font-semibold max-w-[120px] truncate">{plan.name}</span>
-                        {planUnbalanced && (
-                          <AlertTriangle className="h-3 w-3 text-amber-400 shrink-0" />
-                        )}
-                      </button>
-                      {selected && (
                         <button
                           type="button"
-                          onClick={() => deleteSidePlan(plan.id)}
-                          title={t.deleteDeck}
-                          className="ml-0.5 rounded p-0.5 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                          onClick={() => setSelectedPlanId(plan.id)}
+                          className="flex items-center gap-1.5 whitespace-nowrap"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <span
+                            className={`font-mono-num text-[10px] font-bold ${
+                              plan.turnOrder === 'first' ? 'text-amber-300' : 'text-sky-300'
+                            }`}
+                          >
+                            {plan.turnOrder === 'first'
+                              ? locale === 'en'
+                                ? '1st'
+                                : '1º'
+                              : locale === 'en'
+                                ? '2nd'
+                                : '2º'}
+                          </span>
+                          <span className="font-semibold max-w-[120px] truncate">{plan.name}</span>
+                          {planUnbalanced && (
+                            <AlertTriangle className="h-3 w-3 text-amber-400 shrink-0" />
+                          )}
                         </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                        {selected && (
+                          <button
+                            type="button"
+                            onClick={() => deleteSidePlan(plan.id)}
+                            title={t.deleteDeck}
+                            className="ml-0.5 rounded p-0.5 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
 
-              <button
-                type="button"
-                onClick={() => setShowMobileNewForm((v) => !v)}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-sky-400/35 bg-sky-400/10 px-2 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-400/20 whitespace-nowrap"
-              >
-                <Plus className="h-3 w-3" />
-                {locale === 'en' ? 'New' : 'Novo'}
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMobileNewForm((v) => !v)}
+                  className="flex shrink-0 items-center gap-1 rounded-lg border border-sky-400/35 bg-sky-400/10 px-2 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-400/20 whitespace-nowrap"
+                >
+                  <Plus className="h-3 w-3" />
+                  {locale === 'en' ? 'New' : 'Novo'}
+                </button>
+              </div>
+            )}
 
             {(showMobileNewForm || plans.length === 0) && (
-              <form onSubmit={handleCreatePlan} className="space-y-1.5 pt-1 border-t border-white/[0.06]">
+              <form
+                onSubmit={handleCreatePlan}
+                className={`space-y-1.5 ${plans.length > 0 ? 'pt-1 border-t border-white/[0.06]' : ''}`}
+              >
                 <input
                   type="text"
                   maxLength={80}
