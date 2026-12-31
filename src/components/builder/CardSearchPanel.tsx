@@ -103,7 +103,11 @@ export const CardSearchPanel: React.FC = () => {
     return map;
   }, [deckA]);
   const [results, setResults] = useState<YgoCard[]>([]);
+  const [totalRows, setTotalRows] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const locale = useDeckStore((s) => s.locale);
   const isEn = locale === 'en';
   const [error, setError] = useState<string | null>(null);
@@ -134,9 +138,12 @@ export const CardSearchPanel: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const cards = await searchCardsApi(searchFilters, controller.signal);
-        setResults(cards);
-        cacheCards(cards);
+        const res = await searchCardsApi(searchFilters, controller.signal, 0);
+        setResults(res.cards);
+        setTotalRows(res.totalRows);
+        setHasMore(res.hasMore);
+        setNextOffset(res.nextOffset);
+        cacheCards(res.cards);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
           setError((err as Error).message || 'Erro ao buscar cartas.');
@@ -153,6 +160,32 @@ export const CardSearchPanel: React.FC = () => {
       controller.abort();
     };
   }, [searchFilters, cacheCards]);
+
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await searchCardsApi(searchFilters, undefined, nextOffset);
+      setResults((prev) => {
+        const seen = new Set(prev.map((c) => c.id));
+        const merged = [...prev];
+        for (const card of res.cards) {
+          if (!seen.has(card.id)) {
+            seen.add(card.id);
+            merged.push(card);
+          }
+        }
+        return merged;
+      });
+      setHasMore(res.hasMore);
+      setNextOffset(res.nextOffset);
+      cacheCards(res.cards);
+    } catch (err) {
+      setError((err as Error).message || 'Erro ao carregar mais cartas.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const subtypeOptions = useMemo(() => {
     if (searchFilters.category === 'Spell') return SPELL_SUBTYPES;
@@ -427,7 +460,12 @@ export const CardSearchPanel: React.FC = () => {
               </span>
             ) : (
               <>
-                {t.results}: <strong className="text-zinc-200">{results.length}</strong>
+                {t.results}:{' '}
+                <strong className="text-zinc-200">
+                  {hasMore && totalRows > results.length
+                    ? `${results.length} / ${totalRows}`
+                    : results.length}
+                </strong>
               </>
             )}
           </span>
@@ -547,6 +585,28 @@ export const CardSearchPanel: React.FC = () => {
             </div>
           );
         })}
+
+        {!loading && hasMore && (
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={handleLoadMore}
+            className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/[0.10] bg-[#14151B] py-2 text-xs font-semibold text-amber-300 hover:border-amber-500/40 hover:bg-amber-500/10 disabled:opacity-50 transition-colors"
+          >
+            {loadingMore ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {isEn ? 'Loading more...' : 'Carregando...'}
+              </>
+            ) : (
+              <>
+                {isEn
+                  ? `Load more (${Math.max(0, totalRows - results.length)} remaining)`
+                  : `Carregar mais (${Math.max(0, totalRows - results.length)} restantes)`}
+              </>
+            )}
+          </button>
+        )}
       </div>
     </aside>
   );

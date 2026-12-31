@@ -258,17 +258,90 @@ function sortCards(cards: YgoCard[], sort: EdoProSearchFilters['sort']): YgoCard
   return copy;
 }
 
+const MONSTER_SUBTYPE_API_TYPES: Record<string, string> = {
+  normal: 'Normal Monster,Normal Tuner Monster,Pendulum Normal Monster',
+  effect:
+    'Effect Monster,Flip Effect Monster,Flip Tuner Effect Monster,Gemini Monster,Pendulum Effect Monster,Pendulum Flip Effect Monster,Pendulum Tuner Effect Monster,Spirit Monster,Toon Monster,Tuner Monster,Union Effect Monster',
+  ritual: 'Ritual Monster,Ritual Effect Monster,Pendulum Effect Ritual Monster',
+  fusion: 'Fusion Monster,Pendulum Effect Fusion Monster',
+  synchro: 'Synchro Monster,Synchro Tuner Monster,Synchro Pendulum Effect Monster',
+  xyz: 'XYZ Monster,XYZ Pendulum Effect Monster',
+  pendulum:
+    'Pendulum Normal Monster,Pendulum Effect Monster,Pendulum Tuner Effect Monster,Pendulum Flip Effect Monster,Pendulum Effect Fusion Monster,Synchro Pendulum Effect Monster,XYZ Pendulum Effect Monster,Pendulum Effect Ritual Monster',
+  link: 'Link Monster',
+  tuner:
+    'Tuner Monster,Normal Tuner Monster,Flip Tuner Effect Monster,Pendulum Tuner Effect Monster,Synchro Tuner Monster',
+  flip: 'Flip Effect Monster,Flip Tuner Effect Monster,Pendulum Flip Effect Monster',
+  spirit: 'Spirit Monster',
+  union: 'Union Effect Monster',
+  gemini: 'Gemini Monster',
+  toon: 'Toon Monster',
+};
+
+const ALL_MONSTER_API_TYPES = [
+  'Normal Monster',
+  'Normal Tuner Monster',
+  'Effect Monster',
+  'Tuner Monster',
+  'Flip Effect Monster',
+  'Flip Tuner Effect Monster',
+  'Spirit Monster',
+  'Union Effect Monster',
+  'Gemini Monster',
+  'Toon Monster',
+  'Ritual Monster',
+  'Ritual Effect Monster',
+  'Fusion Monster',
+  'Synchro Monster',
+  'Synchro Tuner Monster',
+  'Synchro Pendulum Effect Monster',
+  'XYZ Monster',
+  'XYZ Pendulum Effect Monster',
+  'Link Monster',
+  'Pendulum Normal Monster',
+  'Pendulum Effect Monster',
+  'Pendulum Tuner Effect Monster',
+  'Pendulum Flip Effect Monster',
+  'Pendulum Effect Fusion Monster',
+  'Pendulum Effect Ritual Monster',
+].join(',');
+
+function toApiNumericParam(expr: string): string | null {
+  const s = expr.trim();
+  if (!s) return null;
+  if (/^\d+$/.test(s)) return s;
+  const opMatch = s.match(/^(>=|<=|>|<)(\d+)$/);
+  if (!opMatch) return null;
+  const opMap: Record<string, string> = {
+    '>=': 'gte',
+    '<=': 'lte',
+    '>': 'gt',
+    '<': 'lt',
+  };
+  return `${opMap[opMatch[1]]}${opMatch[2]}`;
+}
+
+export interface SearchCardsResult {
+  cards: YgoCard[];
+  totalRows: number;
+  hasMore: boolean;
+  nextOffset: number;
+}
+
+const SEARCH_PAGE_SIZE = 120;
+
 /**
  * Queries YGOPRODeck API v7 with EDOPro-style filters, caches returned cards in IndexedDB,
  * and applies exact client-side refinement (ranges, banlist limit, contextual subtypes, sorting).
  */
 export async function searchCardsApi(
   filters: EdoProSearchFilters,
-  signal?: AbortSignal
-): Promise<YgoCard[]> {
+  signal?: AbortSignal,
+  offset = 0
+): Promise<SearchCardsResult> {
   const params = new URLSearchParams();
-  params.set('num', '120');
-  params.set('offset', '0');
+  params.set('num', String(SEARCH_PAGE_SIZE));
+  params.set('offset', String(Math.max(0, offset)));
 
   const q = filters.query.trim();
   if (q) {
@@ -289,21 +362,41 @@ export async function searchCardsApi(
     params.set('type', 'Spell Card');
   } else if (filters.category === 'Trap') {
     params.set('type', 'Trap Card');
+  } else if (filters.subtype) {
+    const mapped = MONSTER_SUBTYPE_API_TYPES[filters.subtype.toLowerCase()];
+    if (mapped) {
+      params.set('type', mapped);
+    }
+  } else if (filters.category === 'Monster') {
+    params.set('type', ALL_MONSTER_API_TYPES);
   }
 
   if (filters.linkMarkers.length > 0) {
     params.set('linkmarker', filters.linkMarkers.join(','));
   }
 
-  // Exact single integer level/scale can be passed directly to API for narrower results
-  if (/^\d+$/.test(filters.levelExpr.trim()) && filters.linkMarkers.length === 0) {
-    params.set('level', filters.levelExpr.trim());
-  }
-  if (/^\d+$/.test(filters.scaleExpr.trim())) {
-    params.set('scale', filters.scaleExpr.trim());
+  if (filters.limit === '0' || filters.limit === '1' || filters.limit === '2') {
+    params.set('banlist', filters.banlist);
   }
 
-  // If no search parameters at all, show popular staples/dragunity so panel is never empty
+  // Forward exact/operator numeric filters directly to API so generic searches aren't truncated
+  const apiLevel = filters.linkMarkers.length === 0 ? toApiNumericParam(filters.levelExpr) : null;
+  if (apiLevel) {
+    params.set('level', apiLevel);
+  }
+  const apiScale = toApiNumericParam(filters.scaleExpr);
+  if (apiScale) {
+    params.set('scale', apiScale);
+  }
+  const apiAtk = toApiNumericParam(filters.atkExpr);
+  if (apiAtk) {
+    params.set('atk', apiAtk);
+  }
+  const apiDef = toApiNumericParam(filters.defExpr);
+  if (apiDef) {
+    params.set('def', apiDef);
+  }
+
   const hasAnyFilter =
     Boolean(q) ||
     Boolean(filters.category) ||
@@ -320,18 +413,32 @@ export async function searchCardsApi(
   if (!hasAnyFilter) {
     params.set('sort', 'views');
     params.set('num', '60');
+  } else if (filters.sort === 'name_asc') {
+    params.set('sort', 'name');
+  } else if (filters.sort === 'level_asc') {
+    params.set('sort', 'level');
+  } else if (filters.sort === 'atk_asc') {
+    params.set('sort', 'atk');
+  } else if (filters.sort === 'def_asc') {
+    params.set('sort', 'def');
+  } else {
+    // Popular/meta cards first for descending sorts & generic browsing
+    params.set('sort', 'views');
   }
 
   const res = await throttledFetch(`${API_BASE}?${params.toString()}`, signal);
   if (res.status === 400) {
     // YGOPRODeck returns HTTP 400 when 0 cards match the query
-    return [];
+    return { cards: [], totalRows: 0, hasMore: false, nextOffset: offset };
   }
   if (!res.ok) {
     throw new Error(`Erro na API YGOPRODeck (HTTP ${res.status}). Tente novamente em instantes.`);
   }
 
-  const json = (await res.json()) as { data?: unknown[] };
+  const json = (await res.json()) as {
+    data?: unknown[];
+    meta?: { total_rows?: number; rows_remaining?: number; current_rows?: number };
+  };
   const rawCards = (json.data ?? []).filter(
     (c): c is YgoCard =>
       typeof c === 'object' &&
@@ -349,7 +456,17 @@ export async function searchCardsApi(
   }
 
   const filtered = rawCards.filter((card) => matchesEdoProClientFilters(card, filters));
-  return sortCards(filtered, filters.sort);
+  const sorted = sortCards(filtered, filters.sort);
+  const rowsRemaining = json.meta?.rows_remaining ?? 0;
+  const totalRows = json.meta?.total_rows ?? sorted.length;
+  const pageSize = hasAnyFilter ? SEARCH_PAGE_SIZE : 60;
+
+  return {
+    cards: sorted,
+    totalRows: hasAnyFilter ? totalRows : sorted.length,
+    hasMore: hasAnyFilter && rowsRemaining > 0,
+    nextOffset: offset + pageSize,
+  };
 }
 
 const BANLIST_SYNC_KEY = 'ygo-hypergeo-banlist-sync-v1';
