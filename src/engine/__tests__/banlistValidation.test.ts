@@ -37,21 +37,29 @@ describe('validateDeckBanlist', () => {
       }),
       300: makeCard({
         id: 300,
-        name: 'Banned Card',
+        name: 'Forbidden Card',
         type: 'Trap Card',
         race: 'Normal',
-        banlist_info: { ban_tcg: 'Banned' },
+        banlist_info: { ban_tcg: 'Forbidden' },
+      }),
+      400: makeCard({
+        id: 400,
+        name: 'Semi-Limited Card',
+        type: 'Spell Card',
+        race: 'Normal',
+        banlist_info: { ban_tcg: 'Semi-Limited' },
       }),
     };
 
-    const main = [...Array(38).fill(100), 200, 300];
+    const main = [...Array(35).fill(100), 200, 300, 400, 400, 400];
     const side = [200]; // 2nd copy of Limited Card in Side!
     const res = validateDeckBanlist(makeDeck({ main, side }), cache);
 
     expect(res.valid).toBe(false);
     expect(res.violatingCardIds.has(200)).toBe(true);
     expect(res.violatingCardIds.has(300)).toBe(true);
-    expect(res.violatingCardIds.has(100)).toBe(true); // 38 copies > 3
+    expect(res.violatingCardIds.has(400)).toBe(true); // 3 copies > 2 (Semi-Limited)
+    expect(res.violatingCardIds.has(100)).toBe(true); // 35 copies > 3
   });
 
   it('passes a legal 40-card deck', () => {

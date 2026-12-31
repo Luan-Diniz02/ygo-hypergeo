@@ -1,5 +1,5 @@
 export type BanlistFormat = 'tcg' | 'ocg' | 'goat';
-export type BanlistStatus = 'Banned' | 'Limited' | 'Semi-Limited';
+export type BanlistStatus = 'Banned' | 'Forbidden' | 'Limited' | 'Semi-Limited';
 export type DeckSection = 'main' | 'extra' | 'side';
 export type ActiveTab = 'builder' | 'analytics' | 'testhand';
 
@@ -355,8 +355,9 @@ export function getCardBanLimit(card: YgoCard | undefined, format: BanlistFormat
       : format === 'ocg'
         ? card.banlist_info.ban_ocg
         : card.banlist_info.ban_goat;
-  if (status === 'Banned') return 0;
-  if (status === 'Limited') return 1;
-  if (status === 'Semi-Limited') return 2;
+  const normalized = status?.trim().toLowerCase();
+  if (normalized === 'banned' || normalized === 'forbidden') return 0;
+  if (normalized === 'limited') return 1;
+  if (normalized === 'semi-limited') return 2;
   return 3;
 }
