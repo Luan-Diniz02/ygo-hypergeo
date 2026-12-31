@@ -88,6 +88,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
           </div>
           <input
             type="text"
+            maxLength={40}
             placeholder={
               isEn
                 ? 'e.g. Boardbreakers, Fusions...'
@@ -142,6 +143,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                   {/* Inline editable name */}
                   <input
                     type="text"
+                    maxLength={40}
                     aria-label="Nome da categoria"
                     value={cat.name}
                     onChange={(e) => updateCategory(cat.id, { name: e.target.value })}
@@ -177,7 +179,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ open
                       value={cat.target}
                       onChange={(e) =>
                         updateCategory(cat.id, {
-                          target: Math.max(1, Number(e.target.value) || 1),
+                          target: Math.min(10, Math.max(1, Math.floor(Number(e.target.value) || 1))),
                         })
                       }
                       className="font-mono-num w-10 rounded border border-white/[0.10] bg-[#15171E] px-1 py-0.5 text-center text-xs font-bold text-amber-300 focus:border-amber-500/60 focus:outline-none"

@@ -268,6 +268,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
               <form onSubmit={handleCreatePlan} className="space-y-1.5 pt-1 border-t border-white/[0.06]">
                 <input
                   type="text"
+                  maxLength={80}
                   placeholder={t.sidePlanNewPlaceholder}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
@@ -381,6 +382,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
             <form onSubmit={handleCreatePlan} className="space-y-1.5 border-t border-white/[0.08] pt-2.5">
               <input
                 type="text"
+                maxLength={80}
                 placeholder={t.sidePlanNewPlaceholder}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -436,6 +438,7 @@ export const SidePlanModal: React.FC<SidePlanModalProps> = ({ open, onClose }) =
                   <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <input
                       type="text"
+                      maxLength={80}
                       value={activePlan.name}
                       onChange={(e) => updateSidePlan(activePlan.id, { name: e.target.value })}
                       className="min-w-0 flex-1 sm:flex-none sm:w-40 rounded-md border border-white/[0.10] bg-[#15171E] px-2 py-1 text-xs font-bold text-white focus:border-sky-400/60 focus:outline-none"

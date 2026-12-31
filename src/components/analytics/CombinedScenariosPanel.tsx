@@ -419,6 +419,7 @@ export const CombinedScenariosPanel: React.FC = () => {
         >
           <input
             type="text"
+            maxLength={80}
             placeholder="Nome do cenário (ex: Full Combo + Handtrap sem Brick)"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -489,7 +490,10 @@ export const CombinedScenariosPanel: React.FC = () => {
                           value={cond.count}
                           onChange={(e) =>
                             updateCond(clause.id, cond.id, {
-                              count: Math.max(0, Number(e.target.value) || 0),
+                              count: Math.min(
+                                handSize,
+                                Math.max(0, Math.floor(Number(e.target.value) || 0))
+                              ),
                             })
                           }
                           className="font-mono-num w-14 rounded border border-white/[0.10] bg-[#0A0B0E] px-2 py-1 text-center text-xs font-bold text-white focus:border-amber-500/60 focus:outline-none"

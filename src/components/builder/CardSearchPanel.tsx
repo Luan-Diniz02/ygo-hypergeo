@@ -314,9 +314,12 @@ export const CardSearchPanel: React.FC = () => {
                 </label>
                 <input
                   type="text"
+                  maxLength={12}
                   placeholder="ex: 4, <=4, 1-4"
                   value={searchFilters.levelExpr}
-                  onChange={(e) => setSearchFilters({ levelExpr: e.target.value })}
+                  onChange={(e) =>
+                    setSearchFilters({ levelExpr: e.target.value.replace(/[^0-9<>=-]/g, '') })
+                  }
                   className="font-mono-num w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
                 />
               </div>
@@ -326,9 +329,12 @@ export const CardSearchPanel: React.FC = () => {
                 </label>
                 <input
                   type="text"
+                  maxLength={12}
                   placeholder="ex: 0-13"
                   value={searchFilters.scaleExpr}
-                  onChange={(e) => setSearchFilters({ scaleExpr: e.target.value })}
+                  onChange={(e) =>
+                    setSearchFilters({ scaleExpr: e.target.value.replace(/[^0-9<>=-]/g, '') })
+                  }
                   className="font-mono-num w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
                 />
               </div>
@@ -338,9 +344,12 @@ export const CardSearchPanel: React.FC = () => {
                 </label>
                 <input
                   type="text"
+                  maxLength={12}
                   placeholder="ex: >=2000, 0"
                   value={searchFilters.atkExpr}
-                  onChange={(e) => setSearchFilters({ atkExpr: e.target.value })}
+                  onChange={(e) =>
+                    setSearchFilters({ atkExpr: e.target.value.replace(/[^0-9<>=-]/g, '') })
+                  }
                   className="font-mono-num w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
                 />
               </div>
@@ -350,9 +359,12 @@ export const CardSearchPanel: React.FC = () => {
                 </label>
                 <input
                   type="text"
+                  maxLength={12}
                   placeholder="ex: <=1500"
                   value={searchFilters.defExpr}
-                  onChange={(e) => setSearchFilters({ defExpr: e.target.value })}
+                  onChange={(e) =>
+                    setSearchFilters({ defExpr: e.target.value.replace(/[^0-9<>=-]/g, '') })
+                  }
                   className="font-mono-num w-full rounded border border-white/[0.10] bg-[#14151B] px-2 py-1 text-[11px] text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/60 focus:outline-none"
                 />
               </div>

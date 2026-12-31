@@ -113,6 +113,7 @@ export const DeckManagerPopover: React.FC = () => {
                     >
                       <input
                         type="text"
+                        maxLength={80}
                         autoFocus
                         value={editingName}
                         onChange={(e) => setEditingName(e.target.value)}
@@ -206,6 +207,7 @@ export const DeckManagerPopover: React.FC = () => {
           <form onSubmit={handleCreate} className="flex gap-1.5 border-t border-white/[0.08] pt-2.5">
             <input
               type="text"
+              maxLength={80}
               placeholder={t.newDeckPlaceholder}
               value={newDeckName}
               onChange={(e) => setNewDeckName(e.target.value)}

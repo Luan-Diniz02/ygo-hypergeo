@@ -207,6 +207,7 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
           <form onSubmit={handleCreate} className="mb-2.5 flex gap-1.5">
             <input
               type="text"
+              maxLength={40}
               autoFocus
               placeholder="Ex: Boardbreakers, Techs..."
               value={newCatName}
