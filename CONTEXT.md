@@ -48,9 +48,9 @@ npm run build     # tsc --noEmit && vite build
 4. **What-If Dinâmico (teto de 60 cartas):**
    - Alterar `whatIfCount` em qualquer categoria recalcula automaticamente o tamanho efetivo do Main Deck via `getEffectiveDeckSize` (limitado a `60` cartas) em todos os cálculos, gráficos e exportação PNG.
 5. **Semântica de Cores & Calibração Matemática:**
-   - **Verde Esmeralda (`#10B981`) sempre marca a zona alvo:**
-     - Desejáveis (`positive`): `Abaixo do Ideal` (Índigo `#6366F1`, $\Delta P \ge 3.5\%/\text{c}$) → `Ideal` (Verde `#10B981`, $1.75\% \le \Delta P < 3.5\%/\text{c}$) → `Redundância` (Rose `#F43F5E`, $\Delta P < 1.75\%/\text{c}$). Excesso (`≥ k+1`) em tracejado `#CBD5E1`.
-     - Bricks (`negative`): `Seguro` (Verde, $\le 25\%$) → `Atenção` (Âmbar, $25\%–40\%$) → `Alto Risco` (Rose, $> 40\%$).
+   - **Curva de Consistência (`MarginalReturnChart`):**
+     - Desejáveis (`positive` / `neutral`): leitura puramente descritiva na cor da própria categoria (barra `K*` atual com destaque `#F8FAFC`), exibindo `+1 cópia (K → K+1)`, `-1 cópia (K → K-1)` e linha tracejada de múltiplas (`≥ k+1`) em `#CBD5E1`, sem rótulos prescritivos de "Redundância".
+     - Bricks (`negative`): mantém zonas de risco calibradas — `Seguro` (Verde `#10B981`, $\le 25\%$) → `Atenção` (Âmbar `#F59E0B`, $25\%–40\%$) → `Alto Risco` (Rose `#F43F5E`, $> 40\%$).
    - Polaridade inverte o sinal de deltas para Bricks e para a métrica `0 (Brick)`. Limiar de ruído: $|\Delta| < 1.0\%$ = Neutro.
 6. **YGOPRODeck API v7 & Segurança:**
    - Rate limit oficial: 20 req/s (throttle client-side ~8 req/s + debounce 320ms).
