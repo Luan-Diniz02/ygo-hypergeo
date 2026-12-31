@@ -2,6 +2,7 @@ import React from 'react';
 import { Minus, Pin, Plus, Tag, X } from 'lucide-react';
 import { useDeckStore } from '../../store/useDeckStore';
 import { CardArtwork } from '../shared/CardArtwork';
+import { BanlistBadge } from '../shared/BanlistBadge';
 import { getCardBanLimit, getCardCategoryScope } from '../../types/ygo';
 import { useT } from '../../i18n/translations';
 import { isCardHopt } from '../../engine/hoptAnalysis';
@@ -268,8 +269,11 @@ export const CardInspector: React.FC = () => {
           {card.archetype && (
             <div className="text-emerald-300/90">{t.archetype}: {card.archetype}</div>
           )}
-          <div className="text-zinc-400">
-            [{card.id}] · {deckA.banlist.toUpperCase()}:{' '}
+          <div className="flex items-center gap-1.5 text-zinc-400">
+            <span>
+              [{card.id}] · {deckA.banlist.toUpperCase()}:
+            </span>
+            {banLimit < 3 && <BanlistBadge limit={banLimit} className="h-3.5 w-3.5" />}
             <span
               className={
                 banLimit === 0

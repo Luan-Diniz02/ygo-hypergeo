@@ -1,4 +1,5 @@
 import {
+  BanlistStatus,
   EdoProSearchFilters,
   YgoCard,
   getCardBanLimit,
@@ -349,4 +350,77 @@ export async function searchCardsApi(
 
   const filtered = rawCards.filter((card) => matchesEdoProClientFilters(card, filters));
   return sortCards(filtered, filters.sort);
+}
+
+const BANLIST_SYNC_KEY = 'ygo-hypergeo-banlist-sync-v1';
+const BANLIST_SYNC_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Refreshes `banlist_info` (TCG & OCG) for locally cached IndexedDB cards at most once
+ * every 24 hours so cards never stay stuck on an outdated banlist.
+ * Returns any updated YgoCard entries so in-memory caches can merge them.
+ */
+export async function syncBanlistCache(): Promise<YgoCard[]> {
+  try {
+    const lastSyncRaw = window.localStorage.getItem(BANLIST_SYNC_KEY);
+    const lastSync = lastSyncRaw ? Number(lastSyncRaw) : 0;
+    if (lastSync && Date.now() - lastSync < BANLIST_SYNC_TTL_MS) {
+      return [];
+    }
+
+    const cachedCards = await db.cards.toArray();
+    if (cachedCards.length === 0) {
+      window.localStorage.setItem(BANLIST_SYNC_KEY, String(Date.now()));
+      return [];
+    }
+
+    const [tcgRes, ocgRes] = await Promise.all([
+      throttledFetch(`${API_BASE}?banlist=tcg`),
+      throttledFetch(`${API_BASE}?banlist=ocg`),
+    ]);
+    if (!tcgRes.ok || !ocgRes.ok) return [];
+
+    const tcgJson = (await tcgRes.json()) as { data?: YgoCard[] };
+    const ocgJson = (await ocgRes.json()) as { data?: YgoCard[] };
+
+    const tcgMap = new Map<number, BanlistStatus>();
+    for (const c of tcgJson.data ?? []) {
+      if (c.banlist_info?.ban_tcg) tcgMap.set(c.id, c.banlist_info.ban_tcg);
+    }
+    const ocgMap = new Map<number, BanlistStatus>();
+    for (const c of ocgJson.data ?? []) {
+      if (c.banlist_info?.ban_ocg) ocgMap.set(c.id, c.banlist_info.ban_ocg);
+    }
+
+    const updatedCards: YgoCard[] = [];
+    for (const card of cachedCards) {
+      const nextTcg = tcgMap.get(card.id);
+      const nextOcg = ocgMap.get(card.id);
+      const prevTcg = card.banlist_info?.ban_tcg;
+      const prevOcg = card.banlist_info?.ban_ocg;
+
+      if (nextTcg !== prevTcg || nextOcg !== prevOcg) {
+        const nextInfo = {
+          ...(card.banlist_info ?? {}),
+          ban_tcg: nextTcg,
+          ban_ocg: nextOcg,
+        };
+        if (!nextInfo.ban_tcg) delete nextInfo.ban_tcg;
+        if (!nextInfo.ban_ocg) delete nextInfo.ban_ocg;
+
+        updatedCards.push({
+          ...card,
+          banlist_info: Object.keys(nextInfo).length > 0 ? nextInfo : undefined,
+        });
+      }
+    }
+
+    if (updatedCards.length > 0) {
+      await db.cards.bulkPut(updatedCards);
+    }
+    window.localStorage.setItem(BANLIST_SYNC_KEY, String(Date.now()));
+    return updatedCards;
+  } catch {
+    return [];
+  }
 }

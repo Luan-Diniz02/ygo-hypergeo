@@ -2,6 +2,7 @@ import React from 'react';
 import { BanlistFormat, Category, YgoCard, getCardBanLimit } from '../../types/ygo';
 import { getCardImageUrl } from '../../services/ygoprodeck';
 import { useDeckStore } from '../../store/useDeckStore';
+import { BanlistBadge } from './BanlistBadge';
 
 interface CardArtworkProps {
   card?: YgoCard;
@@ -120,21 +121,13 @@ const CardArtworkInner: React.FC<CardArtworkProps> = ({
         </div>
       )}
 
-      {/* Banlist Badge (EDOPro style top-left) */}
+      {/* Official Konami Banlist Badge (top-left) */}
       {banLimit < 3 && (
-        <div
-          aria-hidden="true"
-          className={`absolute top-0.5 left-0.5 flex h-4 w-4 items-center justify-center rounded-full border text-[10px] font-extrabold shadow-md ${
-            banLimit === 0
-              ? 'border-red-400 bg-red-600 text-white'
-              : banLimit === 1
-                ? 'border-amber-300 bg-red-600 text-amber-200'
-                : 'border-amber-300 bg-amber-600 text-white'
-          }`}
+        <BanlistBadge
+          limit={banLimit}
           title={banTitle}
-        >
-          {banLimit === 0 ? '✕' : banLimit}
-        </div>
+          className="absolute top-0.5 left-0.5 h-[18px] w-[18px]"
+        />
       )}
 
       {/* Multi-tag Category Dots Bar (bottom) */}

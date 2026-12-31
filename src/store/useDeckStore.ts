@@ -16,7 +16,7 @@ import {
   normalizeDeckList,
 } from '../types/ygo';
 import { db } from '../services/db';
-import { fetchCardsByIds } from '../services/ygoprodeck';
+import { fetchCardsByIds, syncBanlistCache } from '../services/ygoprodeck';
 import { CATEGORY_PRESET_COLORS, createSampleDecks } from '../services/sampleDecks';
 import { autoTagDeckStaples } from '../engine/stapleTagger';
 
@@ -309,6 +309,15 @@ export const useDeckStore = create<DeckStoreState>((set, get) => {
         allIds.push(...d.main, ...d.extra, ...d.side);
       }
       await get().ensureCardsLoaded(allIds);
+
+      // Refresh cached banlist statuses in the background (24h TTL)
+      syncBanlistCache()
+        .then((updated) => {
+          if (updated.length > 0) {
+            get().cacheCards(updated);
+          }
+        })
+        .catch(() => {});
     },
 
     ensureCardsLoaded: async (ids: number[]) => {
