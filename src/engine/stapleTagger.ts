@@ -1,7 +1,7 @@
 import { Category, CategoryPolarity, DeckList, TurnScope } from '../types/ygo';
 
 interface StapleTagRule {
-  categoryName: 'Handtraps' | 'Boardbreakers' | 'Bricks';
+  categoryName: 'Handtraps' | 'Boardbreakers' | 'Going 1st' | 'Bricks';
   scope: TurnScope;
 }
 
@@ -18,6 +18,11 @@ const DEFAULT_CATEGORY_META: Record<
     color: '#F97316',
     polarity: 'positive',
     aliases: ['boardbreaker', 'boardbreakers', 'board breaker', 'board breakers', 'breakers'],
+  },
+  'Going 1st': {
+    color: '#06B6D4',
+    polarity: 'positive',
+    aliases: ['going 1st', 'going first', 'indo 1º', 'indo 1', 'floodgate', 'floodgates', 'solemn', 'counter traps'],
   },
   Bricks: {
     color: '#A855F7',
@@ -107,6 +112,29 @@ export const STAPLE_RULES: Record<number, StapleTagRule[]> = {
   37520316: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Mind Control
   19613556: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Heavy Storm
   23002292: [{ categoryName: 'Boardbreakers', scope: 'second' }], // Red Reboot
+
+  // Going 1st Side-In Techs (Counter Traps, Modern Floodgates & Turn-1 Locks)
+  41420027: [{ categoryName: 'Going 1st', scope: 'first' }], // Solemn Judgment
+  40605147: [{ categoryName: 'Going 1st', scope: 'first' }], // Solemn Strike
+  84749824: [{ categoryName: 'Going 1st', scope: 'first' }], // Solemn Warning
+  12682213: [{ categoryName: 'Going 1st', scope: 'first' }], // Iron Thunder
+  58851034: [{ categoryName: 'Going 1st', scope: 'first' }], // Cursed Seal of the Forbidden Spell
+  4227096: [{ categoryName: 'Going 1st', scope: 'first' }], // Mistaken Arrest
+  30748475: [{ categoryName: 'Going 1st', scope: 'first' }], // Destructive Daruma Karma Cannon
+  49299410: [{ categoryName: 'Going 1st', scope: 'first' }], // The Black Goat Laughs
+  94423983: [{ categoryName: 'Going 1st', scope: 'first' }], // Simul Archfiends
+  31849106: [{ categoryName: 'Going 1st', scope: 'first' }], // Different Dimension Ground
+  3259760: [{ categoryName: 'Going 1st', scope: 'first' }], // Spellbound
+  64964750: [{ categoryName: 'Going 1st', scope: 'first' }], // Sales Ban
+  43711255: [{ categoryName: 'Going 1st', scope: 'first' }], // Prohibition
+  39103226: [{ categoryName: 'Going 1st', scope: 'first' }], // Weighbridge
+  67234805: [{ categoryName: 'Going 1st', scope: 'first' }], // Powersink Stone
+  35027493: [{ categoryName: 'Going 1st', scope: 'first' }], // Deck Devastation Virus
+  54974237: [{ categoryName: 'Going 1st', scope: 'first' }], // Eradicator Epidemic Virus
+  83326048: [{ categoryName: 'Going 1st', scope: 'first' }], // Dimensional Barrier
+  58921041: [{ categoryName: 'Going 1st', scope: 'first' }], // Anti-Spell Fragrance
+  65681983: [{ categoryName: 'Going 1st', scope: 'first' }], // Crossout Designator
+  24224830: [{ categoryName: 'Going 1st', scope: 'first' }], // Called by the Grave
 
   // Classic Garnets / Bricks
   49036338: [{ categoryName: 'Bricks', scope: 'both' }], // PSY-Frame Driver

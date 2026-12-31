@@ -82,4 +82,20 @@ describe('autoTagDeckStaples', () => {
     expect(res.updatedDeck.cardCategories[10000080]).toContain(bbCat!.id);
     expect(res.updatedDeck.cardCategoryScopes?.[`10000080:${bbCat!.id}`]).toBe('second');
   });
+
+  it('auto-creates Going 1st category with first-turn scope for Solemns, Iron Thunder, and Mistaken Arrest', () => {
+    const deck = makeDeck({
+      main: [14558127],
+      side: [41420027, 12682213, 4227096, 30748475], // Solemn Judgment, Iron Thunder, Mistaken Arrest, Daruma
+    });
+    const res = autoTagDeckStaples(deck);
+    const g1Cat = res.updatedDeck.categories.find((c) => c.name === 'Going 1st');
+
+    expect(g1Cat).toBeDefined();
+    expect(res.createdCategories).toContain('Going 1st');
+    for (const id of [41420027, 12682213, 4227096, 30748475]) {
+      expect(res.updatedDeck.cardCategories[id]).toContain(g1Cat!.id);
+      expect(res.updatedDeck.cardCategoryScopes?.[`${id}:${g1Cat!.id}`]).toBe('first');
+    }
+  });
 });
